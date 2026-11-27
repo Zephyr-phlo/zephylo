@@ -696,3 +696,113 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
 .space-view .rules {padding-left:18px;line-height:2.4;font-size:13px}.history-candidates {margin:18px 0;padding:16px 20px;font-size:12px;border-color:#eee}.history-candidates .policy-card {margin-top:16px}.space-timeline {margin-top:30px}.space-timeline h3 {font-size:16px}.space-timeline .round-card {padding:12px 0}.space-timeline .raw-details {margin-top:8px}
 .space-view .preferences {max-width:880px;padding:30px 34px;margin-top:0;border:1px solid #0000000f}.preferences .section-heading {margin-bottom:30px}.preferences .segmented input:checked+span {background:white;color:#1D1D1F;box-shadow:0 1px 5px #00000012}
 @media(max-width:600px){.space-view{padding:20px 18px 40px}.space-tabs{width:100%;margin-bottom:22px}.space-tabs button{flex:1;padding:10px 4px;font-size:12px}.space-hero h1{font-size:28px}.space-view .policy-card,.space-view .preferences{padding:22px 18px}.space-view .abilities{grid-template-columns:1fr 1fr;gap:18px}.showcase-card img{height:190px}.template-strip{grid-template-columns:1fr}.space-tabs+div .space-section{padding-top:24px}.section-heading .accent-button{width:100%}}
+
+/* === Brain Settings & Space Feedback (v1.2 Apple Minimalist) === */
+.feedback-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0 20px;
+  padding: 10px 12px;
+  background: #f5f5f7;
+  border-radius: 14px;
+}
+.feedback-bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: #1d1d1f;
+  outline: none;
+}
+.feedback-submit {
+  border: 1px solid #d2d2d7;
+  background: #ffffff;
+  color: #1d1d1f;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.feedback-submit:hover {
+  border-color: var(--space-accent);
+  color: var(--space-accent);
+}
+.brain-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.brain-roles span {
+  font-size: 12px;
+  color: #424245;
+  background: #f5f5f7;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.provider-grid.three-col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.provider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #e5e5ea;
+  border-top: 3px solid var(--card-color, #0071e3);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.provider-card.selected {
+  border-color: var(--card-color, #0071e3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+.provider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.provider-card small {
+  color: #6e6e73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.brain-panel label {
+  min-width: 0;
+}
+.brain-panel select,
+.brain-panel input[type="text"],
+.brain-panel input[type="url"],
+.brain-panel input[type="password"] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  background: #ffffff;
+  color: #1d1d1f;
+  margin-top: 6px;
+}
+@media (max-width: 720px) {
+  .provider-grid,
+  .provider-grid.three-col {
+    grid-template-columns: 1fr;
+  }
+  .brain-view .space-hero {
+    flex-wrap: wrap;
+  }
+}

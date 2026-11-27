@@ -67,6 +67,7 @@
     "active_template": "video-0",
     "video_target_minutes": 2
   },
+  "feedback": [],
   "rsi": {
     "generation": 0,
     "policies": [
@@ -86,6 +87,29 @@
         ],
         "evaluation_dataset": [
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "video-baseline",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.9666666666666666,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "53902f7ee13e4b56b05f6e0c52d8dae5"
+        ],
+        "evaluation_dataset": [
+          "upload_a9325456d5e0"
         ],
         "rules": [
           "每场景口播不超过 90 词",
@@ -135,6 +159,29 @@
         ],
         "evaluation_dataset": [
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "video-baseline",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.9666666666666666,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "53902f7ee13e4b56b05f6e0c52d8dae5"
+        ],
+        "evaluation_dataset": [
+          "upload_a9325456d5e0"
         ],
         "rules": [
           "每场景口播不超过 90 词",
@@ -198,6 +245,34 @@
       "failure_relation": null,
       "evidence": [
         "runs/pipeline_steering_verified/video/presentation.mp4",
+        "Narration transcript and measured frame geometry"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "53902f7ee13e4b56b05f6e0c52d8dae5",
+      "paper_id": "upload_a9325456d5e0",
+      "mode": "video",
+      "spatial_blockers": 0,
+      "quiz_score": 0.9666666666666666,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.9666666666666666,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [],
+        "plan": [],
+        "render": []
+      },
+      "policy_id": "video-baseline",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/upload_a9325456d5e0/video/presentation.mp4",
         "Narration transcript and measured frame geometry"
       ],
       "repairs": []

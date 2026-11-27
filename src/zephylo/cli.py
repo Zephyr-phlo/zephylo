@@ -50,8 +50,39 @@ def main(argv: "list[str] | None" = None) -> int:
     run.add_argument("--offline", action="store_true")
     evolve = commands.add_parser("rsi-evolve")
     evolve.add_argument("--store", type=Path, default=Path("data/rsi"))
+    pre = commands.add_parser(
+        "pre-evolve",
+        help="Run offline Train/Val batch RSI pre-evolution with VLM aesthetic judging",
+    )
+    pre.add_argument("--modality", choices=["slide", "poster", "web"], required=True)
+    pre.add_argument("--train-dir", type=Path, default=Path("benchmarks/papers/train"))
+    pre.add_argument("--val-dir", type=Path, default=Path("benchmarks/papers/val"))
+    pre.add_argument("--references-dir", type=Path)
+    pre.add_argument("--out", type=Path)
+    pre.add_argument("--generations", type=int, default=2)
+    pre.add_argument("--train-batch", type=int, default=2)
+    pre.add_argument("--offline", action="store_true")
+    pre.add_argument("--no-commit", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.command == "pre-evolve":
+            from zephylo.rsi.pre_evolver import pre_evolve_modality
+
+            refs_dir = args.references_dir or Path("benchmarks/references") / args.modality
+            out_dir = args.out or Path("benchmarks/runs") / f"{args.modality}_pre_evolve"
+            report = pre_evolve_modality(
+                args.modality,
+                train_dir=args.train_dir,
+                val_dir=args.val_dir,
+                references_dir=refs_dir,
+                out_dir=out_dir,
+                generations=args.generations,
+                train_sample_size=args.train_batch,
+                offline=args.offline,
+                commit_to_space=not args.no_commit,
+            )
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
         if args.command == "rsi-evolve":
             from zephylo.rsi.gepa_evolver import ZephyloRSI
 

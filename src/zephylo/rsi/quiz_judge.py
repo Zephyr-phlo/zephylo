@@ -7,10 +7,12 @@ from typing import Any, TYPE_CHECKING
 import re
 from html import unescape
 from zephylo.contracts.telemetry import QuizItem, CreditScores
+from zephylo.pipeline.brains import build_llm_paper_quiz, evaluate_closed_book_quiz
 
 if TYPE_CHECKING:
     from zephylo.contracts.narrative import UnifiedNarrativeIR
     from zephylo.contracts.telemetry import SpatialReport, RepairStep
+    from zephylo.pipeline.llm_client import LLMClient
 
 CATEGORIES = [
     ("Core Thesis", "What is the core thesis?", r"abstract|introduc|thesis"),
@@ -33,8 +35,12 @@ CATEGORIES = [
 ]
 
 
-def build_paper_quiz(narrative_or_commitments: "UnifiedNarrativeIR | str") -> "list[QuizItem]":
-    """Build lexical evidence questions with explicit unreported boundaries."""
+def build_paper_quiz(
+    narrative_or_commitments: "UnifiedNarrativeIR | str",
+    *,
+    client: "LLMClient | None" = None,
+) -> "list[QuizItem]":
+    """Build grounded PaperQuiz items via Brain 4 or deterministic lexical fallback."""
     ir = narrative_or_commitments
     if hasattr(ir, "root"):
         evidence = [(node.text, ",".join(node.source_ids)) for node in ir.root.walk()]
@@ -51,6 +57,8 @@ def build_paper_quiz(narrative_or_commitments: "UnifiedNarrativeIR | str") -> "l
         )
         answer, sid = match or ("Not reported in extracted evidence", "")
         result.append(QuizItem(category=category, question=question, answer=answer, source_id=sid))
+    if hasattr(ir, "root") and client is not None and not client.offline:
+        return build_llm_paper_quiz(ir, client, result)
     return result
 
 
@@ -60,8 +68,10 @@ def evaluate_deliverable(
     spatial_report: "SpatialReport | list[dict[str, Any]]",
     repair_steps: "list[RepairStep] | int",
     source_text: "str | None" = None,
+    *,
+    client: "LLMClient | None" = None,
 ) -> "CreditScores":
-    """Score lexical retention, numeric support, geometry, and repair cost."""
+    """Score closed-book/lexical retention, numeric support, geometry, and repair cost."""
     visible = re.sub(
         r"<(?:style|script)\b[^>]*>.*?</(?:style|script)>", " ", artifact_text, flags=re.S | re.I
     )
@@ -119,9 +129,15 @@ def evaluate_deliverable(
         gradients["extract"].append(
             "Verify numeric claims against source: " + ", ".join(sorted(unsupported))
         )
+    lexical_retention = sum(retained) / max(1, len(retained))
+    quiz_retention, llm_critiques = evaluate_closed_book_quiz(
+        artifact_text, quiz, client, lexical_retention
+    )
+    if llm_critiques:
+        gradients["plan"].extend(llm_critiques)
     return CreditScores(
         scientific_rigor=max(0.0, 1.0 - len(unsupported) / max(1, len(claimed_numbers))),
-        quiz_retention=sum(retained) / max(1, len(retained)),
+        quiz_retention=quiz_retention,
         spatial_clean_rate=clean,
         efficiency_score=1 / (1 + steps),
         stage_gradients=gradients,

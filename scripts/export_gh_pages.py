@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
+from zephylo.pipeline.llm_client import RECOMMENDED_MODELS
 from zephylo.spaces.manager import SPACE_CONFIGS, SpaceManager
 from zephylo.web import registry
 
@@ -64,6 +65,30 @@ def main():
             }
         )
     save('spaces.json', summaries)
+    save(
+        'brain_settings.json',
+        {
+            'provider': 'openai',
+            'effective_provider': 'offline',
+            'rsi_provider': 'follow_main',
+            'effective_rsi_provider': 'offline',
+            'base_url': 'https://api.openai.com/v1',
+            'has_api_key': False,
+            'api_key_masked': '',
+            'model': 'gpt-4o',
+            'vision_model': '',
+            'rsi_model': '',
+            'codex_model': '',
+            'antigravity_model': 'gemini-4-neon',
+            'antigravity_thinking': 'medium',
+            'detected_bridges': {
+                'codex_cli': False,
+                'antigravity_sdk': False,
+                'antigravity_cli': False,
+            },
+            'recommended_models': list(RECOMMENDED_MODELS),
+        },
+    )
     print(f'Exported {sum(p.stat().st_size for p in destination.rglob("*") if p.is_file()) / 1024**2:.2f} MiB to docs/')
 
 

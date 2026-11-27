@@ -10,6 +10,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from . import registry
+from zephylo.pipeline.llm_client import (
+    LLMClient,
+    load_brain_settings,
+    save_brain_settings,
+)
 from zephylo.spaces import SPACE_CONFIGS, SpaceManager
 
 # === Studio assets ===
@@ -40,6 +45,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> "None":
         """Serve API records or bounded static file ranges."""
         path = unquote(urlsplit(self.path).path)
+        if path == "/api/brain/settings":
+            return self.json(load_brain_settings(registry.ROOT))
         if path == "/api/spaces":
             return self.json(SpaceManager().summaries())
         space_match = re.fullmatch(r"/api/spaces/([^/]+)", path)
@@ -127,20 +134,44 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> "None":
-        """Accept evolution requests or extract and queue an uploaded PDF."""
+        """Accept brain settings, space actions, evolution requests, or PDF uploads."""
+        if urlsplit(self.path).path == "/api/brain/settings":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 16384:
+                    return self.json({"error": "Invalid settings body size"}, 413)
+                values = json.loads(self.rfile.read(size))
+                return self.json(save_brain_settings(values, registry.ROOT))
+            except (ValueError, UnicodeError) as exc:
+                return self.json({"error": str(exc)}, 400)
         space_match = re.fullmatch(
-            r"/api/spaces/([^/]+)/(preferences|rsi/evolve)", urlsplit(self.path).path
+            r"/api/spaces/([^/]+)/(preferences|feedback|rsi/evolve)",
+            urlsplit(self.path).path,
         )
         if space_match:
             try:
                 manager = SpaceManager()
                 manager.config(space_match[1])
                 if space_match[2] == "rsi/evolve":
-                    return self.json(manager.evolve_space(space_match[1]))
+                    offline = self.headers.get("X-Brain-Mode", "").lower() == "offline"
+                    client = LLMClient(offline=offline, root=registry.ROOT)
+                    return self.json(
+                        manager.evolve_space(space_match[1], client=client)
+                    )
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 16384:
-                    return self.json({"error": "Invalid preference body size"}, 413)
+                    return self.json({"error": "Invalid request body size"}, 413)
                 values = json.loads(self.rfile.read(size))
+                if space_match[2] == "feedback":
+                    if not isinstance(values, dict):
+                        return self.json({"error": "Feedback must be a JSON object"}, 400)
+                    return self.json(
+                        manager.save_feedback(
+                            space_match[1],
+                            values.get("note", ""),
+                            values.get("rating", "neutral"),
+                        )
+                    )
                 return self.json(manager.save_preferences(space_match[1], values))
             except KeyError:
                 return self.json({"error": "Space not found"}, 404)

@@ -74,6 +74,7 @@
     "active_template": "slide-0",
     "slide_target_count": 12
   },
+  "feedback": [],
   "rsi": {
     "generation": 0,
     "policies": [
@@ -116,6 +117,29 @@
         ],
         "evaluation_dataset": [
           "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "slide-baseline",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 1.0,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "b1b2565034f74d54b49b4d8f03713433"
+        ],
+        "evaluation_dataset": [
+          "upload_a9325456d5e0"
         ],
         "rules": [
           "每页正文不超过 120 词",
@@ -172,47 +196,35 @@
           "轮换布局，保留证据边界"
         ],
         "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "slide-baseline",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 1.0,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "b1b2565034f74d54b49b4d8f03713433"
+        ],
+        "evaluation_dataset": [
+          "upload_a9325456d5e0"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.8333333333333334
+    "spatial_clean_rate": 0.8571428571428571
   },
   "recent_runs": [
-    {
-      "episode_id": "17f8e7b487d54acaa867562f107b10d8",
-      "paper_id": "pipeline_vggt_verified",
-      "mode": "slide",
-      "spatial_blockers": 0,
-      "quiz_score": 0.22778213166144198,
-      "fidelity": 1.0,
-      "cost": 0.0,
-      "scores": {
-        "scientific_rigor": 1.0,
-        "quiz_retention": 0.22778213166144198,
-        "spatial_clean_rate": 1.0,
-        "efficiency_score": 1.0
-      },
-      "stage_gradients": {
-        "extract": [
-          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
-          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
-        ],
-        "plan": [
-          "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Primary Metric/Comparator: only 23% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Key Mechanism: only 19% lexical evidence retained; protect its source-backed nucleus before pruning."
-        ],
-        "render": []
-      },
-      "policy_id": "gen5_cv_3d",
-      "failure_stage": "extract",
-      "failure_relation": null,
-      "evidence": [
-        "runs/pipeline_vggt_verified/slides/slide_01.html",
-        "Deterministic lexical quiz proxy; not human validation"
-      ],
-      "repairs": []
-    },
     {
       "episode_id": "275225b5441740ecb5d4825680d8e506",
       "paper_id": "pipeline_steering_verified",
@@ -309,6 +321,34 @@
       "failure_relation": null,
       "evidence": [
         "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "b1b2565034f74d54b49b4d8f03713433",
+      "paper_id": "upload_a9325456d5e0",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 1.0,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 1.0,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [],
+        "plan": [],
+        "render": []
+      },
+      "policy_id": "slide-baseline",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/upload_a9325456d5e0/slides/slide_01.html",
         "Deterministic lexical quiz proxy; not human validation"
       ],
       "repairs": []

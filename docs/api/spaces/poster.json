@@ -75,6 +75,7 @@
     "active_template": "poster-0",
     "poster_aspect": "landscape"
   },
+  "feedback": [],
   "rsi": {
     "generation": 0,
     "policies": [
@@ -84,7 +85,7 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7333333333333334,
+          "quiz_retention": 0.7,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
@@ -93,12 +94,40 @@
           "6901f2fd8fb94e9791e68cfc16f9e73f",
           "eval_gen3_ai4science_bio_icml2025_steering_plm",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_ca5188872841",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
           "eval_gen3_ai4science_bio_pipeline_steering_verified",
           "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
+          "pipeline_codex_verified",
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "poster-baseline",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.9,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "38aad1240f304541a2548f0c59dbf237",
+          "4a62bf8d9cd64e459f302775750797e1"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "upload_a9325456d5e0"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -133,6 +162,36 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
+        "policy_id": "gen2_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6179728317659352,
+          "spatial_clean_rate": 0.8333333333333334,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen2_general_icml2025_steering_plm",
+          "eval_gen2_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen2_general_pipeline_steering_verified",
+          "eval_gen2_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen2_general_pipeline_vggt_verified",
+          "eval_gen2_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen9_ai4science_bio",
         "modality": "poster",
         "evaluation_status": "measured",
@@ -147,6 +206,58 @@
         ],
         "evaluation_dataset": [
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen25_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.4,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen25_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
+          "eval_gen25_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen25_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.34979101358411707,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen25_general_pipeline_codex_verified_fb44dc389c39",
+          "eval_gen25_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen25_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -183,27 +294,80 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
+        "policy_id": "gen41_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.2,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen41_ai4science_bio_pipeline_codex_verified_93c8dc03995c"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen41_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen41_general_pipeline_codex_verified_fb44dc389c39",
+          "eval_gen41_general_upload_b292148d1933_dd2bab2c6d15"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "upload_b292148d1933"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen3_general",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.6179728317659352,
+          "quiz_retention": 0.6564263322884013,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_5c475be9aa6f",
           "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_codex_verified_fb44dc389c39",
           "eval_gen3_general_pipeline_steering_verified",
           "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
           "eval_gen3_general_pipeline_vggt_verified",
-          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02"
+          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02",
+          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
+          "pipeline_codex_verified",
           "pipeline_steering_verified",
-          "pipeline_vggt_verified"
+          "pipeline_vggt_verified",
+          "upload_b292148d1933"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -247,7 +411,7 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7333333333333334,
+          "quiz_retention": 0.7,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
@@ -256,12 +420,40 @@
           "6901f2fd8fb94e9791e68cfc16f9e73f",
           "eval_gen3_ai4science_bio_icml2025_steering_plm",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_ca5188872841",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
           "eval_gen3_ai4science_bio_pipeline_steering_verified",
           "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
+          "pipeline_codex_verified",
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "poster-baseline",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.9,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "38aad1240f304541a2548f0c59dbf237",
+          "4a62bf8d9cd64e459f302775750797e1"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "upload_a9325456d5e0"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -296,6 +488,36 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
+        "policy_id": "gen2_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6179728317659352,
+          "spatial_clean_rate": 0.8333333333333334,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen2_general_icml2025_steering_plm",
+          "eval_gen2_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen2_general_pipeline_steering_verified",
+          "eval_gen2_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen2_general_pipeline_vggt_verified",
+          "eval_gen2_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen9_ai4science_bio",
         "modality": "poster",
         "evaluation_status": "measured",
@@ -310,6 +532,58 @@
         ],
         "evaluation_dataset": [
           "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen25_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.4,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen25_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
+          "eval_gen25_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen25_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.34979101358411707,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen25_general_pipeline_codex_verified_fb44dc389c39",
+          "eval_gen25_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen25_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -346,27 +620,80 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
+        "policy_id": "gen41_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.2,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen41_ai4science_bio_pipeline_codex_verified_93c8dc03995c"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen41_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen41_general_pipeline_codex_verified_fb44dc389c39",
+          "eval_gen41_general_upload_b292148d1933_dd2bab2c6d15"
+        ],
+        "evaluation_dataset": [
+          "pipeline_codex_verified",
+          "upload_b292148d1933"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen3_general",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.6179728317659352,
+          "quiz_retention": 0.6564263322884013,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_5c475be9aa6f",
           "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_codex_verified_fb44dc389c39",
           "eval_gen3_general_pipeline_steering_verified",
           "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
           "eval_gen3_general_pipeline_vggt_verified",
-          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02"
+          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02",
+          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
+          "pipeline_codex_verified",
           "pipeline_steering_verified",
-          "pipeline_vggt_verified"
+          "pipeline_vggt_verified",
+          "upload_b292148d1933"
         ],
         "rules": [
           "顶层 RST 正文预算不超过 480 词",
@@ -404,7 +731,7 @@
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.9662162162162162
+    "spatial_clean_rate": 0.9712643678160919
   },
   "recent_runs": [
     {

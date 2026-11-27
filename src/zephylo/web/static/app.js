@@ -46,6 +46,7 @@ async function api(path, options) {
     if (path === "/api/runs") return "./api/runs.json";
     if (path === "/api/rsi") return "./api/rsi.json";
     if (path === "/api/spaces") return "./api/spaces.json";
+    if (path === "/api/brain/settings") return "./api/brain_settings.json";
     if (path.startsWith("/api/spaces/")) return "./api/spaces/" + path.split("/")[3] + ".json";
     return "./api/nodes/" + path.split("/")[3] + ".json";
   };
@@ -433,6 +434,10 @@ document.querySelectorAll("[data-view]").forEach((button) => {
       rsi().catch((error) => {
         return ($("#content").textContent = error.message);
       });
+    } else if (value === "brains") {
+      brainSettings().catch((error) => {
+        return ($("#content").textContent = error.message);
+      });
     } else if (current) {
       workspace();
     } else if (runs.length) {
@@ -558,7 +563,7 @@ async function openSpace(modality, selectedTab = "create") {
       <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create"><div class="composer space-composer"><label for="space-pdf"><strong>＋ 添加论文 PDF</strong><small id="space-filename">在本空间创作 · 自动带入已保存偏好</small></label><input id="space-pdf" type="file" accept="application/pdf" hidden><div class="composer-controls">${select('space-template',templates.map(t => [t.id,t.name]),p.active_template)}<button class="accent-button" id="space-create">创建${esc(c.title.split(' ')[0])} ↑</button></div><p class="status" id="space-upload-status" role="status"></p></div>
       <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
       <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div></section>
-      </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例与偏好中，提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。</p>${jsonDetails('查看本轮详情',round)}</div>`).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
+      </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例、偏好与你的反馈中，由反思大脑提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}<form id="space-feedback" class="feedback-bar"><input id="space-feedback-note" type="text" maxlength="1000" placeholder="告诉本空间下次怎么做得更好（例如：图表再放大些、结论更直接）…"><button type="submit" class="feedback-submit">记录反馈</button></form>${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => { const providerLabel = {codex:'Codex 反思',openai:'API 反思',antigravity:'反重力反思',offline:'规则提炼'}[round.brain_provider || 'offline'] || '规则提炼'; return `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><span class="space-tag">${esc(providerLabel)}</span><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>${esc(round.reflection || `回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。`)}</p>${jsonDetails('查看本轮详情',round)}</div>`; }).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例与反馈中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
       <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div><label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
     const activateTab = key => {
       document.querySelectorAll('[data-space-tab]').forEach(button => {
@@ -593,9 +598,19 @@ async function openSpace(modality, selectedTab = "create") {
     };
     $('#space-evolve').onclick = async () => {
       $('#space-evolve').disabled = true;
-      $('#space-rsi-status').textContent = '正在分析本模块证据与偏好…';
+      $('#space-rsi-status').textContent = '正在调用反思大脑分析本模块证据、偏好与反馈…';
       try { await api(`/api/spaces/${modality}/rsi/evolve`,{method:'POST'}); await openSpace(modality, 'rsi'); }
       catch(e) { $('#space-rsi-status').textContent = e.message; $('#space-evolve').disabled = false; }
+    };
+    $('#space-feedback').onsubmit = async event => {
+      event.preventDefault();
+      const note = $('#space-feedback-note').value.trim();
+      if (!note) return;
+      try {
+        await api(`/api/spaces/${modality}/feedback`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note,rating:'neutral'})});
+        $('#space-feedback-note').value = '';
+        notify('✓ 反馈已记录，将在下次进化时由反思大脑吸收');
+      } catch(e) { notify(e.message); }
     };
     $('#space-pdf').onchange = () => $('#space-filename').textContent = $('#space-pdf').files[0]?.name || '选择 PDF';
     $('#space-create').onclick = async () => {
@@ -608,4 +623,125 @@ async function openSpace(modality, selectedTab = "create") {
       } catch(e) { $('#space-upload-status').textContent = e.message; $('#space-create').disabled = false; }
     };
   } catch(error) { $('#content').textContent = error.message; }
+}
+
+// === Multi-Brain & Provider Settings ===
+async function brainSettings() {
+  clearTimeout(pollTimer);
+  nav("brains");
+  document.documentElement.style.setProperty("--accent", "#0071E3");
+  const cfg = await api("/api/brain/settings");
+  const bridges = cfg.detected_bridges || {};
+  const presets = cfg.recommended_models || [];
+  let chosen = ["codex", "openai", "antigravity"].includes(cfg.provider)
+    ? cfg.provider
+    : cfg.effective_provider === "openai"
+      ? "openai"
+      : cfg.effective_provider === "antigravity"
+        ? "antigravity"
+        : "codex";
+  const providers = [
+    ["codex", "Codex 本地桥接", "免 API Key · 复用本机 ChatGPT 登录态", bridges.codex_cli ? "已就绪" : "未安装", "#0D8A72"],
+    ["openai", "标准 API 服务", "推荐主力模型 · 兼容主流模型与中转", cfg.has_api_key ? "已配 Key" : "填 Key 即用", "#0071E3"],
+    ["antigravity", "Antigravity 反重力", "Google Antigravity SDK · 需 Gemini Key", (bridges.antigravity_sdk || bridges.antigravity_cli) ? "已就绪" : "可选安装", "#6E56CF"],
+  ];
+  const activeSummary =
+    cfg.effective_provider === "codex"
+      ? `Codex · ${cfg.codex_model || "自动默认"}`
+      : cfg.effective_provider === "antigravity"
+        ? `Antigravity · ${cfg.antigravity_model || "gemini-4-neon"} (${cfg.antigravity_thinking || "medium"})`
+        : cfg.effective_provider === "openai"
+          ? `标准 API · ${cfg.model || "gpt-4o"}`
+          : "离线规则模式";
+  $("#content").innerHTML = `<section class="space-view brain-view" style="--space-accent:#0071E3;--space-tint:#EEF6FF">
+    <header class="space-hero"><span class="painted-badge large">✦</span><div><h1>模型大脑</h1><p>为 5 大专职大脑选择驱动引擎。密钥仅保存在本机，永不上传仓库。</p></div><span class="space-tag" style="margin-left:auto">当前生效：${esc(activeSummary)}</span></header>
+    <form id="brain-form">
+      <div class="provider-grid three-col">${providers.map(([id, title, desc, badge, color]) => `<label class="provider-card ${chosen === id ? "selected" : ""}" data-provider-card="${id}" style="--card-color:${color}"><input type="radio" name="provider" value="${id}" ${chosen === id ? "checked" : ""} hidden><div class="provider-head"><strong>${esc(title)}</strong><span class="space-tag">${esc(badge)}</span></div><small>${esc(desc)}</small></label>`).join("")}</div>
+      <div class="card brain-panel">
+        <div data-provider-panel="codex" ${chosen === "codex" ? "" : "hidden"}>
+          <div class="section-heading"><div><h2>Codex 本地桥接</h2><p class="muted">直接复用你本机的 ChatGPT 登录态，5 个节点（含看图修复与 RSI 进化）均可免 API Key 运行。</p></div><span class="space-tag">免 API Key</span></div>
+          <div class="preference-grid">
+            <label>Codex 模型<input id="brain-codex-model" type="text" value="${esc(cfg.codex_model || "gpt-6.1-sol")}" placeholder="例如 gpt-6.1-sol（留空自动默认）"></label>
+          </div>
+        </div>
+        <div data-provider-panel="openai" ${chosen === "openai" ? "" : "hidden"}>
+          <div class="section-heading"><div><h2>标准 API 服务</h2><p class="muted">选一个推荐主力模型，或填入任意 OpenAI 兼容接口地址。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "未填写 Key"}</span></div>
+          <div class="preference-grid">
+            <label>推荐主力模型<select id="brain-preset"><option value="">自定义模型…</option>${presets.map(m => `<option value="${esc(m.id)}" data-url="${esc(m.base_url)}" ${cfg.model === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
+            <label>模型名称<input id="brain-model" type="text" value="${esc(cfg.model || "gpt-4o")}" placeholder="gpt-4o / gemini-2.5-pro / deepseek-chat"></label>
+            <label>API Base URL<input id="brain-base-url" type="url" value="${esc(cfg.base_url || "https://api.openai.com/v1")}" placeholder="https://api.openai.com/v1"></label>
+            <label>API Key（留空保留现有密钥）<input id="brain-api-key" type="password" autocomplete="off" placeholder="${cfg.has_api_key ? esc(cfg.api_key_masked) : "sk-..."}"></label>
+          </div>
+        </div>
+        <div data-provider-panel="antigravity" ${chosen === "antigravity" ? "" : "hidden"}>
+          <div class="section-heading"><div><h2>Antigravity 反重力 SDK</h2><p class="muted">通过本地安装的 google-antigravity SDK 驱动，需配置 Gemini API Key。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "需 Gemini Key"}</span></div>
+          <div class="preference-grid">
+            <label>反重力模型<input id="brain-ag-model" type="text" value="${esc(cfg.antigravity_model || "gemini-4-neon")}" placeholder="gemini-4-neon"></label>
+            <label>思考强度<select id="brain-ag-thinking">${[["minimal","Minimal"],["low","Low"],["medium","Medium（推荐）"],["high","High"]].map(([v,l]) => `<option value="${v}" ${(cfg.antigravity_thinking || "medium") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+            <label>Gemini API Key（留空保留现有密钥）<input id="brain-ag-key" type="password" autocomplete="off" placeholder="${cfg.has_api_key ? esc(cfg.api_key_masked) : "AIza..."}"></label>
+          </div>
+        </div>
+        <details class="raw-details" style="margin-top:16px"><summary>高级设置：单独指定 RSI 进化引擎或分角色模型</summary>
+          <div class="preference-grid" style="margin-top:12px">
+            <label>RSI 进化引擎<select id="brain-rsi-provider">${[["follow_main","跟随主引擎"],["codex","Codex 本地桥接"],["openai","标准 API"],["antigravity","Antigravity 反重力"]].map(([v,l]) => `<option value="${v}" ${(cfg.rsi_provider || "follow_main") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+            <label>视觉修复模型（VLM 可选）<input id="brain-vision-model" type="text" value="${esc(cfg.vision_model || "")}" placeholder="默认复用主引擎"></label>
+            <label>RSI 专用模型（可选）<input id="brain-rsi-model" type="text" value="${esc(cfg.rsi_model || "")}" placeholder="默认复用主引擎"></label>
+          </div>
+        </details>
+        <div class="save-row"><small>覆盖 5 大专职大脑：叙事 · 美学 · 视觉修复 · 闭卷裁判 · RSI 进化</small><button class="accent-button" type="submit">保存配置</button></div>
+      </div>
+    </form>
+    <div id="brain-toast" class="space-toast" role="status" hidden></div>
+  </section>`;
+  const switchProvider = id => {
+    chosen = id;
+    document.querySelectorAll("[data-provider-card]").forEach(card => {
+      const active = card.dataset.providerCard === id;
+      card.classList.toggle("selected", active);
+      card.querySelector("input").checked = active;
+    });
+    document.querySelectorAll("[data-provider-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.providerPanel !== id;
+    });
+  };
+  document.querySelectorAll("[data-provider-card]").forEach(card => {
+    card.onclick = () => switchProvider(card.dataset.providerCard);
+  });
+  $("#brain-preset").onchange = () => {
+    const opt = $("#brain-preset").selectedOptions[0];
+    if (opt && opt.value) {
+      $("#brain-model").value = opt.value;
+      if (opt.dataset.url) $("#brain-base-url").value = opt.dataset.url;
+    }
+  };
+  $("#brain-form").onsubmit = async event => {
+    event.preventDefault();
+    const payload = {
+      provider: chosen,
+      rsi_provider: $("#brain-rsi-provider").value,
+      model: $("#brain-model").value.trim(),
+      base_url: $("#brain-base-url").value.trim(),
+      vision_model: $("#brain-vision-model").value.trim(),
+      rsi_model: $("#brain-rsi-model").value.trim(),
+      codex_model: $("#brain-codex-model").value.trim(),
+      antigravity_model: $("#brain-ag-model").value.trim(),
+      antigravity_thinking: $("#brain-ag-thinking").value,
+    };
+    const keyVal = (chosen === "antigravity" ? $("#brain-ag-key").value : $("#brain-api-key").value).trim();
+    if (keyVal) payload.api_key = keyVal;
+    const toast = $("#brain-toast");
+    try {
+      const saved = await api("/api/brain/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      toast.textContent = `✓ 已保存，当前生效：${saved.effective_provider}`;
+      toast.hidden = false;
+      setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3500);
+    } catch (error) {
+      toast.textContent = error.message;
+      toast.hidden = false;
+    }
+  };
 }

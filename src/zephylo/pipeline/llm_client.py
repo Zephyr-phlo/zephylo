@@ -1,53 +1,601 @@
-"""Bounded OpenAI-compatible JSON transport with explicit offline fallback."""
+"""Multi-provider, vision-capable LLM client with local CLI & SDK bridges.
+
+Supports four execution backends with a single structured JSON contract:
+- ``openai``: Standard OpenAI-compatible HTTP API (GPT, Gemini, Claude, DeepSeek, Qwen, Ollama).
+- ``codex``: Local ``codex exec`` CLI bridge reusing local ChatGPT sign-in (supports ``-i`` images).
+- ``antigravity``: Google Antigravity Python SDK (``google-antigravity``) or ``agy`` CLI bridge.
+- ``offline``: Deterministic fallback with zero network or subprocess calls.
+"""
 
 from typing import Any, Callable
+import asyncio
+import base64
+import importlib.util
 import json
+import mimetypes
 import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+VALID_PROVIDERS = ("auto", "openai", "codex", "antigravity", "offline")
+VALID_RSI_PROVIDERS = ("follow_main", "openai", "codex", "antigravity", "offline")
+
+RECOMMENDED_MODELS = (
+    {
+        "id": "gpt-4o",
+        "label": "GPT-4o（推荐主力 · 支持多模态视觉）",
+        "base_url": "https://api.openai.com/v1",
+        "supports_vision": True,
+    },
+    {
+        "id": "gpt-4.1-mini",
+        "label": "GPT-4.1 mini（高性价比 · 快速响应）",
+        "base_url": "https://api.openai.com/v1",
+        "supports_vision": True,
+    },
+    {
+        "id": "gemini-2.5-pro",
+        "label": "Gemini 2.5 Pro（长论文与多模态强项）",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "supports_vision": True,
+    },
+    {
+        "id": "deepseek-chat",
+        "label": "DeepSeek Chat（中文叙事与反思高性价比）",
+        "base_url": "https://api.deepseek.com/v1",
+        "supports_vision": False,
+    },
+    {
+        "id": "qwen-max",
+        "label": "Qwen Max（通义千问兼容接口）",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "supports_vision": False,
+    },
+)
+
+
+def _read_dotenv(path: "Path") -> "dict[str, str]":
+    """Parse key=value pairs from a local .env file when present."""
+    values: dict[str, str] = {}
+    if not path.is_file():
+        return values
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip("\"'")
+    return values
+
+
+def _settings_path(root: "Path | None" = None) -> "Path":
+    """Return the gitignored local brain settings JSON path."""
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+    return base / "data/brain_settings.json"
+
+
+def _read_saved_settings(root: "Path | None" = None) -> "dict[str, Any]":
+    """Read local brain settings from disk without failing on missing files."""
+    path = _settings_path(root)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _mask_secret(secret: "str") -> "str":
+    """Mask an API key for safe display in the Studio UI."""
+    cleaned = secret.strip()
+    if not cleaned:
+        return ""
+    if len(cleaned) <= 8:
+        return "*" * len(cleaned)
+    return f"{cleaned[:4]}••••{cleaned[-4:]}"
+
+
+def _has_antigravity_sdk() -> "bool":
+    """Check safely whether google-antigravity SDK is importable."""
+    try:
+        return importlib.util.find_spec("google.antigravity") is not None
+    except ModuleNotFoundError:
+        return False
+
+
+def detect_local_bridges() -> "dict[str, bool]":
+    """Detect locally installed Codex and Antigravity runtimes."""
+    return {
+        "codex_cli": bool(shutil.which("codex")),
+        "antigravity_sdk": _has_antigravity_sdk(),
+        "antigravity_cli": bool(shutil.which("agy")),
+    }
+
+
+def _strip_json_fences(raw: "str") -> "str":
+    """Extract raw JSON from plain text or fenced markdown blocks."""
+    text = raw.strip()
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, flags=re.I)
+    if fence:
+        return fence.group(1).strip()
+    start = min(
+        (idx for idx in (text.find("{"), text.find("[")) if idx != -1),
+        default=-1,
+    )
+    if start > 0:
+        return text[start:].strip()
+    return text
+
+
+def _is_placeholder_key(value: "str") -> "bool":
+    """Return True when an API key looks like an unedited template placeholder."""
+    lowered = value.strip().lower()
+    return not lowered or lowered in {"your-api-key-here", "changeme", "none", "null"}
+
+
+def load_brain_settings(
+    root: "Path | None" = None, env_path: "str | Path | None" = None
+) -> "dict[str, Any]":
+    """Return public, secret-masked brain settings plus live provider detection."""
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+    dotenv = _read_dotenv(Path(env_path) if env_path else base / ".env")
+    saved = _read_saved_settings(base)
+    bridges = detect_local_bridges()
+
+    def pick(saved_key: "str", env_key: "str", default: "str" = "") -> "str":
+        if env_key in os.environ and os.environ[env_key].strip():
+            return os.environ[env_key].strip()
+        if saved_key in saved and saved[saved_key] is not None:
+            return str(saved[saved_key]).strip()
+        return dotenv.get(env_key, default).strip()
+
+    provider = pick("provider", "ZEPHYLO_PROVIDER", "auto").lower()
+    if provider not in VALID_PROVIDERS:
+        provider = "auto"
+    rsi_provider = pick("rsi_provider", "ZEPHYLO_RSI_PROVIDER", "follow_main").lower()
+    if rsi_provider not in VALID_RSI_PROVIDERS:
+        rsi_provider = "follow_main"
+    raw_key = pick("api_key", "OPENAI_API_KEY", "")
+    has_key = not _is_placeholder_key(raw_key)
+    base_url = pick("base_url", "OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    model = pick("model", "ZEPHYLO_MODEL", "gpt-4o")
+    vision_model = pick("vision_model", "ZEPHYLO_VISION_MODEL", "")
+    rsi_model = pick("rsi_model", "ZEPHYLO_RSI_MODEL", "")
+    codex_model = pick("codex_model", "ZEPHYLO_CODEX_MODEL", "")
+    antigravity_model = pick("antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL", "gemini-4-neon")
+    antigravity_thinking = pick(
+        "antigravity_thinking", "ZEPHYLO_ANTIGRAVITY_THINKING", "medium"
+    ).lower()
+
+    if provider == "auto":
+        if has_key:
+            effective = "openai"
+        elif bridges["codex_cli"]:
+            effective = "codex"
+        elif bridges["antigravity_sdk"] or bridges["antigravity_cli"]:
+            effective = "antigravity"
+        else:
+            effective = "offline"
+    else:
+        effective = provider
+
+    return {
+        "provider": provider,
+        "effective_provider": effective,
+        "rsi_provider": rsi_provider,
+        "effective_rsi_provider": effective if rsi_provider == "follow_main" else rsi_provider,
+        "base_url": base_url,
+        "has_api_key": has_key,
+        "api_key_masked": _mask_secret(raw_key) if has_key else "",
+        "model": model,
+        "vision_model": vision_model,
+        "rsi_model": rsi_model,
+        "codex_model": codex_model,
+        "antigravity_model": antigravity_model,
+        "antigravity_thinking": antigravity_thinking,
+        "detected_bridges": bridges,
+        "recommended_models": list(RECOMMENDED_MODELS),
+    }
+
+
+def save_brain_settings(
+    updates: "dict[str, Any]", root: "Path | None" = None
+) -> "dict[str, Any]":
+    """Validate and atomically persist local brain settings to gitignored JSON."""
+    if not isinstance(updates, dict):
+        raise ValueError("Brain settings payload must be a JSON object")
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+    current = _read_saved_settings(base)
+    allowed = {
+        "provider",
+        "rsi_provider",
+        "base_url",
+        "api_key",
+        "clear_api_key",
+        "model",
+        "vision_model",
+        "rsi_model",
+        "codex_model",
+        "antigravity_model",
+        "antigravity_thinking",
+    }
+    unknown = set(updates.keys()) - allowed
+    if unknown:
+        raise ValueError(f"Unknown brain setting field(s): {', '.join(sorted(unknown))}")
+
+    merged = dict(current)
+    if "provider" in updates:
+        provider = str(updates["provider"]).strip().lower()
+        if provider not in VALID_PROVIDERS:
+            raise ValueError(f"Invalid provider: {provider}")
+        merged["provider"] = provider
+    if "rsi_provider" in updates:
+        rsi_provider = str(updates["rsi_provider"]).strip().lower()
+        if rsi_provider not in VALID_RSI_PROVIDERS:
+            raise ValueError(f"Invalid rsi_provider: {rsi_provider}")
+        merged["rsi_provider"] = rsi_provider
+    for field in (
+        "base_url",
+        "model",
+        "vision_model",
+        "rsi_model",
+        "codex_model",
+        "antigravity_model",
+        "antigravity_thinking",
+    ):
+        if field in updates:
+            value = str(updates[field]).strip()
+            if len(value) > 300:
+                raise ValueError(f"{field} is too long")
+            merged[field] = value
+    if updates.get("clear_api_key"):
+        merged["api_key"] = ""
+    elif "api_key" in updates:
+        raw_key = str(updates["api_key"]).strip()
+        if raw_key and "••••" not in raw_key:
+            merged["api_key"] = raw_key
+
+    target = _settings_path(base)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(dir=target.parent, prefix=".brain-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(merged, stream, indent=2, ensure_ascii=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, target)
+    finally:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+    return load_brain_settings(base)
+
 
 class LLMClient:
-    """Request bounded JSON completions with a deterministic fallback."""
+    """Request structured JSON completions across OpenAI, Codex, or Antigravity."""
 
-    def __init__(self, offline: "bool" = False, env_path: "str | Path | None" = None) -> "None":
-        """Initialize the instance and its local resources."""
-        values = {}
-        path = Path(env_path or ".env")
-        if path.is_file():
-            for line in path.read_text().splitlines():
-                if "=" in line and not line.lstrip().startswith("#"):
-                    key, value = line.split("=", 1)
-                    values[key.strip()] = value.strip().strip("\"'")
-        self.key = os.environ.get("OPENAI_API_KEY", values.get("OPENAI_API_KEY", ""))
-        self.base = os.environ.get(
-            "OPENAI_BASE_URL", values.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-        ).rstrip("/")
-        self.model = os.environ.get("ZEPHYLO_MODEL", values.get("ZEPHYLO_MODEL", "gpt-4.1-mini"))
-        self.offline = offline or not self.key
-        self.last_status = "offline" if self.offline else "configured"
+    def __init__(
+        self,
+        offline: "bool" = False,
+        env_path: "str | Path | None" = None,
+        root: "Path | None" = None,
+        provider: "str | None" = None,
+    ) -> "None":
+        """Resolve active provider, credentials, and role models with safe fallback."""
+        self.root = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+        self.env_path = Path(env_path) if env_path else self.root / ".env"
+        dotenv = _read_dotenv(self.env_path)
+        saved = _read_saved_settings(self.root)
+        bridges = detect_local_bridges()
 
-    def complete_json(self, prompt: "str", fallback: "Callable[[], Any]") -> "Any":
-        """Return parsed completion JSON or invoke the supplied fallback."""
-        if self.offline:
-            return fallback()
-        payload = dict(
-            model=self.model,
-            messages=[dict(role="user", content=prompt)],
-            response_format={"type": "json_object"},
-            temperature=0,
+        def pick(saved_key: "str", env_key: "str", default: "str" = "") -> "str":
+            if env_key in os.environ and os.environ[env_key].strip():
+                return os.environ[env_key].strip()
+            if saved_key in saved and saved[saved_key] is not None:
+                return str(saved[saved_key]).strip()
+            return dotenv.get(env_key, default).strip()
+
+        raw_key = pick("api_key", "OPENAI_API_KEY", "")
+        self.key = "" if _is_placeholder_key(raw_key) else raw_key
+        self.base = pick("base_url", "OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self.model = pick("model", "ZEPHYLO_MODEL", "gpt-4o")
+        self.vision_model = pick("vision_model", "ZEPHYLO_VISION_MODEL", "")
+        self.rsi_model = pick("rsi_model", "ZEPHYLO_RSI_MODEL", "")
+        self.codex_model = pick("codex_model", "ZEPHYLO_CODEX_MODEL", "")
+        self.antigravity_model = pick(
+            "antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL", "gemini-4-neon"
         )
-        req = Request(
+        self.antigravity_thinking = pick(
+            "antigravity_thinking", "ZEPHYLO_ANTIGRAVITY_THINKING", "medium"
+        ).lower()
+
+        def resolve_provider(name: "str") -> "str":
+            if offline or name == "offline":
+                return "offline"
+            if name == "openai":
+                return "openai" if self.key else "offline"
+            if name == "codex":
+                return "codex" if bridges["codex_cli"] else "offline"
+            if name == "antigravity":
+                return (
+                    "antigravity"
+                    if (bridges["antigravity_sdk"] or bridges["antigravity_cli"])
+                    else "offline"
+                )
+            if self.key:
+                return "openai"
+            if bridges["codex_cli"]:
+                return "codex"
+            if bridges["antigravity_sdk"] or bridges["antigravity_cli"]:
+                return "antigravity"
+            return "offline"
+
+        requested = (provider or pick("provider", "ZEPHYLO_PROVIDER", "auto")).lower()
+        self.provider = resolve_provider(requested)
+        requested_rsi = pick("rsi_provider", "ZEPHYLO_RSI_PROVIDER", "follow_main").lower()
+        self.rsi_provider = (
+            self.provider
+            if (provider is not None or requested_rsi == "follow_main")
+            else resolve_provider(requested_rsi)
+        )
+        self.offline = self.provider == "offline" and self.rsi_provider == "offline"
+        self.last_status = "offline" if self.offline else f"configured:{self.provider}"
+        self.call_log: list[dict[str, Any]] = []
+
+    def provider_for_role(self, role: "str") -> "str":
+        """Return the resolved backend provider for a specific brain role."""
+        return self.rsi_provider if role == "rsi_evolver" else self.provider
+
+    def model_for_role(self, role: "str") -> "str":
+        """Return the configured model name for a specific brain role."""
+        active_provider = self.provider_for_role(role)
+        if active_provider == "codex":
+            return self.codex_model
+        if active_provider == "antigravity":
+            return f"{self.antigravity_model} ({self.antigravity_thinking})"
+        if role == "vision_repair" and self.vision_model:
+            return self.vision_model
+        if role == "rsi_evolver" and self.rsi_model:
+            return self.rsi_model
+        return self.model
+
+    def _record_call(
+        self,
+        *,
+        role: "str",
+        status: "str",
+        used_vision: "bool",
+        started_at: "float",
+        summary: "str" = "",
+    ) -> "None":
+        """Append one telemetry record for Studio brain visibility."""
+        active_provider = self.provider_for_role(role)
+        self.last_status = status
+        self.call_log.append(
+            {
+                "role": role,
+                "provider": active_provider,
+                "model": self.model_for_role(role) or f"{active_provider}-default",
+                "status": status,
+                "used_vision": used_vision,
+                "latency_ms": int((time.monotonic() - started_at) * 1000),
+                "summary": summary[:240],
+            }
+        )
+
+    def _complete_openai(
+        self,
+        prompt: "str",
+        *,
+        role: "str",
+        images: "list[Path]",
+        timeout: "int",
+    ) -> "Any":
+        """Send a JSON completion request to an OpenAI-compatible HTTP endpoint."""
+        if images:
+            content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+            for image_path in images:
+                mime = mimetypes.guess_type(image_path)[0] or "image/png"
+                encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
+                content.append(
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{mime};base64,{encoded}"},
+                    }
+                )
+            messages = [{"role": "user", "content": content}]
+        else:
+            messages = [{"role": "user", "content": prompt}]
+
+        payload = {
+            "model": self.model_for_role(role),
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+            "temperature": 0,
+        }
+        request = Request(
             self.base + "/chat/completions",
-            data=json.dumps(payload).encode(),
-            headers={"Authorization": "Bearer " + self.key, "Content-Type": "application/json"},
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": "Bearer " + self.key,
+                "Content-Type": "application/json",
+            },
         )
+        with urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read(8 * 1024 * 1024))
+        text = result["choices"][0]["message"]["content"]
+        return json.loads(_strip_json_fences(text))
+
+    def _complete_codex(
+        self,
+        prompt: "str",
+        *,
+        role: "str",
+        images: "list[Path]",
+        schema: "dict[str, Any] | None",
+        timeout: "int",
+    ) -> "Any":
+        """Run a read-only ephemeral codex exec call with optional image input."""
+        with tempfile.TemporaryDirectory(prefix="zephylo-codex-") as temp_dir:
+            temp = Path(temp_dir)
+            out_file = temp / "last_message.txt"
+            command = [
+                "codex",
+                "exec",
+                "--ignore-user-config",
+                "--ephemeral",
+                "-s",
+                "read-only",
+                "--skip-git-repo-check",
+                "-o",
+                str(out_file),
+            ]
+            chosen_model = self.model_for_role(role)
+            if chosen_model:
+                command.extend(["-m", chosen_model])
+            for image_path in images:
+                command.extend(["-i", str(image_path)])
+            if schema is not None:
+                schema_file = temp / "schema.json"
+                schema_file.write_text(json.dumps(schema), encoding="utf-8")
+                command.extend(["--output-schema", str(schema_file)])
+            command.append("-")
+
+            completed = subprocess.run(
+                command,
+                input=prompt,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+            if completed.returncode != 0 or not out_file.is_file():
+                raise RuntimeError(completed.stderr.strip() or "codex exec failed")
+            return json.loads(_strip_json_fences(out_file.read_text(encoding="utf-8")))
+
+    def _complete_antigravity(
+        self,
+        prompt: "str",
+        *,
+        timeout: "int",
+    ) -> "Any":
+        """Call Google Antigravity Python SDK when installed, else agy CLI."""
+        if _has_antigravity_sdk():
+            from google.antigravity import Agent, LocalAgentConfig
+            from google.antigravity.models import (
+                GeminiAPIEndpoint,
+                GeminiModelOptions,
+                ModelTarget,
+                ThinkingLevel,
+            )
+
+            gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() or self.key or None
+            thinking_value = (
+                self.antigravity_thinking
+                if self.antigravity_thinking in {level.value for level in ThinkingLevel}
+                else ThinkingLevel.MEDIUM.value
+            )
+
+            async def run_sdk() -> "str":
+                endpoint = GeminiAPIEndpoint(
+                    api_key=gemini_key,
+                    options=GeminiModelOptions(
+                        thinking_level=ThinkingLevel(thinking_value)
+                    ),
+                )
+                target = ModelTarget(
+                    name=self.antigravity_model or "gemini-4-neon",
+                    endpoint=endpoint,
+                )
+                config = LocalAgentConfig(
+                    system_instructions=(
+                        "Return strictly valid JSON only with no extra commentary."
+                    ),
+                    models=[target],
+                )
+                async with Agent(config) as agent:
+                    response = await agent.chat(prompt)
+                    chunks: list[str] = []
+                    async for token in response:
+                        chunks.append(str(token))
+                    return "".join(chunks)
+
+            text = asyncio.run(asyncio.wait_for(run_sdk(), timeout=timeout))
+            return json.loads(_strip_json_fences(text))
+
+        if shutil.which("agy"):
+            completed = subprocess.run(
+                ["agy", "-p", prompt],
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError(completed.stderr.strip() or "agy CLI failed")
+            return json.loads(_strip_json_fences(completed.stdout))
+
+        raise RuntimeError("Neither google-antigravity SDK nor agy CLI is installed")
+
+    def complete_json(
+        self,
+        prompt: "str",
+        fallback: "Callable[[], Any]",
+        *,
+        role: "str" = "general",
+        images: "list[Path] | None" = None,
+        schema: "dict[str, Any] | None" = None,
+        timeout: "int" = 90,
+    ) -> "Any":
+        """Return parsed JSON from the configured brain or invoke fallback safely."""
+        started_at = time.monotonic()
+        valid_images = [
+            Path(image) for image in (images or []) if image and Path(image).is_file()
+        ]
+        active_provider = self.provider_for_role(role)
+        if active_provider == "offline":
+            self._record_call(
+                role=role,
+                status="offline_fallback",
+                used_vision=False,
+                started_at=started_at,
+                summary="Offline deterministic fallback",
+            )
+            return fallback()
         try:
-            with urlopen(req, timeout=45) as response:
-                result = json.loads(response.read(8 * 1024 * 1024))
-            answer = json.loads(result["choices"][0]["message"]["content"])
-            self.last_status = "online"
+            if active_provider == "openai":
+                answer = self._complete_openai(
+                    prompt, role=role, images=valid_images, timeout=timeout
+                )
+            elif active_provider == "codex":
+                answer = self._complete_codex(
+                    prompt,
+                    role=role,
+                    images=valid_images,
+                    schema=schema,
+                    timeout=timeout,
+                )
+            elif active_provider == "antigravity":
+                answer = self._complete_antigravity(prompt, timeout=timeout)
+            else:
+                raise RuntimeError(f"Unsupported provider: {active_provider}")
+            self._record_call(
+                role=role,
+                status="online",
+                used_vision=bool(valid_images),
+                started_at=started_at,
+                summary=f"Completed via {active_provider}",
+            )
             return answer
-        except Exception:
-            self.last_status = "transport_or_json_failure_fallback"
+        except Exception as exc:
+            self._record_call(
+                role=role,
+                status="transport_or_json_failure_fallback",
+                used_vision=bool(valid_images),
+                started_at=started_at,
+                summary=str(exc),
+            )
             return fallback()

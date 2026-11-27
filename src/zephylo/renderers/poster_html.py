@@ -25,10 +25,18 @@ def render(plan: "NarrativePlan", program: "DesignProgram") -> "str":
                 + escape(plan.sources[0].locator)
                 + '</p><span class="cite">No additional claims selected for this column.</span></section>'
             )
-    css = """.canvas{width:2000px;height:1415px;padding:48px 56px;display:grid;grid-template-rows:150px 1fr 62px;gap:32px}
-    header h1{font-size:64px}main{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:36px;min-height:0}
-    .column{display:flex;flex-direction:column;min-width:0}.column .card{flex:1}.card h2{font-size:34px}.card p{font-size:24px}
-    footer{border-top:2px solid var(--rule);padding-top:14px;align-self:stretch;font-size:18px}.cite{font-size:16px}"""
+    css = """.canvas{width:2000px;height:1415px;padding:42px 52px;display:grid;grid-template-rows:138px 1fr 54px;gap:28px;background:#FFFFFF}
+    header{display:flex;flex-direction:column;justify-content:center;border-bottom:3px solid var(--accent);padding-bottom:14px}
+    header h1{font-size:44px;line-height:1.15;margin:0;overflow-wrap:anywhere}
+    main{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:28px;min-height:0}
+    .column{display:flex;flex-direction:column;gap:22px;min-width:0}
+    .column .card{flex:1;background:#FAFBFD;border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:12px;padding:22px 26px;display:flex;flex-direction:column;gap:10px;min-height:0}
+    .card h2{font-size:28px;line-height:1.2;color:var(--accent);margin:0}
+    .card p{font-size:22px;line-height:1.42;margin:0;color:var(--ink)}
+    .card figure{margin:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}
+    .card figure img{max-width:100%;max-height:320px;object-fit:contain;border-radius:8px;border:1px solid var(--rule);background:#FFFFFF}
+    .card figcaption{font-size:15px;color:var(--muted)}
+    footer{border-top:2px solid var(--rule);padding-top:12px;align-self:stretch;font-size:16px;color:var(--muted)}.cite{font-size:15px;color:var(--muted);margin-top:auto}"""
     body = (
         '<div class="canvas" data-canvas="poster">'
         + heading(plan)

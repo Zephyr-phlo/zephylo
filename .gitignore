@@ -10,9 +10,12 @@ outputs/
 .env
 .env.*
 !.env.example
+data/brain_settings.json
 
 *.pyc
 runs/upload_*
 runs/pipeline_*_verified/
 verification/*.log
 .ruff_cache/
+benchmarks/papers/
+benchmarks/runs/

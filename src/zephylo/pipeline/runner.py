@@ -23,6 +23,10 @@ from zephylo.rsi.quiz_judge import build_paper_quiz, evaluate_deliverable
 from zephylo.rsi.gepa_evolver import ZephyloRSI, archetype, save, OBJECTIVES
 from zephylo.rsi.trace_store import TraceStore
 from zephylo.pipeline.llm_client import LLMClient
+from zephylo.pipeline.brains import (
+    propose_visual_repairs,
+    validate_narrative_grounding,
+)
 
 if TYPE_CHECKING:
     from zephylo.contracts.narrative import SourcePack
@@ -103,22 +107,10 @@ def make_narrative(
         + "\n"
         + json.dumps(base)
     )
-    raw = client.complete_json(prompt, lambda: base)
+    raw = client.complete_json(prompt, lambda: base, role="narrative")
     try:
         ir = UnifiedNarrativeIR.model_validate_json(json.dumps(raw))
-        # Preserve original evidence, and reject paraphrases/numerals without exact grounding.
-        if ir.source_pack != pack:
-            raise ValueError("source mutation")
-        by_id = {
-            source.id: " ".join(source.excerpt.split()).casefold()
-            for source in pack.sources
-        }
-        if any(
-            " ".join(node.text.split()).casefold()
-            not in " ".join(by_id[source] for source in node.source_ids)
-            for node in ir.root.walk()
-        ):
-            raise ValueError("ungrounded completion")
+        validate_narrative_grounding(ir, pack)
         return ir
     except ValueError:
         client.last_status = "schema_or_grounding_failure_fallback"
@@ -173,6 +165,14 @@ def run_paper_pipeline(
         for modality, context in (space_context or {}).items():
             preferences = context.get("preferences", {})
             directives.append(f"{modality} user preferences: {json.dumps(preferences)}")
+            if context.get("prompt_patch"):
+                directives.append(
+                    f"{modality} RSI prompt patch: {context['prompt_patch']}"
+                )
+            if context.get("rules"):
+                directives.append(
+                    f"{modality} RSI rules: {'; '.join(str(r) for r in context['rules'][:5])}"
+                )
             if preferences.get("include_failure_boundaries"):
                 directives.append(
                     "Preserve source-supported failure boundaries and limitations."
@@ -189,7 +189,7 @@ def run_paper_pipeline(
             + client.last_status
         )
         save(out / "active_policy.json", policy.model_dump(mode="json"))
-        quiz = build_paper_quiz(ir)
+        quiz = build_paper_quiz(ir, client=client)
         save(out / "quiz.json", [quiz_item.model_dump() for quiz_item in quiz])
         progress("plan")
         selected = (
@@ -268,7 +268,32 @@ def run_paper_pipeline(
                 scoped_colors = colors.model_copy(
                     update={"accent": PALETTES[preferred_palette]}
                 )
-            program = plan_design(plan, scoped_colors, design_priors=scoped_priors)
+            program = plan_design(
+                plan,
+                scoped_colors,
+                design_priors=scoped_priors,
+                client=client,
+                space_policy=context or None,
+            )
+            # Let Brain 2's visual_focus actively prioritize matching narrative nodes before rendering.
+            visual_focus = str(program.priors.get("visual_focus", "")).strip().casefold()
+            if visual_focus and len(plan.nodes) > 2:
+                focus_tokens = {
+                    token for token in re.findall(r"\w+", visual_focus) if len(token) >= 3
+                }
+                if focus_tokens:
+                    rest = sorted(
+                        plan.nodes[1:],
+                        key=lambda n: (
+                            sum(
+                                token in (n.title + " " + n.text).casefold()
+                                for token in focus_tokens
+                            ),
+                            n.priority,
+                        ),
+                        reverse=True,
+                    )
+                    plan = plan.model_copy(update={"nodes": [plan.nodes[0]] + rest})
             save(
                 out / f"narrative/{mode.value}_plan.json", plan.model_dump(mode="json")
             )
@@ -290,6 +315,7 @@ def run_paper_pipeline(
                     frame_reports,
                     [],
                     source_text=" ".join(source.excerpt for source in pack.sources),
+                    client=client,
                 )
                 trace = EpisodeTrace(
                     episode_id=uuid.uuid4().hex,
@@ -339,6 +365,21 @@ def run_paper_pipeline(
                     + " ".join(str(item) + "fr" for item in ratio),
                 )
             metadata = json.loads((out / "narrative/metadata.json").read_text())
+            if mode == Mode.POSTER and metadata.get("figures"):
+                lead_fig = metadata["figures"][0]
+                fig_card = (
+                    '<section class="card" data-spatial="block"><h2>Key Figure</h2>'
+                    '<figure><img src="../'
+                    + escape(lead_fig["path"], quote=True)
+                    + '" alt="'
+                    + escape(lead_fig["caption"], quote=True)
+                    + '"><figcaption>'
+                    + escape(lead_fig["caption"][:120])
+                    + "</figcaption></figure></section>"
+                )
+                marker = '<div class="column" data-column="1">'
+                if marker in html:
+                    html = html.replace(marker, marker + fig_card, 1)
             if mode == Mode.WEB and metadata["figures"]:
                 gallery = (
                     '<section class="card"><h2>Source figures</h2>'
@@ -358,6 +399,31 @@ def run_paper_pipeline(
             path.write_text(html)
             progress("spatial", modality=mode.value)
             controller = RepairController(path, mode)
+            if controller.report.blockers and not client.offline:
+                shot_path = directory / f"{mode.value}_audit.png"
+                try:
+                    with sync_playwright() as playwright:
+                        browser = playwright.chromium.launch()
+                        vp = (
+                            {"width": 2000, "height": 1415}
+                            if mode == Mode.POSTER
+                            else {"width": 1440, "height": 900}
+                            if mode == Mode.WEB
+                            else {"width": 1280, "height": 720}
+                        )
+                        page = browser.new_page(viewport=vp)
+                        page.goto(path.as_uri())
+                        page.screenshot(path=str(shot_path))
+                        browser.close()
+                except Exception:
+                    shot_path = None
+                for visual_edit in propose_visual_repairs(
+                    path.read_text(), controller.report, shot_path, mode, client
+                ):
+                    if not controller.report.blockers:
+                        break
+                    if path.read_text().count(visual_edit.old) == 1:
+                        controller.step(visual_edit)
             edits = [
                 (
                     "header h1{font-size:",
@@ -417,6 +483,7 @@ def run_paper_pipeline(
                 controller.report,
                 controller.steps,
                 source_text=" ".join(source.excerpt for source in pack.sources),
+                client=client,
             )
             failure = next(
                 (
@@ -460,6 +527,10 @@ def run_paper_pipeline(
             [report.model_dump(mode="json") for report in repairs],
         )
         save(out / "episode_trace.json", episodes)
+        save(
+            out / "brain_calls.json",
+            {"provider": client.provider, "calls": client.call_log},
+        )
         status = (
             "complete"
             if all(report.blockers == 0 for report in reports)

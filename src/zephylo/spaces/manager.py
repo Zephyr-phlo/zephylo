@@ -8,6 +8,7 @@ from threading import RLock
 from typing import Any
 
 from zephylo.contracts.telemetry import EpisodeTrace
+from zephylo.pipeline.brains import reflect_space_evolution
 from zephylo.rsi.gepa_evolver import OBJECTIVES, dominates, save
 from zephylo.web import registry
 
@@ -151,6 +152,7 @@ class SpaceManager:
             "showcase": [],
             "rsi_archive": [],
             "rsi_history": [],
+            "feedback": [],
             "preferences": {
                 "preferred_palette": "auto",
                 "density_style": "balanced",
@@ -204,6 +206,29 @@ class SpaceManager:
                 raise ValueError("custom_note must be text of at most 2000 characters")
             save(self.directory(modality) / "preferences.json", updated)
             return updated
+
+    def save_feedback(
+        self, modality: str, note: str, rating: str = "neutral"
+    ) -> list[dict[str, Any]]:
+        """Persist one explicit user critique for future Reflective GEPA-RSI rounds."""
+        self.config(modality)
+        cleaned = str(note or "").strip()
+        if not cleaned or len(cleaned) > 1000:
+            raise ValueError("Feedback note must be 1 to 1000 characters")
+        allowed_ratings = ("positive", "neutral", "negative")
+        chosen_rating = rating if rating in allowed_ratings else "neutral"
+        with LOCK:
+            items = list(self.read(modality, "feedback") or [])
+            items.append(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "rating": chosen_rating,
+                    "note": cleaned,
+                }
+            )
+            items = items[-20:]
+            save(self.directory(modality) / "feedback.json", items)
+            return items
 
     def traces(self, modality: str) -> list[EpisodeTrace]:
         """Load validated traces and filter by modality before any aggregation."""
@@ -298,18 +323,23 @@ class SpaceManager:
         return {
             "modality": modality,
             "policy_id": latest.get("policy_id", f"{modality}-baseline"),
+            "rules": list(latest.get("rules", config.rules)),
+            "prompt_patch": str(latest.get("prompt_patch", "")).strip(),
             "layer1_pruning_rules": layer1,
             "layer2_design_priors": layer2 | preferences,
             "preferences": preferences,
         }
 
-    def evolve_space(self, modality: str) -> dict[str, Any]:
-        """Record one isolated evidence-guided proposal without invented rewards."""
+    def evolve_space(
+        self, modality: str, *, client: Any = None
+    ) -> dict[str, Any]:
+        """Record one isolated evidence-guided proposal with optional Brain 5 reflection."""
         with LOCK:
             traces = self.traces(modality)
             config = self.config(modality)
             history = self.read(modality, "rsi_history")
             archive = self.read(modality, "rsi_archive")
+            feedback = self.read(modality, "feedback") or []
             spatial_evidence = self.showcase(modality)
             generation = len(history) + 1
             scores = {}
@@ -321,7 +351,17 @@ class SpaceManager:
                 if traces
                 else None
             )
-            policy = self.runtime_policy(modality) | {
+            base_policy = self.runtime_policy(modality)
+            reflected = reflect_space_evolution(
+                modality=modality,
+                config_rules=config.rules,
+                traces=traces,
+                spatial_evidence=spatial_evidence,
+                preferences=base_policy["preferences"],
+                feedback=feedback,
+                client=client,
+            )
+            policy = base_policy | {
                 "policy_id": f"{modality}-gen{generation}",
                 "generation": generation,
                 "scores": scores,
@@ -329,17 +369,24 @@ class SpaceManager:
                 "score_provenance": (
                     "Observed modality trace aggregate, not candidate evaluation"
                 ),
-                "rules": config.rules,
+                "rules": reflected["rules"],
+                "reflection": reflected["reflection"],
+                "prompt_patch": reflected["prompt_patch"],
+                "brain_provider": reflected["brain_provider"],
+                "brain_status": reflected["brain_status"],
             }
             gradients: dict[str, list[str]] = {}
             for trace in traces:
                 for stage, messages in trace.stage_gradients.items():
                     gradients.setdefault(stage, []).extend(messages)
+            factor = reflected["word_cap_factor"]
             if any(t.spatial_blockers for t in traces) or any(
                 item["metrics"].get("blockers") for item in spatial_evidence
             ):
+                factor = min(factor, 0.9)
+            if factor != 1.0:
                 policy["layer1_pruning_rules"]["base_word_cap"] = int(
-                    config.layer1["word_cap"] * 0.9
+                    config.layer1["word_cap"] * factor
                 )
                 density_factor = (
                     0.8 if policy["preferences"]["density_style"] == "compact" else 1
@@ -356,7 +403,12 @@ class SpaceManager:
                 "spatial_evidence": spatial_evidence,
                 "stage_gradients": gradients,
                 "preferences": policy["preferences"],
-                "delta_summary": "仅依据本模块证据与个人偏好生成候选，等待新运行实测。",
+                "feedback_count": len(feedback),
+                "reflection": reflected["reflection"],
+                "prompt_patch": reflected["prompt_patch"],
+                "brain_provider": reflected["brain_provider"],
+                "brain_status": reflected["brain_status"],
+                "delta_summary": reflected["reflection"],
                 "policy_id": policy["policy_id"],
             }
             save(self.directory(modality) / "rsi_archive.json", archive + [policy])
@@ -445,6 +497,7 @@ class SpaceManager:
             "templates": self.read(modality, "templates"),
             "showcase": self.showcase(modality),
             "preferences": self.read(modality, "preferences"),
+            "feedback": self.read(modality, "feedback") or [],
             "rsi": {
                 "generation": len(self.read(modality, "rsi_history")),
                 "policies": self.pareto(modality) + archive[-1:],

@@ -281,6 +281,7 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
             for alias, file_path in files
         ],
         "records": records,
+        "brain_calls": first(["brain_calls.json"]),
         "deliverables": {
             "slides": slides,
             "poster": asset(["poster_4k.png", "poster_redeck.png"]),

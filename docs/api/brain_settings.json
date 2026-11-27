@@ -1,0 +1,52 @@
+{
+  "provider": "openai",
+  "effective_provider": "offline",
+  "rsi_provider": "follow_main",
+  "effective_rsi_provider": "offline",
+  "base_url": "https://api.openai.com/v1",
+  "has_api_key": false,
+  "api_key_masked": "",
+  "model": "gpt-4o",
+  "vision_model": "",
+  "rsi_model": "",
+  "codex_model": "",
+  "antigravity_model": "gemini-4-neon",
+  "antigravity_thinking": "medium",
+  "detected_bridges": {
+    "codex_cli": false,
+    "antigravity_sdk": false,
+    "antigravity_cli": false
+  },
+  "recommended_models": [
+    {
+      "id": "gpt-4o",
+      "label": "GPT-4o（推荐主力 · 支持多模态视觉）",
+      "base_url": "https://api.openai.com/v1",
+      "supports_vision": true
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "label": "GPT-4.1 mini（高性价比 · 快速响应）",
+      "base_url": "https://api.openai.com/v1",
+      "supports_vision": true
+    },
+    {
+      "id": "gemini-2.5-pro",
+      "label": "Gemini 2.5 Pro（长论文与多模态强项）",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "supports_vision": true
+    },
+    {
+      "id": "deepseek-chat",
+      "label": "DeepSeek Chat（中文叙事与反思高性价比）",
+      "base_url": "https://api.deepseek.com/v1",
+      "supports_vision": false
+    },
+    {
+      "id": "qwen-max",
+      "label": "Qwen Max（通义千问兼容接口）",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "supports_vision": false
+    }
+  ]
+}

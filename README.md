@@ -158,6 +158,24 @@ iris accents. The existing six-node workspace and global RSI routes remain avail
 
 - `GET /api/spaces`: registry and measured summary statistics.
 - `GET /api/spaces/<modality>`: templates, local showcases, scoped RSI and preferences.
+
+## v1.2 · Multi-Brain Agentic Architecture & Offline RSI Pre-Evolution
+
+Zephylo v1.2 upgrades the pipeline from single-call extraction to **five specialized LLM/VLM brains** with pluggable providers and a two-stage RSI workflow:
+
+1. **Four Pluggable Brain Providers** (configurable in Studio → **模型大脑** or `.env`):
+   - **Standard OpenAI-Compatible API** (`openai`): GPT-4o / Gemini / DeepSeek / Qwen / Ollama (recommended for open-source users; secrets stay in gitignored `data/brain_settings.json`).
+   - **Codex Local Bridge** (`codex`): invokes ephemeral read-only `codex exec` reusing local ChatGPT sign-in with native `-i` screenshot vision support and zero API key required.
+   - **Google Antigravity SDK** (`antigravity`): supports `google-antigravity` Python SDK (`ModelTarget` + `ThinkingLevel`) or `agy` CLI.
+   - **Offline Deterministic Fallback** (`offline`): zero-network rule engine + real Chromium spatial checks.
+2. **Five Specialized Brains**: `01 Narrative Architect` · `02 Aesthetic Art Director` · `03 Vision-Spatial Repair Critic (VLM)` · `04 Closed-Book PaperQuiz Judge` · `05 Reflective GEPA-RSI Evolver`.
+3. **Two-Stage RSI Workflow (Offline Pre-Evolution + Online Personalization)**:
+   - Run offline Train/Val batch pre-evolution with the 5th-dimension Reference-Guided VLM Aesthetic Judge (`aesthetic_score`) before shipping policies:
+     ```sh
+     PYTHONPATH=src .venv/bin/python -m zephylo.cli pre-evolve --modality poster --generations 2
+     PYTHONPATH=src .venv/bin/python scripts/pre_evolve_all.py --modalities poster slide
+     ```
+   - Users then continue personalizing each isolated space (`Slide / Poster / Web / Video`) via preferences and explicit space feedback (`POST /api/spaces/<modality>/feedback`).
 - `POST /api/spaces/<modality>/preferences`: validated partial JSON preference update.
 - `POST /api/spaces/<modality>/rsi/evolve`: one isolated, evidence-guided proposal round.
 
