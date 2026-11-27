@@ -1,0 +1,475 @@
+"""Registry-driven modality spaces with isolated evidence and preference memory."""
+
+import json
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import RLock
+from typing import Any
+
+from zephylo.contracts.telemetry import EpisodeTrace
+from zephylo.rsi.gepa_evolver import OBJECTIVES, dominates, save
+from zephylo.web import registry
+
+LOCK = RLock()
+
+
+@dataclass(frozen=True)
+class ModalitySpaceConfig:
+    """Declare all presentation, persistence, and policy defaults for a space."""
+
+    modality: str
+    title: str
+    subtitle: str
+    accent: str
+    tint: str
+    icon: str
+    templates: tuple[str, ...]
+    preview_names: tuple[str, ...]
+    output_names: tuple[str, ...]
+    parameter: str
+    parameter_default: Any
+    parameter_choices: tuple[Any, ...]
+    layer1: dict[str, Any]
+    layer2: dict[str, Any]
+    rules: tuple[str, ...]
+
+
+SPACE_CONFIGS = {
+    config.modality: config
+    for config in (
+        ModalitySpaceConfig(
+            "slide",
+            "Slide 空间",
+            "让每一页，只讲清一个关键证据。",
+            "#0071E3",
+            "#EEF6FF",
+            "▤",
+            ("Apple Keynote Editorial", "Data-First Benchmark", "Oral Pitch Compact"),
+            ("slides_sheet.png", "redeck_sheet.png"),
+            ("slides/index.html", "slide_code/slide_01.html"),
+            "slide_target_count",
+            12,
+            (6, 12, 18, 24),
+            {"word_cap": 120},
+            {"native_table_threshold": 6, "layout_rotation": True},
+            (
+                "每页正文不超过 120 词",
+                "六行以上优先原生 HTML 表格",
+                "轮换布局，保留证据边界",
+            ),
+        ),
+        ModalitySpaceConfig(
+            "poster",
+            "Poster 空间",
+            "把完整研究，凝练成一眼可读的学术现场。",
+            "#DF4B2E",
+            "#FFF3F0",
+            "▥",
+            ("Swiss Editorial 3-Column", "Bio-Science Clean Grid", "Visual Hero Split"),
+            ("poster_4k.png", "poster_redeck.png"),
+            ("poster_4k.png", "poster_redeck.png"),
+            "poster_aspect",
+            "landscape",
+            ("landscape", "portrait", "square"),
+            {"word_cap": 480},
+            {"column_balance_tolerance_px": 35, "footer_safety_gap_px": 32},
+            (
+                "顶层 RST 正文预算不超过 480 词",
+                "三栏底边差控制在 35px 内",
+                "为页脚保留至少 32px 安全距离",
+            ),
+        ),
+        ModalitySpaceConfig(
+            "web",
+            "Web 空间",
+            "让读者按自己的节奏，探索研究证据。",
+            "#0D8A72",
+            "#ECFDF8",
+            "⌘",
+            ("Distill Interactive Funnel", "Minimal Paper Reader"),
+            ("web_desktop_top.png",),
+            ("web/index.html", "web_vggt/index.html"),
+            "web_default_mode",
+            "progressive",
+            ("progressive", "reader"),
+            {"word_cap": 2400},
+            {"fold_depth": 2, "mobile_breakpoint_px": 600},
+            (
+                "两层渐进披露，核心证据先行",
+                "600px 以下切换移动布局",
+                "桌面与手机分别验证溢出",
+            ),
+        ),
+        ModalitySpaceConfig(
+            "video",
+            "Video 空间",
+            "用有节奏的叙述，带观众走进研究。",
+            "#6E56CF",
+            "#F5F2FF",
+            "▷",
+            ("2-Min Oral Teaser", "Deep-Dive Narrated Deck"),
+            ("video_sheet.png",),
+            ("presentation.mp4",),
+            "video_target_minutes",
+            2,
+            (1, 2, 5, 10),
+            {"word_cap": 90},
+            {"spoken_words_per_minute": 130, "scene_pause_seconds": 1},
+            (
+                "每场景口播不超过 90 词",
+                "以每分钟 130 词安排节奏",
+                "场景之间保留一秒停顿",
+            ),
+        ),
+    )
+}
+
+
+class SpaceManager:
+    """Persist each registered space independently of the global RSI archive."""
+
+    def __init__(self, root: Path | None = None) -> None:
+        """Use the project root or an explicitly isolated test root."""
+        self.root = Path(root) if root is not None else registry.ROOT
+
+    def config(self, modality: str) -> ModalitySpaceConfig:
+        """Resolve a registered modality without accepting arbitrary paths."""
+        if modality not in SPACE_CONFIGS:
+            raise KeyError("Unknown modality space")
+        return SPACE_CONFIGS[modality]
+
+    def directory(self, modality: str) -> Path:
+        """Create missing defaults only inside the requested modality folder."""
+        config = self.config(modality)
+        directory = self.root / "data/spaces" / modality
+        defaults = {
+            "templates": [
+                {"id": f"{modality}-{i}", "name": name}
+                for i, name in enumerate(config.templates)
+            ],
+            "showcase": [],
+            "rsi_archive": [],
+            "rsi_history": [],
+            "preferences": {
+                "preferred_palette": "auto",
+                "density_style": "balanced",
+                "include_failure_boundaries": True,
+                "custom_note": "",
+                "active_template": f"{modality}-0",
+                config.parameter: config.parameter_default,
+            },
+        }
+        with LOCK:
+            for name, value in defaults.items():
+                path = directory / f"{name}.json"
+                if not path.exists():
+                    save(path, value)
+        return directory
+
+    def read(self, modality: str, name: str) -> Any:
+        """Read a persisted space record after initializing its defaults."""
+        return registry.read(self.directory(modality) / f"{name}.json")
+
+    def save_preferences(self, modality: str, values: dict[str, Any]) -> dict[str, Any]:
+        """Validate a partial preference update and publish it atomically."""
+        config = self.config(modality)
+        if not isinstance(values, dict):
+            raise ValueError("Preferences must be an object")
+        with LOCK:
+            current = self.read(modality, "preferences")
+            if values.keys() - current.keys():
+                raise ValueError("Unknown preference field")
+            updated = current | values
+            choices = {
+                "preferred_palette": ("auto", "bio-teal", "crimson", "indigo", "slate"),
+                "density_style": ("compact", "balanced", "evidence_rich"),
+                "active_template": tuple(
+                    t["id"] for t in self.read(modality, "templates")
+                ),
+                config.parameter: config.parameter_choices,
+            }
+            for field, allowed in choices.items():
+                if (
+                    type(updated[field]) is not type(allowed[0])
+                    or updated[field] not in allowed
+                ):
+                    raise ValueError(f"Invalid {field}")
+            if type(updated["include_failure_boundaries"]) is not bool:
+                raise ValueError("include_failure_boundaries must be boolean")
+            if (
+                not isinstance(updated["custom_note"], str)
+                or len(updated["custom_note"]) > 2000
+            ):
+                raise ValueError("custom_note must be text of at most 2000 characters")
+            save(self.directory(modality) / "preferences.json", updated)
+            return updated
+
+    def traces(self, modality: str) -> list[EpisodeTrace]:
+        """Load validated traces and filter by modality before any aggregation."""
+        self.config(modality)
+        found = {}
+        paths = list((self.root / "data/rsi/traces").glob("*.json"))
+        paths += list((self.root / "runs").glob("*/episode_trace.json"))
+        for path in sorted(paths):
+            content = registry.read(path)
+            for item in content if isinstance(content, list) else [content]:
+                try:
+                    trace = EpisodeTrace.model_validate_json(json.dumps(item))
+                except ValueError:
+                    continue
+                if trace.mode.value == modality:
+                    found[trace.episode_id] = trace
+        return list(found.values())
+
+    def pareto(self, modality: str) -> list[dict[str, Any]]:
+        """Select measured specialists only from attributable same-modality episodes."""
+        groups: dict[str, list[EpisodeTrace]] = {}
+        for trace in self.traces(modality):
+            if trace.policy_id and all(key in trace.scores for key in OBJECTIVES):
+                groups.setdefault(trace.policy_id, []).append(trace)
+        policies = []
+        for policy_id, traces in groups.items():
+            policies.append(
+                {
+                    "policy_id": policy_id,
+                    "modality": modality,
+                    "evaluation_status": "measured",
+                    "scores": {
+                        key: sum(t.scores[key] for t in traces) / len(traces)
+                        for key in OBJECTIVES
+                    },
+                    "episode_ids": [t.episode_id for t in traces],
+                    "evaluation_dataset": sorted({t.paper_id for t in traces}),
+                    "rules": self.config(modality).rules,
+                    "score_provenance": (
+                        "Historical policy-attributed modality episodes"
+                    ),
+                }
+            )
+        unique = {}
+        for policy in policies:
+            key = (
+                tuple(policy["evaluation_dataset"]),
+                tuple(policy["scores"][objective] for objective in OBJECTIVES),
+            )
+            unique[key] = policy
+        policies = list(unique.values())
+        return [
+            p
+            for p in policies
+            if not any(
+                q["evaluation_dataset"] == p["evaluation_dataset"]
+                and dominates(q["scores"], p["scores"])
+                for q in policies
+                if q is not p
+            )
+        ]
+
+    def runtime_policy(self, modality: str) -> dict[str, Any]:
+        """Snapshot scoped rules and current preferences for a new run."""
+        config = self.config(modality)
+        preferences = self.read(modality, "preferences")
+        archive = self.read(modality, "rsi_archive")
+        latest = archive[-1] if archive else {}
+        layer1 = dict(latest.get("layer1_pruning_rules", config.layer1))
+        layer2 = dict(latest.get("layer2_design_priors", config.layer2))
+        layer1["word_cap"] = min(
+            config.layer1["word_cap"], layer1.get("base_word_cap", layer1["word_cap"])
+        )
+        layer1["base_word_cap"] = layer1["word_cap"]
+        if preferences["density_style"] == "compact":
+            layer1["word_cap"] = int(layer1["word_cap"] * 0.8)
+        layer2["template_id"] = preferences["active_template"]
+        template_index = next(
+            (
+                i
+                for i, template in enumerate(self.read(modality, "templates"))
+                if template["id"] == preferences["active_template"]
+            ),
+            0,
+        )
+        if modality == "poster":
+            layer2["column_ratio"] = (
+                [1.12, 1.0, 1.0],
+                [1.0, 1.0, 1.0],
+                [1.4, 0.8, 0.8],
+            )[template_index % 3]
+        return {
+            "modality": modality,
+            "policy_id": latest.get("policy_id", f"{modality}-baseline"),
+            "layer1_pruning_rules": layer1,
+            "layer2_design_priors": layer2 | preferences,
+            "preferences": preferences,
+        }
+
+    def evolve_space(self, modality: str) -> dict[str, Any]:
+        """Record one isolated evidence-guided proposal without invented rewards."""
+        with LOCK:
+            traces = self.traces(modality)
+            config = self.config(modality)
+            history = self.read(modality, "rsi_history")
+            archive = self.read(modality, "rsi_archive")
+            spatial_evidence = self.showcase(modality)
+            generation = len(history) + 1
+            scores = {}
+            for key in OBJECTIVES:
+                measured = [t.scores[key] for t in traces if key in t.scores]
+                scores[key] = sum(measured) / len(measured) if measured else None
+            scores["spatial_clean_rate"] = (
+                sum(t.spatial_blockers == 0 for t in traces) / len(traces)
+                if traces
+                else None
+            )
+            policy = self.runtime_policy(modality) | {
+                "policy_id": f"{modality}-gen{generation}",
+                "generation": generation,
+                "scores": scores,
+                "evaluation_status": "candidate",
+                "score_provenance": (
+                    "Observed modality trace aggregate, not candidate evaluation"
+                ),
+                "rules": config.rules,
+            }
+            gradients: dict[str, list[str]] = {}
+            for trace in traces:
+                for stage, messages in trace.stage_gradients.items():
+                    gradients.setdefault(stage, []).extend(messages)
+            if any(t.spatial_blockers for t in traces) or any(
+                item["metrics"].get("blockers") for item in spatial_evidence
+            ):
+                policy["layer1_pruning_rules"]["base_word_cap"] = int(
+                    config.layer1["word_cap"] * 0.9
+                )
+                density_factor = (
+                    0.8 if policy["preferences"]["density_style"] == "compact" else 1
+                )
+                policy["layer1_pruning_rules"]["word_cap"] = int(
+                    policy["layer1_pruning_rules"]["base_word_cap"] * density_factor
+                )
+            round_record = {
+                "generation": generation,
+                "modality": modality,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "traces_analyzed": len(traces),
+                "episode_ids": [t.episode_id for t in traces],
+                "spatial_evidence": spatial_evidence,
+                "stage_gradients": gradients,
+                "preferences": policy["preferences"],
+                "delta_summary": "仅依据本模块证据与个人偏好生成候选，等待新运行实测。",
+                "policy_id": policy["policy_id"],
+            }
+            save(self.directory(modality) / "rsi_archive.json", archive + [policy])
+            save(
+                self.directory(modality) / "rsi_history.json", history + [round_record]
+            )
+            return {
+                "round": round_record,
+                "policies": [policy],
+                "pareto": self.pareto(modality),
+                "candidates": [policy],
+            }
+
+    def showcase(self, modality: str) -> list[dict[str, Any]]:
+        """Link locally available artifacts and report only recorded spatial metrics."""
+        config = self.config(modality)
+        result = []
+        available = registry.runs() if self.root == registry.ROOT else {}
+        for rid, run in available.items():
+            if rid not in ("icml2025_steering_plm", "cvpr2025_vggt"):
+                continue
+            files = registry.inventory(run)
+            previews = [
+                (a, p)
+                for name in config.preview_names
+                for a, p in files
+                if p.name == name
+            ]
+            if not previews:
+                continue
+            reports = []
+            for alias, path in files:
+                if path.suffix != ".json" or not (
+                    "final" in path.name or "spatial_metrics" in path.name
+                ):
+                    continue
+                content = registry.read(path)
+                matches_mode = isinstance(content, dict) and (
+                    content.get("mode") == modality
+                    or (
+                        modality in str(path.relative_to(run["roots"][alias])).lower()
+                        and "spatial_metrics" in path.name
+                    )
+                )
+                if matches_mode:
+                    if isinstance(content.get("blockers"), int):
+                        reports.append(content)
+            metrics = {
+                "blockers": sum(r["blockers"] for r in reports) if reports else None
+            }
+            for report in reports:
+                metrics.update(report.get("measurements", {}))
+                if "bottom_delta" in report:
+                    metrics["column_bottom_delta"] = report["bottom_delta"]
+                if "footer_gap" in report:
+                    metrics["footer_gap"] = report["footer_gap"]
+            alias, path = previews[0]
+            output = next(
+                (
+                    registry.url(run, a, p)
+                    for name in config.output_names
+                    for a, p in files
+                    if p.as_posix().endswith(name)
+                ),
+                registry.url(run, alias, path),
+            )
+            result.append(
+                {
+                    "run_id": rid,
+                    "title": run["title"],
+                    "preview_url": registry.url(run, alias, path),
+                    "metrics": metrics,
+                    "workspace_url": f"/#run={rid}",
+                    "output_url": output,
+                }
+            )
+        save(self.directory(modality) / "showcase.json", result)
+        return result
+
+    def payload(self, modality: str) -> dict[str, Any]:
+        """Return a full space view with scoped history and recent evidence."""
+        traces = self.traces(modality)
+        archive = self.read(modality, "rsi_archive")
+        return {
+            "config": asdict(self.config(modality)),
+            "templates": self.read(modality, "templates"),
+            "showcase": self.showcase(modality),
+            "preferences": self.read(modality, "preferences"),
+            "rsi": {
+                "generation": len(self.read(modality, "rsi_history")),
+                "policies": self.pareto(modality) + archive[-1:],
+                "pareto": self.pareto(modality),
+                "history": self.read(modality, "rsi_history"),
+                "spatial_clean_rate": sum(t.spatial_blockers == 0 for t in traces)
+                / len(traces)
+                if traces
+                else None,
+            },
+            "recent_runs": [t.model_dump(mode="json") for t in traces[-6:]],
+        }
+
+    def summaries(self) -> list[dict[str, Any]]:
+        """List registered spaces with measured summary statistics."""
+        result = []
+        for modality in SPACE_CONFIGS:
+            payload = self.payload(modality)
+            result.append(
+                payload["config"]
+                | {
+                    "template_count": len(payload["templates"]),
+                    "showcase_count": len(payload["showcase"]),
+                    "active_rsi_generation": payload["rsi"]["generation"],
+                    "spatial_clean_rate": payload["rsi"]["spatial_clean_rate"],
+                }
+            )
+        return result

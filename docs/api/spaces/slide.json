@@ -1,0 +1,402 @@
+{
+  "config": {
+    "modality": "slide",
+    "title": "Slide 空间",
+    "subtitle": "让每一页，只讲清一个关键证据。",
+    "accent": "#0071E3",
+    "tint": "#EEF6FF",
+    "icon": "▤",
+    "templates": [
+      "Apple Keynote Editorial",
+      "Data-First Benchmark",
+      "Oral Pitch Compact"
+    ],
+    "preview_names": [
+      "slides_sheet.png",
+      "redeck_sheet.png"
+    ],
+    "output_names": [
+      "slides/index.html",
+      "slide_code/slide_01.html"
+    ],
+    "parameter": "slide_target_count",
+    "parameter_default": 12,
+    "parameter_choices": [
+      6,
+      12,
+      18,
+      24
+    ],
+    "layer1": {
+      "word_cap": 120
+    },
+    "layer2": {
+      "native_table_threshold": 6,
+      "layout_rotation": true
+    },
+    "rules": [
+      "每页正文不超过 120 词",
+      "六行以上优先原生 HTML 表格",
+      "轮换布局，保留证据边界"
+    ]
+  },
+  "templates": [
+    {
+      "id": "slide-0",
+      "name": "Apple Keynote Editorial"
+    },
+    {
+      "id": "slide-1",
+      "name": "Data-First Benchmark"
+    },
+    {
+      "id": "slide-2",
+      "name": "Oral Pitch Compact"
+    }
+  ],
+  "showcase": [
+    {
+      "run_id": "icml2025_steering_plm",
+      "title": "Steering Protein Language Models",
+      "preview_url": "/files/icml2025_steering_plm/run/slides/slides_sheet.png",
+      "metrics": {
+        "blockers": 0
+      },
+      "workspace_url": "/#run=icml2025_steering_plm",
+      "output_url": "/files/icml2025_steering_plm/run/slides/index.html"
+    }
+  ],
+  "preferences": {
+    "preferred_palette": "auto",
+    "density_style": "evidence_rich",
+    "include_failure_boundaries": true,
+    "custom_note": "",
+    "active_template": "slide-0",
+    "slide_target_count": 12
+  },
+  "rsi": {
+    "generation": 0,
+    "policies": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.5235294117647059,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "275225b5441740ecb5d4825680d8e506",
+          "e37f49e5abae47cfa1c4029870847cea"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.24937304075235112,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "2925c1279ec44a5e93cf12fd5bc5988e"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "pareto": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.5235294117647059,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "275225b5441740ecb5d4825680d8e506",
+          "e37f49e5abae47cfa1c4029870847cea"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "slide",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.24937304075235112,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "2925c1279ec44a5e93cf12fd5bc5988e"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "每页正文不超过 120 词",
+          "六行以上优先原生 HTML 表格",
+          "轮换布局，保留证据边界"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "history": [],
+    "spatial_clean_rate": 0.8333333333333334
+  },
+  "recent_runs": [
+    {
+      "episode_id": "17f8e7b487d54acaa867562f107b10d8",
+      "paper_id": "pipeline_vggt_verified",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.22778213166144198,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.22778213166144198,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 23% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 19% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen5_cv_3d",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_vggt_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "275225b5441740ecb5d4825680d8e506",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.5235294117647059,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.5235294117647059,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Core Thesis: only 62% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen3_ai4science_bio",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "2925c1279ec44a5e93cf12fd5bc5988e",
+      "paper_id": "pipeline_vggt_verified",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.24937304075235112,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.24937304075235112,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen0_cv_3d",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_vggt_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "6943c8bdcc1b496787be2e47f4b54148",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.4,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.4,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [],
+        "render": []
+      },
+      "policy_id": "gen0_ai4science_bio",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "e37f49e5abae47cfa1c4029870847cea",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.5235294117647059,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.5235294117647059,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Core Thesis: only 62% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen3_ai4science_bio",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "e7c8ca14cabd4c23981ecfc37cda3539",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "slide",
+      "spatial_blockers": 15,
+      "quiz_score": 0.4,
+      "fidelity": 1.0,
+      "cost": 2.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.4,
+        "spatial_clean_rate": 0.0,
+        "efficiency_score": 0.3333333333333333
+      },
+      "stage_gradients": {
+        "extract": [
+          "Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [],
+        "render": [
+          "15 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+          "2 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": "gen0_ai4science_bio",
+      "failure_stage": "extract",
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": [
+        {
+          "edit": "Wrap long scientific titles",
+          "before": 15,
+          "after": 15,
+          "delta_viol": 0,
+          "accepted": true,
+          "rolled_back": false
+        },
+        {
+          "edit": "Align grid content",
+          "before": 15,
+          "after": 15,
+          "delta_viol": 0,
+          "accepted": true,
+          "rolled_back": false
+        }
+      ]
+    }
+  ]
+}

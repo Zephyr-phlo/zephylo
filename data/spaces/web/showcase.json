@@ -1,0 +1,22 @@
+[
+  {
+    "run_id": "icml2025_steering_plm",
+    "title": "Steering Protein Language Models",
+    "preview_url": "/files/icml2025_steering_plm/run/web/web_desktop_top.png",
+    "metrics": {
+      "blockers": 0
+    },
+    "workspace_url": "/#run=icml2025_steering_plm",
+    "output_url": "/files/icml2025_steering_plm/run/web/index.html"
+  },
+  {
+    "run_id": "cvpr2025_vggt",
+    "title": "VGGT: Visual Geometry Grounded Transformer",
+    "preview_url": "/files/cvpr2025_vggt/run/web_vggt/web_desktop_top.png",
+    "metrics": {
+      "blockers": null
+    },
+    "workspace_url": "/#run=cvpr2025_vggt",
+    "output_url": "/files/cvpr2025_vggt/run/web_vggt/index.html"
+  }
+]

@@ -7,7 +7,12 @@ import uuid
 from html import escape
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from zephylo.contracts.narrative import UnifiedNarrativeIR, CommitmentContract, DiscourseNode, Mode
+from zephylo.contracts.narrative import (
+    UnifiedNarrativeIR,
+    CommitmentContract,
+    DiscourseNode,
+    Mode,
+)
 from zephylo.contracts.design import Palette
 from zephylo.contracts.telemetry import EpisodeTrace
 from zephylo.narrative.pdf_extractor import extract_source_pack
@@ -23,7 +28,12 @@ if TYPE_CHECKING:
     from zephylo.contracts.narrative import SourcePack
 
 # === Shared palette choices ===
-PALETTES = {"bio-teal": "#0F766E", "crimson": "#A8102E", "indigo": "#4338CA", "slate": "#334155"}
+PALETTES = {
+    "bio-teal": "#0F766E",
+    "crimson": "#A8102E",
+    "indigo": "#4338CA",
+    "slate": "#334155",
+}
 
 
 # === Grounded narrative construction ===
@@ -52,10 +62,10 @@ def make_narrative(
                 )
                 children.append(
                     DiscourseNode(
-                        id=f"p{source_index+1}_{sentence_index}",
+                        id=f"p{source_index + 1}_{sentence_index}",
                         role="satellite",
                         relation=relation,
-                        title=f"{relation.title()} · p{source_index+1}",
+                        title=f"{relation.title()} · p{source_index + 1}",
                         text=" ".join(words[:45]),
                         source_ids=[source.id],
                         priority=80 if relation in ("evidence", "limitation") else 40,
@@ -68,7 +78,9 @@ def make_narrative(
             title="Source preview",
             text=" ".join(
                 (
-                    re.split(r"(?i)abstract", pack.sources[0].excerpt, maxsplit=1)[-1].strip()
+                    re.split(r"(?i)abstract", pack.sources[0].excerpt, maxsplit=1)[
+                        -1
+                    ].strip()
                     or pack.sources[0].excerpt
                 ).split()[:40]
             ),
@@ -77,7 +89,9 @@ def make_narrative(
             children=children,
         )
         return UnifiedNarrativeIR(
-            source_pack=pack, root=root, commitments=CommitmentContract(must_include=[root.id])
+            source_pack=pack,
+            root=root,
+            commitments=CommitmentContract(must_include=[root.id]),
         ).model_dump(mode="json")
 
     base = fallback()
@@ -95,7 +109,10 @@ def make_narrative(
         # Preserve original evidence, and reject paraphrases/numerals without exact grounding.
         if ir.source_pack != pack:
             raise ValueError("source mutation")
-        by_id = {source.id: " ".join(source.excerpt.split()).casefold() for source in pack.sources}
+        by_id = {
+            source.id: " ".join(source.excerpt.split()).casefold()
+            for source in pack.sources
+        }
         if any(
             " ".join(node.text.split()).casefold()
             not in " ".join(by_id[source] for source in node.source_ids)
@@ -118,6 +135,7 @@ def run_paper_pipeline(
     offline: "bool" = False,
     rsi_store_dir: "str | Path | None" = None,
     progress_cb: "Callable[[dict[str, Any]], None] | None" = None,
+    space_context: "dict[str, Any] | None" = None,
 ) -> "dict[str, Any]":
     """Run extraction, planning, rendering, measured repair, and credit recording."""
     out = Path(out_dir).resolve()
@@ -145,7 +163,21 @@ def run_paper_pipeline(
         rsi = ZephyloRSI(store)
         policy = rsi.resolve_policy(kind)
         client = LLMClient(offline=offline)
-        ir = make_narrative(pack, client, policy.layer1_pruning_rules.get("directives", []))
+        directives = (
+            []
+            if space_context
+            else list(policy.layer1_pruning_rules.get("directives", []))
+        )
+        if space_context:
+            save(out / "space_context.json", space_context)
+        for modality, context in (space_context or {}).items():
+            preferences = context.get("preferences", {})
+            directives.append(f"{modality} user preferences: {json.dumps(preferences)}")
+            if preferences.get("include_failure_boundaries"):
+                directives.append(
+                    "Preserve source-supported failure boundaries and limitations."
+                )
+        ir = make_narrative(pack, client, directives)
         save(out / "narrative/rst_tree.json", ir.model_dump(mode="json"))
         (out / "narrative/commitments.md").write_text(
             "# Snapshot\n"
@@ -182,12 +214,27 @@ def run_paper_pipeline(
         from zephylo.renderers import slide_html, poster_html, web_html
 
         for mode in modes:
+            context = (space_context or {}).get(mode.value, {})
+            preferences = context.get("preferences", {})
+            scoped_priors = (
+                context["layer2_design_priors"]
+                if context
+                else policy.layer2_design_priors
+            )
             budget = min(
                 density_for_mode(mode).max_words,
-                policy.layer1_pruning_rules["word_budgets"].get(mode.value, 170),
+                context.get("layer1_pruning_rules", {}).get("word_cap", 10000)
+                if context
+                else policy.layer1_pruning_rules["word_budgets"].get(mode.value, 170),
             )
-            weights = policy.layer1_pruning_rules.get("relation_weights", {})
-            plan = prune(ir, mode, budget, {key: 1 - value for key, value in weights.items()})
+            weights = (
+                context.get("layer1_pruning_rules", {}).get("relation_weights", {})
+                if context
+                else policy.layer1_pruning_rules.get("relation_weights", {})
+            )
+            plan = prune(
+                ir, mode, budget, {key: 1 - value for key, value in weights.items()}
+            )
             # Footer includes only cited pages; full provenance remains in source_pack.json.
             ids = {sid for node in plan.nodes for sid in node.source_ids}
             plan = plan.model_copy(
@@ -200,7 +247,8 @@ def run_paper_pipeline(
                 }
             )
             max_blocks = min(
-                density_for_mode(mode).max_blocks, {Mode.SLIDE: 3, Mode.POSTER: 6}.get(mode, 100)
+                density_for_mode(mode).max_blocks,
+                {Mode.SLIDE: 3, Mode.POSTER: 6}.get(mode, 100),
             )
             if len(plan.nodes) > max_blocks:
                 kept = [plan.nodes[0]] + sorted(
@@ -214,9 +262,20 @@ def run_paper_pipeline(
                         + [node.id for node in plan.nodes[max_blocks:]],
                     }
                 )
-            program = plan_design(plan, colors, design_priors=policy.layer2_design_priors)
-            save(out / f"narrative/{mode.value}_plan.json", plan.model_dump(mode="json"))
-            save(out / f"design/{mode.value}_program.json", program.model_dump(mode="json"))
+            scoped_colors = colors
+            preferred_palette = preferences.get("preferred_palette", "auto")
+            if palette == "auto" and preferred_palette in PALETTES:
+                scoped_colors = colors.model_copy(
+                    update={"accent": PALETTES[preferred_palette]}
+                )
+            program = plan_design(plan, scoped_colors, design_priors=scoped_priors)
+            save(
+                out / f"narrative/{mode.value}_plan.json", plan.model_dump(mode="json")
+            )
+            save(
+                out / f"design/{mode.value}_program.json",
+                program.model_dump(mode="json"),
+            )
             progress("render", modality=mode.value)
             directory = out / ("slides" if mode == Mode.SLIDE else mode.value)
             directory.mkdir(exist_ok=True)
@@ -236,14 +295,19 @@ def run_paper_pipeline(
                     episode_id=uuid.uuid4().hex,
                     paper_id=out.name,
                     mode=mode,
-                    spatial_blockers=sum(report["blockers"] for report in frame_reports),
+                    spatial_blockers=sum(
+                        report["blockers"] for report in frame_reports
+                    ),
                     quiz_score=credit.quiz_retention,
                     fidelity=credit.scientific_rigor,
                     cost=0.0,
-                    evidence=[str(path), "Narration transcript and measured frame geometry"],
+                    evidence=[
+                        str(path),
+                        "Narration transcript and measured frame geometry",
+                    ],
                     scores={key: getattr(credit, key) for key in OBJECTIVES},
                     stage_gradients=credit.stage_gradients,
-                    policy_id=policy.policy_id,
+                    policy_id=context.get("policy_id", policy.policy_id),
                 )
                 TraceStore(store / "traces").append(trace)
                 episodes.append(trace.model_dump(mode="json"))
@@ -253,17 +317,26 @@ def run_paper_pipeline(
             path = directory / (
                 "slide_01.html"
                 if mode == Mode.SLIDE
-                else "poster.html" if mode == Mode.POSTER else "index.html"
+                else "poster.html"
+                if mode == Mode.POSTER
+                else "index.html"
             )
-            renderer = {Mode.SLIDE: slide_html, Mode.POSTER: poster_html, Mode.WEB: web_html}[mode]
+            renderer = {
+                Mode.SLIDE: slide_html,
+                Mode.POSTER: poster_html,
+                Mode.WEB: web_html,
+            }[mode]
             html = renderer.render(plan, program)
             if mode == Mode.SLIDE:
-                html = html.replace("repeat(4,minmax(0,1fr))", "repeat(2,minmax(0,1fr))")
+                html = html.replace(
+                    "repeat(4,minmax(0,1fr))", "repeat(2,minmax(0,1fr))"
+                )
             if mode == Mode.POSTER:
-                ratio = policy.layer2_design_priors.get("column_ratio", [1.12, 1.0, 1.0])
+                ratio = scoped_priors.get("column_ratio", [1.12, 1.0, 1.0])
                 html = html.replace(
                     "grid-template-columns:1.12fr 1fr 1fr",
-                    "grid-template-columns:" + " ".join(str(item) + "fr" for item in ratio),
+                    "grid-template-columns:"
+                    + " ".join(str(item) + "fr" for item in ratio),
                 )
             metadata = json.loads((out / "narrative/metadata.json").read_text())
             if mode == Mode.WEB and metadata["figures"]:
@@ -302,10 +375,14 @@ def run_paper_pipeline(
                 if not controller.report.blockers:
                     break
                 if path.read_text().count(old) == 1:
-                    controller.step(AtomicEdit(old=old, new=new, description=description))
+                    controller.step(
+                        AtomicEdit(old=old, new=new, description=description)
+                    )
             reports.append(controller.report)
             repairs.extend(controller.steps)
-            save(out / f"{mode.value}_spatial_metrics.json", controller.report.as_dict())
+            save(
+                out / f"{mode.value}_spatial_metrics.json", controller.report.as_dict()
+            )
             save(
                 out / "spatial_metrics.json",
                 {
@@ -313,7 +390,10 @@ def run_paper_pipeline(
                     "reports": [report.as_dict() for report in reports],
                 },
             )
-            save(out / "repair_trace.json", [report.model_dump(mode="json") for report in repairs])
+            save(
+                out / "repair_trace.json",
+                [report.model_dump(mode="json") for report in repairs],
+            )
             if mode == Mode.POSTER:
                 with sync_playwright() as playwright:
                     browser = playwright.chromium.launch()
@@ -339,7 +419,11 @@ def run_paper_pipeline(
                 source_text=" ".join(source.excerpt for source in pack.sources),
             )
             failure = next(
-                (stage for stage in ("extract", "plan", "render") if credit.stage_gradients[stage]),
+                (
+                    stage
+                    for stage in ("extract", "plan", "render")
+                    if credit.stage_gradients[stage]
+                ),
                 None,
             )
             trace = EpisodeTrace(
@@ -351,11 +435,14 @@ def run_paper_pipeline(
                 fidelity=credit.scientific_rigor,
                 cost=float(len(controller.steps)),
                 failure_stage=failure,
-                evidence=[str(path), "Deterministic lexical quiz proxy; not human validation"],
+                evidence=[
+                    str(path),
+                    "Deterministic lexical quiz proxy; not human validation",
+                ],
                 repairs=controller.steps,
                 scores={key: getattr(credit, key) for key in OBJECTIVES},
                 stage_gradients=credit.stage_gradients,
-                policy_id=policy.policy_id,
+                policy_id=context.get("policy_id", policy.policy_id),
             )
             TraceStore(store / "traces").append(trace)
             episodes.append(trace.model_dump(mode="json"))
@@ -368,9 +455,16 @@ def run_paper_pipeline(
                 "reports": [report.as_dict() for report in reports],
             },
         )
-        save(out / "repair_trace.json", [report.model_dump(mode="json") for report in repairs])
+        save(
+            out / "repair_trace.json",
+            [report.model_dump(mode="json") for report in repairs],
+        )
         save(out / "episode_trace.json", episodes)
-        status = "complete" if all(report.blockers == 0 for report in reports) else "needs_repair"
+        status = (
+            "complete"
+            if all(report.blockers == 0 for report in reports)
+            else "needs_repair"
+        )
         progress("finished", status, outputs=outputs)
         return {
             "status": status,

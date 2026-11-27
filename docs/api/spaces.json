@@ -1,0 +1,174 @@
+[
+  {
+    "modality": "slide",
+    "title": "Slide 空间",
+    "subtitle": "让每一页，只讲清一个关键证据。",
+    "accent": "#0071E3",
+    "tint": "#EEF6FF",
+    "icon": "▤",
+    "templates": [
+      "Apple Keynote Editorial",
+      "Data-First Benchmark",
+      "Oral Pitch Compact"
+    ],
+    "preview_names": [
+      "slides_sheet.png",
+      "redeck_sheet.png"
+    ],
+    "output_names": [
+      "slides/index.html",
+      "slide_code/slide_01.html"
+    ],
+    "parameter": "slide_target_count",
+    "parameter_default": 12,
+    "parameter_choices": [
+      6,
+      12,
+      18,
+      24
+    ],
+    "layer1": {
+      "word_cap": 120
+    },
+    "layer2": {
+      "native_table_threshold": 6,
+      "layout_rotation": true
+    },
+    "rules": [
+      "每页正文不超过 120 词",
+      "六行以上优先原生 HTML 表格",
+      "轮换布局，保留证据边界"
+    ],
+    "template_count": 3,
+    "showcase_count": 1,
+    "active_rsi_generation": 0,
+    "spatial_clean_rate": 0.8333333333333334
+  },
+  {
+    "modality": "poster",
+    "title": "Poster 空间",
+    "subtitle": "把完整研究，凝练成一眼可读的学术现场。",
+    "accent": "#DF4B2E",
+    "tint": "#FFF3F0",
+    "icon": "▥",
+    "templates": [
+      "Swiss Editorial 3-Column",
+      "Bio-Science Clean Grid",
+      "Visual Hero Split"
+    ],
+    "preview_names": [
+      "poster_4k.png",
+      "poster_redeck.png"
+    ],
+    "output_names": [
+      "poster_4k.png",
+      "poster_redeck.png"
+    ],
+    "parameter": "poster_aspect",
+    "parameter_default": "landscape",
+    "parameter_choices": [
+      "landscape",
+      "portrait",
+      "square"
+    ],
+    "layer1": {
+      "word_cap": 480
+    },
+    "layer2": {
+      "column_balance_tolerance_px": 35,
+      "footer_safety_gap_px": 32
+    },
+    "rules": [
+      "顶层 RST 正文预算不超过 480 词",
+      "三栏底边差控制在 35px 内",
+      "为页脚保留至少 32px 安全距离"
+    ],
+    "template_count": 3,
+    "showcase_count": 1,
+    "active_rsi_generation": 0,
+    "spatial_clean_rate": 0.9662162162162162
+  },
+  {
+    "modality": "web",
+    "title": "Web 空间",
+    "subtitle": "让读者按自己的节奏，探索研究证据。",
+    "accent": "#0D8A72",
+    "tint": "#ECFDF8",
+    "icon": "⌘",
+    "templates": [
+      "Distill Interactive Funnel",
+      "Minimal Paper Reader"
+    ],
+    "preview_names": [
+      "web_desktop_top.png"
+    ],
+    "output_names": [
+      "web/index.html",
+      "web_vggt/index.html"
+    ],
+    "parameter": "web_default_mode",
+    "parameter_default": "progressive",
+    "parameter_choices": [
+      "progressive",
+      "reader"
+    ],
+    "layer1": {
+      "word_cap": 2400
+    },
+    "layer2": {
+      "fold_depth": 2,
+      "mobile_breakpoint_px": 600
+    },
+    "rules": [
+      "两层渐进披露，核心证据先行",
+      "600px 以下切换移动布局",
+      "桌面与手机分别验证溢出"
+    ],
+    "template_count": 2,
+    "showcase_count": 1,
+    "active_rsi_generation": 0,
+    "spatial_clean_rate": 1.0
+  },
+  {
+    "modality": "video",
+    "title": "Video 空间",
+    "subtitle": "用有节奏的叙述，带观众走进研究。",
+    "accent": "#6E56CF",
+    "tint": "#F5F2FF",
+    "icon": "▷",
+    "templates": [
+      "2-Min Oral Teaser",
+      "Deep-Dive Narrated Deck"
+    ],
+    "preview_names": [
+      "video_sheet.png"
+    ],
+    "output_names": [
+      "presentation.mp4"
+    ],
+    "parameter": "video_target_minutes",
+    "parameter_default": 2,
+    "parameter_choices": [
+      1,
+      2,
+      5,
+      10
+    ],
+    "layer1": {
+      "word_cap": 90
+    },
+    "layer2": {
+      "spoken_words_per_minute": 130,
+      "scene_pause_seconds": 1
+    },
+    "rules": [
+      "每场景口播不超过 90 词",
+      "以每分钟 130 词安排节奏",
+      "场景之间保留一秒停顿"
+    ],
+    "template_count": 2,
+    "showcase_count": 1,
+    "active_rsi_generation": 0,
+    "spatial_clean_rate": 1.0
+  }
+]

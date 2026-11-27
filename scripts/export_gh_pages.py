@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
+from zephylo.spaces.manager import SPACE_CONFIGS, SpaceManager
 from zephylo.web import registry
 
 
@@ -30,7 +31,7 @@ def main():
         rel = path.relative_to(source)
         include = (path.suffix in ('.json', '.md', '.srt') or
                    rel.parts[0] in ('slides', 'figures', 'web') or
-                   rel.as_posix() == 'poster/poster_4k.png' or
+                   rel.as_posix() in ('poster/poster_4k.png', 'video/video_sheet.png') or
                    (rel.as_posix() == 'video/presentation.mp4' and path.stat().st_size < 15 * 1024**2))
         if include and not any(part.startswith('.') for part in rel.parts):
             out = target / rel
@@ -47,6 +48,22 @@ def main():
     save('runs.json', [registry.public(run)])
     save('nodes/' + rid + '.json', registry.nodes(run))
     save('rsi.json', registry.rsi())
+    spaces = SpaceManager()
+    summaries = []
+    for modality in SPACE_CONFIGS:
+        payload = spaces.payload(modality)
+        payload['showcase'] = [item for item in payload['showcase'] if item['run_id'] == rid]
+        save(f'spaces/{modality}.json', payload)
+        summaries.append(
+            payload['config']
+            | {
+                'template_count': len(payload['templates']),
+                'showcase_count': len(payload['showcase']),
+                'active_rsi_generation': payload['rsi']['generation'],
+                'spatial_clean_rate': payload['rsi']['spatial_clean_rate'],
+            }
+        )
+    save('spaces.json', summaries)
     print(f'Exported {sum(p.stat().st_size for p in destination.rglob("*") if p.is_file()) / 1024**2:.2f} MiB to docs/')
 
 

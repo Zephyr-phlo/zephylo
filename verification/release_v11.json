@@ -1,0 +1,32 @@
+{
+  "version": "1.1.0",
+  "local_only": true,
+  "tests": {
+    "passed": 54,
+    "existing": 49,
+    "new": 5,
+    "log": "verification/tests_v11.log"
+  },
+  "browser": {
+    "engine": "Chromium",
+    "views": [
+      "Home",
+      "Poster"
+    ],
+    "viewport_widths": [
+      1440,
+      390
+    ],
+    "console_errors": 0,
+    "javascript_errors": 0,
+    "horizontal_overflow": false
+  },
+  "readability": {
+    "new_python_files": 3,
+    "typed_documented_functions": 17,
+    "python_semicolons": 0,
+    "pep8_checks": "passed"
+  },
+  "global_rsi_test_side_effects": "Tracked archives restored to their pre-task contents",
+  "creative_targets": "Page count, aspect and duration are saved targets, subject to renderer capabilities"
+}

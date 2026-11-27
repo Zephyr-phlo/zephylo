@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from . import registry
+from zephylo.spaces import SPACE_CONFIGS, SpaceManager
 
 # === Studio assets ===
 STATIC = Path(__file__).parent / "static"
@@ -39,6 +40,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> "None":
         """Serve API records or bounded static file ranges."""
         path = unquote(urlsplit(self.path).path)
+        if path == "/api/spaces":
+            return self.json(SpaceManager().summaries())
+        space_match = re.fullmatch(r"/api/spaces/([^/]+)", path)
+        if space_match:
+            try:
+                return self.json(SpaceManager().payload(space_match[1]))
+            except KeyError:
+                return self.json({"error": "Space not found"}, 404)
         if path == "/api/runs":
             return self.json([registry.public(run) for run in registry.runs().values()])
         if path == "/api/rsi":
@@ -64,7 +73,9 @@ class Handler(BaseHTTPRequestHandler):
             target = (root / parts[4]).resolve()
         else:
             root = STATIC
-            target = (root / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
+            target = (
+                root / ("index.html" if path == "/" else path.lstrip("/"))
+            ).resolve()
         if not target.is_relative_to(root.resolve()) or not target.is_file():
             return self.json({"error": "File not found"}, 404)
         size = target.stat().st_size
@@ -84,7 +95,8 @@ class Handler(BaseHTTPRequestHandler):
             status = 206
         self.send_response(status)
         self.send_header(
-            "Content-Type", mimetypes.guess_type(target)[0] or "application/octet-stream"
+            "Content-Type",
+            mimetypes.guess_type(target)[0] or "application/octet-stream",
         )
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
@@ -116,12 +128,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> "None":
         """Accept evolution requests or extract and queue an uploaded PDF."""
+        space_match = re.fullmatch(
+            r"/api/spaces/([^/]+)/(preferences|rsi/evolve)", urlsplit(self.path).path
+        )
+        if space_match:
+            try:
+                manager = SpaceManager()
+                manager.config(space_match[1])
+                if space_match[2] == "rsi/evolve":
+                    return self.json(manager.evolve_space(space_match[1]))
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 16384:
+                    return self.json({"error": "Invalid preference body size"}, 413)
+                values = json.loads(self.rfile.read(size))
+                return self.json(manager.save_preferences(space_match[1], values))
+            except KeyError:
+                return self.json({"error": "Space not found"}, 404)
+            except (ValueError, UnicodeError) as exc:
+                return self.json({"error": str(exc)}, 400)
         if urlsplit(self.path).path == "/api/rsi/evolve":
             from zephylo.rsi.gepa_evolver import ZephyloRSI
 
             try:
                 return self.json(
-                    ZephyloRSI(registry.ROOT / "data/rsi").evolve_once().model_dump(mode="json")
+                    ZephyloRSI(registry.ROOT / "data/rsi")
+                    .evolve_once()
+                    .model_dump(mode="json")
                 )
             except (ValueError, OSError) as exc:
                 return self.json({"error": str(exc)}, 500)
@@ -138,7 +170,10 @@ class Handler(BaseHTTPRequestHandler):
                 import fitz
             except ImportError:
                 return self.json(
-                    {"error": "PDF extraction requires optional PyMuPDF (pip install pymupdf)"}, 503
+                    {
+                        "error": "PDF extraction requires optional PyMuPDF (pip install pymupdf)"
+                    },
+                    503,
                 )
             with fitz.open(stream=data, filetype="pdf") as doc:
                 text = "\n\n".join(page.get_text() for page in doc)
@@ -209,10 +244,14 @@ class Handler(BaseHTTPRequestHandler):
                 },
             }
             narrative = parse_json(json.dumps(ir))
-            (root / "narrative/rst_tree.json").write_text(narrative.model_dump_json(indent=2))
+            (root / "narrative/rst_tree.json").write_text(
+                narrative.model_dump_json(indent=2)
+            )
             plan = prune(narrative, Mode.WEB, 2400)
             program = plan_design(plan)
-            (root / "narrative/web_plan.json").write_text(plan.model_dump_json(indent=2))
+            (root / "narrative/web_plan.json").write_text(
+                plan.model_dump_json(indent=2)
+            )
             (root / "design_program.json").write_text(program.model_dump_json(indent=2))
             (root / "web").mkdir()
             (root / "web/index.html").write_text(render(plan, program))
@@ -234,7 +273,13 @@ class Handler(BaseHTTPRequestHandler):
                 "Swiss Crimson": "crimson",
                 "Indigo": "indigo",
             }.get(palette, palette)
-            if mode not in ("all", "slide", "poster", "web", "video") or palette not in (
+            if mode not in (
+                "all",
+                "slide",
+                "poster",
+                "web",
+                "video",
+            ) or palette not in (
                 "auto",
                 "bio-teal",
                 "crimson",
@@ -242,6 +287,18 @@ class Handler(BaseHTTPRequestHandler):
                 "slate",
             ):
                 return self.json({"error": "Invalid modality or palette"}, 400)
+            manager = SpaceManager()
+            scoped_modes = tuple(SPACE_CONFIGS) if mode == "all" else (mode,)
+            space_context = {key: manager.runtime_policy(key) for key in scoped_modes}
+            template = unquote(self.headers.get("X-Template", ""))
+            if template and mode != "all":
+                if template not in {
+                    item["id"] for item in manager.read(mode, "templates")
+                }:
+                    return self.json({"error": "Invalid template"}, 400)
+                space_context[mode]["preferences"]["active_template"] = template
+                space_context[mode]["layer2_design_priors"]["template_id"] = template
+            save(root / "space_context.json", space_context)
             save(root / "status.json", {"status": "queued", "stage": "extract"})
 
             def execute() -> "None":
@@ -253,10 +310,13 @@ class Handler(BaseHTTPRequestHandler):
                         root / "source.pdf",
                         root,
                         modalities=(
-                            ("slide", "poster", "web", "video") if mode == "all" else (mode,)
+                            ("slide", "poster", "web", "video")
+                            if mode == "all"
+                            else (mode,)
                         ),
                         palette=palette,
                         rsi_store_dir=registry.ROOT / "data/rsi",
+                        space_context=space_context,
                     )
                 except Exception:
                     pass  # runner persists actionable failure status

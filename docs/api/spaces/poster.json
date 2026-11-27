@@ -1,0 +1,669 @@
+{
+  "config": {
+    "modality": "poster",
+    "title": "Poster 空间",
+    "subtitle": "把完整研究，凝练成一眼可读的学术现场。",
+    "accent": "#DF4B2E",
+    "tint": "#FFF3F0",
+    "icon": "▥",
+    "templates": [
+      "Swiss Editorial 3-Column",
+      "Bio-Science Clean Grid",
+      "Visual Hero Split"
+    ],
+    "preview_names": [
+      "poster_4k.png",
+      "poster_redeck.png"
+    ],
+    "output_names": [
+      "poster_4k.png",
+      "poster_redeck.png"
+    ],
+    "parameter": "poster_aspect",
+    "parameter_default": "landscape",
+    "parameter_choices": [
+      "landscape",
+      "portrait",
+      "square"
+    ],
+    "layer1": {
+      "word_cap": 480
+    },
+    "layer2": {
+      "column_balance_tolerance_px": 35,
+      "footer_safety_gap_px": 32
+    },
+    "rules": [
+      "顶层 RST 正文预算不超过 480 词",
+      "三栏底边差控制在 35px 内",
+      "为页脚保留至少 32px 安全距离"
+    ]
+  },
+  "templates": [
+    {
+      "id": "poster-0",
+      "name": "Swiss Editorial 3-Column"
+    },
+    {
+      "id": "poster-1",
+      "name": "Bio-Science Clean Grid"
+    },
+    {
+      "id": "poster-2",
+      "name": "Visual Hero Split"
+    }
+  ],
+  "showcase": [
+    {
+      "run_id": "icml2025_steering_plm",
+      "title": "Steering Protein Language Models",
+      "preview_url": "/files/icml2025_steering_plm/run/poster/poster_4k.png",
+      "metrics": {
+        "blockers": 0,
+        "2000x1415:canvas:column_bottom_delta": 0.0,
+        "2000x1415:canvas:footer_gap": 25.0
+      },
+      "workspace_url": "/#run=icml2025_steering_plm",
+      "output_url": "/files/icml2025_steering_plm/run/poster/poster_4k.png"
+    }
+  ],
+  "preferences": {
+    "preferred_palette": "auto",
+    "density_style": "balanced",
+    "include_failure_boundaries": true,
+    "custom_note": "",
+    "active_template": "poster-0",
+    "poster_aspect": "landscape"
+  },
+  "rsi": {
+    "generation": 0,
+    "policies": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.7333333333333334,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "260b745cf0804998b35b019bfa50832e",
+          "6901f2fd8fb94e9791e68cfc16f9e73f",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_pipeline_steering_verified",
+          "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.25543364681295716,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "3eb55cf1fcb843ceafcc4099bd4fb0d7",
+          "eval_gen0_cv_3d_pipeline_vggt_verified",
+          "eval_gen0_cv_3d_pipeline_vggt_verified_efadaa388bfb"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen9_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen9_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen2_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.8,
+          "spatial_clean_rate": 0.75,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen2_ai4science_bio_icml2025_steering_plm",
+          "eval_gen2_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen2_ai4science_bio_pipeline_steering_verified",
+          "eval_gen2_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen3_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6179728317659352,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_steering_verified",
+          "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen3_general_pipeline_vggt_verified",
+          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen5_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.4269592476489028,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen5_general_pipeline_steering_verified",
+          "eval_gen5_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen5_general_pipeline_vggt_verified",
+          "eval_gen5_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "pareto": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.7333333333333334,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "260b745cf0804998b35b019bfa50832e",
+          "6901f2fd8fb94e9791e68cfc16f9e73f",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_pipeline_steering_verified",
+          "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.25543364681295716,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "3eb55cf1fcb843ceafcc4099bd4fb0d7",
+          "eval_gen0_cv_3d_pipeline_vggt_verified",
+          "eval_gen0_cv_3d_pipeline_vggt_verified_efadaa388bfb"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen9_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen9_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen2_ai4science_bio",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.8,
+          "spatial_clean_rate": 0.75,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen2_ai4science_bio_icml2025_steering_plm",
+          "eval_gen2_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen2_ai4science_bio_pipeline_steering_verified",
+          "eval_gen2_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen3_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6179728317659352,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_steering_verified",
+          "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen3_general_pipeline_vggt_verified",
+          "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "icml2025_steering_plm",
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen5_general",
+        "modality": "poster",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.4269592476489028,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "eval_gen5_general_pipeline_steering_verified",
+          "eval_gen5_general_pipeline_steering_verified_a8c0f3646b7c",
+          "eval_gen5_general_pipeline_vggt_verified",
+          "eval_gen5_general_pipeline_vggt_verified_26bd679f8d02"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified",
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "顶层 RST 正文预算不超过 480 词",
+          "三栏底边差控制在 35px 内",
+          "为页脚保留至少 32px 安全距离"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "history": [],
+    "spatial_clean_rate": 0.9662162162162162
+  },
+  "recent_runs": [
+    {
+      "episode_id": "historical_cvpr2025_vggt",
+      "paper_id": "cvpr2025_vggt",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.9866666666666667,
+      "fidelity": 0.0,
+      "cost": 8.0,
+      "scores": {
+        "scientific_rigor": 0.0,
+        "quiz_retention": 0.9866666666666667,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 0.1111111111111111
+      },
+      "stage_gradients": {
+        "extract": [
+          "Verify numeric claims against source: 100%, 18%, 2%, 20%, 22%, 3.5%, 30%, 31%, 5%, 69%, 72%, 78%, 78.1%"
+        ],
+        "plan": [],
+        "render": [
+          "8 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/evidence/spatial_final.log",
+        "run/evidence/spatial_final_verified.log",
+        "run/poster_vggt/spatial_metrics.json",
+        "run/web_vggt/spatial_metrics.json"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "historical_icml2025_steering_plm",
+      "paper_id": "icml2025_steering_plm",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.4823376623376623,
+      "fidelity": 0.0,
+      "cost": 17.0,
+      "scores": {
+        "scientific_rigor": 0.0,
+        "quiz_retention": 0.4823376623376623,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 0.05555555555555555
+      },
+      "stage_gradients": {
+        "extract": [
+          "Verify numeric claims against source: 100%, 42%, 5%"
+        ],
+        "plan": [
+          "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 36% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 60% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Failure Boundary: only 45% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": [
+          "17 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/episode_trace.json",
+        "run/verification/poster_final.json",
+        "run/verification/poster_poster_final.json",
+        "run/verification/slide_slide_01_final.json",
+        "run/verification/slide_slide_02_final.json",
+        "run/verification/slide_slide_03_final.json",
+        "run/verification/slide_slide_04_final.json",
+        "run/verification/slide_slide_05_final.json",
+        "run/verification/slide_slide_06_final.json",
+        "run/verification/slide_slide_07_final.json",
+        "run/verification/slide_slide_08_final.json",
+        "run/verification/slide_slide_09_final.json",
+        "run/verification/slide_slide_10_final.json",
+        "run/verification/slide_slide_11_final.json",
+        "run/verification/slide_slide_12_final.json",
+        "run/verification/web_final.json",
+        "run/verification/web_index_final.json"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "historical_pipeline_steering_verified",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.46441558441558445,
+      "fidelity": 0.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 0.0,
+        "quiz_retention": 0.46441558441558445,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Verify numeric claims against source: 100%"
+        ],
+        "plan": [
+          "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 29% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Failure Boundary: only 64% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/episode_trace.json",
+        "run/poster_spatial_metrics.json",
+        "run/slide_spatial_metrics.json",
+        "run/spatial_metrics.json",
+        "run/web_spatial_metrics.json"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "historical_pipeline_vggt_verified",
+      "paper_id": "pipeline_vggt_verified",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.439047619047619,
+      "fidelity": 0.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 0.0,
+        "quiz_retention": 0.439047619047619,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Verify numeric claims against source: 100%"
+        ],
+        "plan": [
+          "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 17% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 60% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 43% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/episode_trace.json",
+        "run/poster_spatial_metrics.json",
+        "run/slide_spatial_metrics.json",
+        "run/spatial_metrics.json",
+        "run/web_spatial_metrics.json"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "historical_poster_v2_cvpr2025_vggt",
+      "paper_id": "cvpr2025_vggt",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.2219047619047619,
+      "fidelity": 0.0,
+      "cost": 5.0,
+      "scores": {
+        "scientific_rigor": 0.0,
+        "quiz_retention": 0.2219047619047619,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 0.16666666666666666
+      },
+      "stage_gradients": {
+        "extract": [
+          "Verify numeric claims against source: 78.1%"
+        ],
+        "plan": [
+          "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 17% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 14% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Failure Boundary: only 40% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": [
+          "5 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/evidence/spatial_final.log",
+        "run/evidence/spatial_final_verified.log",
+        "run/poster_vggt/spatial_metrics.json",
+        "run/web_vggt/spatial_metrics.json"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "historical_poster_v2_icml2025_steering_plm",
+      "paper_id": "icml2025_steering_plm",
+      "mode": "poster",
+      "spatial_blockers": 0,
+      "quiz_score": 0.42320346320346325,
+      "fidelity": 1.0,
+      "cost": 17.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.42320346320346325,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 0.05555555555555555
+      },
+      "stage_gradients": {
+        "extract": [],
+        "plan": [
+          "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 29% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 47% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Failure Boundary: only 36% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": [
+          "17 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": null,
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+        "run/episode_trace.json",
+        "run/verification/poster_final.json",
+        "run/verification/poster_poster_final.json",
+        "run/verification/slide_slide_01_final.json",
+        "run/verification/slide_slide_02_final.json",
+        "run/verification/slide_slide_03_final.json",
+        "run/verification/slide_slide_04_final.json",
+        "run/verification/slide_slide_05_final.json",
+        "run/verification/slide_slide_06_final.json",
+        "run/verification/slide_slide_07_final.json",
+        "run/verification/slide_slide_08_final.json",
+        "run/verification/slide_slide_09_final.json",
+        "run/verification/slide_slide_10_final.json",
+        "run/verification/slide_slide_11_final.json",
+        "run/verification/slide_slide_12_final.json",
+        "run/verification/web_final.json",
+        "run/verification/web_index_final.json"
+      ],
+      "repairs": []
+    }
+  ]
+}

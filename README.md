@@ -148,3 +148,37 @@ RSI stores immutable episodes in `data/rsi/traces/`, policies in `pareto_archive
 Scientific rigor and quiz retention are **deterministic lexical proxies**, not semantic entailment or human scientific review. The implementation uses GEPA-style proposal/selection and TextGrad-style textual critiques; it does not claim integration with the external GEPA or TextGrad Python packages. Source-IR replay is a training measurement, not held-out evidence of generalization. Historical episodes without known policy IDs cannot establish the causal benefit of a mutation. Video narration currently requires macOS `say`; FFmpeg resolves from PATH or `imageio_ffmpeg`, with WAV-based duration measurement when `ffprobe` is absent. The HTTP Studio is a local workstation service, without multi-user authentication.
 
 Verification: `PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v`. See `verification/release_tests.json`, `verification/pages_browser.json`, and `verification/public_audit.json`. Only `runs/icml2025_steering_plm/` is bundled; temporary upload and pipeline verification runs are excluded.
+
+## v1.1 · Local modality spaces
+
+Studio now has dedicated Slide, Poster, Web and Video spaces, each with its own
+curated templates, local showcase, preference memory, evolution archive and history.
+The frontend uses a white Apple-inspired canvas with cobalt, vermilion, emerald and
+iris accents. The existing six-node workspace and global RSI routes remain available.
+
+- `GET /api/spaces`: registry and measured summary statistics.
+- `GET /api/spaces/<modality>`: templates, local showcases, scoped RSI and preferences.
+- `POST /api/spaces/<modality>/preferences`: validated partial JSON preference update.
+- `POST /api/spaces/<modality>/rsi/evolve`: one isolated, evidence-guided proposal round.
+
+Space files live under `data/spaces/<modality>/`. Add a `ModalitySpaceConfig` entry
+in `src/zephylo/spaces/manager.py` to register another space without adding HTTP routes
+or frontend navigation code. Actual generation of a new format also requires its
+renderer and narrative contract to support that format.
+
+New Studio uploads snapshot preferences and scoped policies in `space_context.json`.
+These enter narrative instructions, word budgets, design priors, palette selection,
+and recorded episode policy attribution. Page counts, aspect and duration remain
+creative targets subject to the renderer and available source evidence. Web reader
+mode and mobile breakpoint are applied by the HTML renderer. Templates are reusable
+design priors rather than promises of pixel-identical reconstruction.
+
+Evolution reads only validated traces for the requested modality, alongside its
+recorded spatial evidence and saved preferences. Historical scores are labelled as
+observations, and new proposals remain candidates until attributed runtime episodes
+supply measured scores. Pareto comparison uses all four objectives and only matching
+paper datasets. Missing evidence is displayed as unmeasured, never as zero blockers.
+
+Verification: `PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v`.
+The v1.1 browser acceptance test checks Home and Poster at 1440px and 390px and saves
+screenshots under `verification/studio_previews/`. This upgrade is local only.

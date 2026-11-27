@@ -1,0 +1,8 @@
+{
+  "preferred_palette": "auto",
+  "density_style": "balanced",
+  "include_failure_boundaries": true,
+  "custom_note": "",
+  "active_template": "web-0",
+  "web_default_mode": "progressive"
+}

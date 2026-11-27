@@ -17,6 +17,7 @@ const $ = (text) => {
   };
 // === Workspace state ===
 let pollTimer = null;
+let activeView = null;
 let runs = [],
   current = null,
   node = 1,
@@ -41,7 +42,13 @@ let staticMode = Boolean(window.STATIC_MODE);
 const staticNotice = "当前为 GitHub Pages 静态演示站，如需上传自定义 PDF 请克隆仓库运行 `./start.sh`";
 async function api(path, options) {
   if (staticMode && options) throw Error(staticNotice);
-  const snapshot = () => "./api/" + (path === "/api/runs" ? "runs" : path === "/api/rsi" ? "rsi" : "nodes/" + path.split("/")[3]) + ".json";
+  const snapshot = () => {
+    if (path === "/api/runs") return "./api/runs.json";
+    if (path === "/api/rsi") return "./api/rsi.json";
+    if (path === "/api/spaces") return "./api/spaces.json";
+    if (path.startsWith("/api/spaces/")) return "./api/spaces/" + path.split("/")[3] + ".json";
+    return "./api/nodes/" + path.split("/")[3] + ".json";
+  };
   let response;
   try { response = await fetch(staticMode ? snapshot() : path, options); if (!response.ok) throw Error(response.status); }
   catch (error) { if (options || path !== "/api/runs") throw error; staticMode = true; response = await fetch(snapshot()); }
@@ -61,14 +68,18 @@ function records(evidenceRecords) {
     : '<p class="muted">暂无记录 · 尚未生成或验证</p>';
 }
 function nav(view) {
+  activeView = view;
+  document.querySelectorAll("[data-space]").forEach(b => b.classList.remove("active"));
   document.querySelectorAll("[data-view]").forEach((button) => {
     return button.classList.toggle("active", button.dataset.view === view);
   });
 }
 // === Home and upload ===
 function home() {
+  mode = "all";
   clearTimeout(pollTimer);
   nav("home");
+  document.documentElement.style.setProperty("--accent", "#0071E3");
   $("#content").innerHTML =
     `<section class="home"><div class="eyebrow">ZEPHYLO · RESEARCH TO EXPRESSION</div><h1>上传论文，一键自由生长学术展示</h1><p>从一份真实研究，到四种清晰表达。每一步，都有迹可循。</p><div class="composer"><label for="pdf"><strong>＋ 添加一篇论文</strong><br><small id="filename">选择 PDF，开始构建你的学术展示</small></label><input id="pdf" type="file" accept="application/pdf" hidden><div class="composer-controls"><select id="sample" aria-label="示例论文"><option value="">试试一篇示例论文</option>${runs
       .map((evidenceRecord) => {
@@ -76,32 +87,13 @@ function home() {
       })
       .join(
         "",
-      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><div class="pills">${[
-      "四形态全套",
-      "汇报 Slide",
-      "学术海报",
-      "论文主页",
-      "解说短片",
-    ]
-      .map((text, index) => {
-        return `<button data-mode="${index}" class="${index === 0 ? "active" : ""}">${text}</button>`;
-      })
-      .join(
-        "",
-      )}</div><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
+      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
+  installSpaceEntries();
   if (staticMode) { $("#message").textContent = staticNotice; $("#pdf").disabled = true; $('label[for="pdf"]').onclick = () => alert(staticNotice); }
   $("#pdf").onchange = () => {
     return ($("#filename").textContent =
       $("#pdf").files[0]?.name || "选择 PDF");
   };
-  document.querySelectorAll("[data-mode]").forEach((button) => {
-    return (button.onclick = () => {
-      mode = button.textContent;
-      document.querySelectorAll("[data-mode]").forEach((item) => {
-        return item.classList.toggle("active", item === button);
-      });
-    });
-  });
   $("#submit").onclick = async () => {
     if ($("#sample").value && !$("#pdf").files.length) {
       return load($("#sample").value);
@@ -294,7 +286,7 @@ function renderNode() {
     const program = data.design.map(r => r.content?.design || r.content).find(d => d?.palette) || {};
     const palette = program.palette || {};
     const colors = [["画布底色", palette.canvas || palette.paper || "#FFFFFF"], ["内容表面", palette.surface || "#F9FAFB"], ["正文墨色", palette.ink || "#18181B"], ["主强调色", palette.accent || data.run.accent], ["柔和高亮", palette.highlight || "#F0F4F3"]];
-    container.innerHTML = `<div class="design-colors"><h3>色彩方案</h3><p class="muted">源文件色板 · 未指定的角色使用 Studio 展示默认值</p><div class="color-grid">${colors.map(([label, color]) => `<div class="color-chip"><i style="background:${/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#FFFFFF"}"></i><strong>${label}</strong><small>${esc(color)}</small></div>`).join("")}</div></div><div class="cards"><article class="card"><h3>版面与留白比例尺</h3><p class="muted">建议比例 · 非成品实测覆盖率</p><div class="proportion" aria-label="核心内容 62%，呼吸留白 26%，标题与出处 12%"><span style="flex:62"></span><span style="flex:26"></span><span style="flex:12"></span></div><div class="proportion-labels"><span>核心内容 <b>62%</b></span><span>呼吸留白 <b>26%</b></span><span>标题与出处 <b>12%</b></span></div></article><article class="card"><h3>排版铁律清单</h3><ul class="rules"><li>去多余边框卡片，让结论自然呼吸</li><li>密集数据表用原生 HTML 三线表</li><li>消融趋势用零基线矢量图</li><li>统一字体与对齐网格，保留证据出处</li></ul><small>Studio 展示规范 · 成品参数以源文件为准</small></article></div><details><summary>查看底层配置 JSON · design_program.json</summary>${records(data.design)}</details>`;
+    container.innerHTML = `<div class="design-colors"><h3>色彩方案</h3><p class="muted">源文件色板 · 未指定的角色使用 Studio 展示默认值</p><div class="color-grid">${colors.map(([label, color]) => `<div class="color-chip"><i style="background:${/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#FFFFFF"}"></i><strong>${label}</strong><small>${esc(color)}</small></div>`).join("")}</div></div><div class="cards"><article class="card"><h3>版面与留白比例尺</h3><p class="muted">建议比例 · 非成品实测覆盖率</p><div class="proportion" aria-label="核心内容 62%，呼吸留白 26%，标题与出处 12%"><span style="flex:62"></span><span style="flex:26"></span><span style="flex:12"></span></div><div class="proportion-labels"><span>核心内容 <b>62%</b></span><span>呼吸留白 <b>26%</b></span><span>标题与出处 <b>12%</b></span></div></article><article class="card"><h3>排版铁律清单</h3><ul class="rules"><li>去多余边框卡片，让结论自然呼吸</li><li>密集数据表用原生 HTML 三线表</li><li>消融趋势用零基线矢量图</li><li>统一字体与对齐网格，保留证据出处</li></ul></article></div><details><summary>查看底层配置 JSON · design_program.json</summary>${records(data.design)}</details>`;
   }
   // === Node 5: Spatial audit ===
   if (node === 5) {
@@ -407,7 +399,7 @@ async function rsi() {
     if (rules.relation_weights?.evidence !== undefined) layer1.push(`实验证据优先权重 ${Number(rules.relation_weights.evidence.toFixed(2))}`);
     if (rules.relation_weights?.limitation !== undefined) layer1.push(`边界局限权重 ${Number(rules.relation_weights.limitation.toFixed(2))}`);
     const layer2 = Object.entries(priors).map(([key,value]) => ({column_ratio:`三栏比例 ${Array.isArray(value) ? value.join(" : ") : value}`, palette_affinity:`学科配色 · ${{slate:"石墨灰", crimson:"深绯红", "bio-teal":"生物青", indigo:"靛蓝"}[value] || value}`, table_ratio:`表格占比 ${Number(value)*100}%`, chart_ratio:`图表占比 ${Number(value)*100}%`, column_balance_tolerance:`三栏齐平容差 ≤${value}px`, column_balance_tolerance_px:`三栏齐平容差 ≤${value}px`, native_html_tables:value ? "原生 HTML 基准表" : "", zero_baseline_charts:value ? "零基线 SVG 图" : ""}[key] || "")).filter(Boolean);
-    return `<article class="card policy-card"><div class="policy-heading"><h3>${esc(archetypes[policy.archetype] || policy.archetype)}</h3><span class="chip">${esc({evaluated:"已实测", baseline:"初始基线", candidate:"待评估", accepted:"已晋升", measured:"已实测"}[policy.evaluation_status] || policy.evaluation_status)}</span></div><small>${esc(policy.policy_id)}</small><div class="abilities">${scores(policy.scores)}</div><h4>已学到的内容提炼规律 <small>Layer 1</small></h4>${chips(layer1)}<h4>已学到的视觉排版先验 <small>Layer 2</small></h4>${chips(layer2.length ? layer2 : ["尚无可视化先验，详见配置"])}${jsonDetails("查看底层策略参数 JSON", policy)}</article>`;
+    return `<article class="card policy-card"><div class="policy-heading"><h3>${esc(archetypes[policy.archetype] || policy.archetype)}</h3><span class="chip">${esc({evaluated:"已实测", baseline:"初始基线", candidate:"待评估", accepted:"已晋升", measured:"已实测"}[policy.evaluation_status] || policy.evaluation_status)}</span></div><div class="abilities">${scores(policy.scores)}</div><h4>已学到的内容提炼规律 <small>Layer 1</small></h4>${chips(layer1)}<h4>已学到的视觉排版先验 <small>Layer 2</small></h4>${chips(layer2.length ? layer2 : ["尚无可视化先验，详见配置"])}${jsonDetails("查看底层策略参数 JSON", policy)}</article>`;
   }).join("")}</div><h2>进化时间线</h2><p class="muted">最新三轮 · 建议经实测评估后才可晋升</p><div class="timeline">${history.slice(0,3).map(roundCard).join("") || "<p>尚无进化记录</p>"}</div>${history.length > 3 ? `<details><summary>展开更早 ${history.length - 3} 轮进化</summary>${history.slice(3).map(roundCard).join("")}</details>` : ""}<h2>跨论文实测轨迹</h2><p class="muted">最新 12 条 · 评分为确定性代理指标，非人工科学性验证</p><div class="table-wrap"><table><thead><tr><th>研究论文</th><th>形态</th>${scoreNames.map(name => `<th>${name}</th>`).join("")}</tr></thead><tbody id="episode-rows">${rows(episodes.slice(0,12))}</tbody></table></div>${episodes.length > 12 ? `<button id="expand-episodes" class="expand-records" aria-expanded="false">展开全部 ${episodes.length} 条记录</button>` : ""}</section>`;
   if ($("#expand-episodes")) $("#expand-episodes").onclick = () => {
     const button = $("#expand-episodes"), expanded = button.getAttribute("aria-expanded") !== "true";
@@ -459,7 +451,15 @@ $("#expand").onclick = () => {
   }
 };
 refresh()
-  .then(home)
+  .then(async () => {
+    await initSpaces();
+    if (activeView === null) {
+      home();
+      if (location.hash.startsWith("#run=")) await load(decodeURIComponent(location.hash.slice(5)));
+    } else if (activeView === "home" && !$(".space-tiles")) {
+      installSpaceEntries();
+    }
+  })
   .catch((error) => {
     return ($("#content").textContent = error.message);
   });
@@ -512,4 +512,100 @@ function spatialChecklist() {
   const dual = clean && web.length > 0 && /1440/.test(viewportEvidence) && /390/.test(viewportEvidence);
   const badge = (label, pass, measured = checked) => `<span class="status-pill ${pass ? "" : "warn"}">${label} ${measured ? pass ? "✓" : "· 待处理" : "· 待实测"}</span>`;
   return `<div class="checklist">${badge("无文字重叠", checked && !violations.some(v => /overlap/i.test(JSON.stringify(v))) && clean)}${badge("无容器溢出", checked && !violations.some(v => /overflow/i.test(JSON.stringify(v))) && clean)}${badge(`三栏底边齐平${delta.length ? " " + Math.max(...delta) + "px" : ""}`, delta.length > 0 && Math.max(...delta) === 0, delta.length > 0)}${badge("桌面/手机双视口通过", dual, dual)}</div>`;
+}
+
+// Registry-driven dedicated modality spaces.
+let spaceConfigs = [];
+async function initSpaces() {
+  spaceConfigs = await api('/api/spaces');
+  $('#space-nav').innerHTML = spaceConfigs.map(c => `<button data-space="${esc(c.modality)}" style="--space-accent:${c.accent};--space-tint:${c.tint}"><span class="space-dot">${esc(c.icon)}</span>${esc(c.title)}</button>`).join('');
+  bindSpaceEntries();
+}
+function bindSpaceEntries() {
+  document.querySelectorAll('[data-space]').forEach(b => b.onclick = () => openSpace(b.dataset.space));
+}
+function installSpaceEntries() {
+  if (!spaceConfigs.length) return;
+  const strip = document.createElement('section');
+  strip.className = 'space-entries';
+  strip.innerHTML = `<div class="section-caption">四大专属创作空间 <small>为不同表达，积累各自的经验。</small></div><div class="space-tiles">${spaceConfigs.map(c => `<button data-space="${esc(c.modality)}" style="--space-accent:${c.accent};--space-tint:${c.tint}"><span class="painted-badge">${esc(c.icon)}</span><strong>${esc(c.title)}</strong><small>${esc(c.subtitle)}</small><span class="tile-arrow">↗</span></button>`).join('')}</div>`;
+  $('.composer').after(strip);
+  bindSpaceEntries();
+}
+async function openSpace(modality, selectedTab = "create") {
+  clearTimeout(pollTimer);
+  try {
+    const payload = await api(`/api/spaces/${encodeURIComponent(modality)}`);
+    const {config:c, preferences:p, templates, showcase, rsi:r} = payload;
+    nav('space');
+    document.querySelectorAll('[data-space]').forEach(b => b.classList.toggle('active', b.dataset.space === modality));
+    document.documentElement.style.setProperty('--accent', c.accent);
+    const select = (id, values, value) => `<select id="${id}">${values.map(v => `<option value="${esc(v[0])}" ${v[0] === value ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}</select>`;
+    const palettes = [['auto','自动学科色板'],['bio-teal','Bio-Teal'],['crimson','Swiss Crimson'],['indigo','Indigo'],['slate','Slate']];
+    const labels = {slide_target_count:'目标页数',poster_aspect:'海报比例',web_default_mode:'默认阅读模式',video_target_minutes:'目标时长（分钟）'};
+    const paramNames = {landscape:'横版',portrait:'竖版',square:'方形',progressive:'渐进披露',reader:'阅读模式'};
+    const objectives = [['scientific_rigor','科学严谨'],['quiz_retention','证据保留'],['spatial_clean_rate','空间洁净'],['efficiency_score','生成效率']];
+    const ranked = [...r.policies].sort((a,b) => {
+      const measured = p => ['measured','accepted','evaluated'].includes(p.evaluation_status) ? 1 : 0;
+      const score = p => objectives.reduce((sum,[key]) => sum + (p.scores?.[key] || 0),0);
+      return measured(b)-measured(a) || score(b)-score(a);
+    });
+    const hero = ranked[0] || {rules:c.rules,scores:{},evaluation_status:'baseline'};
+    const policyCard = (policy, title) => `<article class="card policy-card"><div class="policy-heading"><h3>${title}</h3><span class="space-tag">${['measured','accepted','evaluated'].includes(policy.evaluation_status) ? '已实测' : policy.evaluation_status === 'candidate' ? '待验证' : '起始策略'}</span></div><div class="abilities">${objectives.map(([key,label]) => `<div class="ability"><div><span>${label}</span><strong>${policy.scores?.[key] == null ? '待实测' : Math.round(policy.scores[key]*100)+'%'}</strong></div><div class="progress"><i style="width:${Math.max(0,Math.min(100,(policy.scores?.[key] || 0)*100))}%"></i></div></div>`).join('')}</div><ul class="rules">${(policy.rules || c.rules).slice(0,4).map(rule => `<li>${esc(rule.replace('顶层 RST 正文预算','正文').replace('原生 HTML 表格','清晰的表格'))}</li>`).join('')}</ul>${jsonDetails('查看策略详情',policy)}</article>`;
+    $('#content').innerHTML = `<section class="space-view" style="--space-accent:${c.accent};--space-tint:${c.tint}">
+      <header class="space-hero"><span class="painted-badge large">${esc(c.icon)}</span><div><h1>${esc(c.title)}</h1><p>${esc(c.subtitle)}</p></div></header>
+      <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','创作与灵感'],['rsi','专属进化'],['prefs','偏好设置']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
+      <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create"><div class="composer space-composer"><label for="space-pdf"><strong>＋ 添加论文 PDF</strong><small id="space-filename">在本空间创作 · 自动带入已保存偏好</small></label><input id="space-pdf" type="file" accept="application/pdf" hidden><div class="composer-controls">${select('space-template',templates.map(t => [t.id,t.name]),p.active_template)}<button class="accent-button" id="space-create">创建${esc(c.title.split(' ')[0])} ↑</button></div><p class="status" id="space-upload-status" role="status"></p></div>
+      <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
+      <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div></section>
+      </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例与偏好中，提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。</p>${jsonDetails('查看本轮详情',round)}</div>`).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
+      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div><label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
+    const activateTab = key => {
+      document.querySelectorAll('[data-space-tab]').forEach(button => {
+        const active = button.dataset.spaceTab === key;
+        button.setAttribute('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
+      });
+      document.querySelectorAll('[data-space-panel]').forEach(panel => panel.hidden = panel.dataset.spacePanel !== key);
+    };
+    document.querySelectorAll('[data-space-tab]').forEach((button,index,buttons) => {
+      button.onclick = () => activateTab(button.dataset.spaceTab);
+      button.onkeydown = event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length-1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length)%buttons.length;
+        buttons[next].click(); buttons[next].focus();
+      };
+    });
+    activateTab(selectedTab);
+    const notify = text => { const toast = $('#space-toast'); toast.textContent = text; toast.hidden = false; setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3000); };
+    document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 1; load(b.dataset.inspect); });
+    document.querySelectorAll('[data-template]').forEach(b => b.onclick = async () => {
+      try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({active_template:b.dataset.template})}); await openSpace(modality); $('#space-toast').textContent = '已记住常用模板'; $('#space-toast').hidden = false; }
+      catch(e) { notify(e.message); }
+    });
+    $('#space-preferences').onsubmit = async event => {
+      event.preventDefault();
+      const value = $('#pref-parameter').value;
+      const updated = {preferred_palette:$('#pref-palette').value,density_style:$('input[name="density"]:checked').value,include_failure_boundaries:$('#pref-boundaries').checked,custom_note:$('#pref-note').value,[c.parameter]:typeof c.parameter_default === 'number' ? Number(value) : value};
+      try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(updated)}); notify('✓ 偏好已保存，下一次创作会记得'); }
+      catch(e) { notify(e.message); }
+    };
+    $('#space-evolve').onclick = async () => {
+      $('#space-evolve').disabled = true;
+      $('#space-rsi-status').textContent = '正在分析本模块证据与偏好…';
+      try { await api(`/api/spaces/${modality}/rsi/evolve`,{method:'POST'}); await openSpace(modality, 'rsi'); }
+      catch(e) { $('#space-rsi-status').textContent = e.message; $('#space-evolve').disabled = false; }
+    };
+    $('#space-pdf').onchange = () => $('#space-filename').textContent = $('#space-pdf').files[0]?.name || '选择 PDF';
+    $('#space-create').onclick = async () => {
+      const file = $('#space-pdf').files[0];
+      if (!file) { $('#space-upload-status').textContent = '请选择一篇 PDF 论文'; return; }
+      $('#space-create').disabled = true;
+      try {
+        const result = await api('/api/runs/create',{method:'POST',headers:{'Content-Type':'application/pdf','X-Modality':modality,'X-Palette':p.preferred_palette,'X-Template':$('#space-template').value},body:file});
+        await refresh(); node = 1; await load(result.id);
+      } catch(e) { $('#space-upload-status').textContent = e.message; $('#space-create').disabled = false; }
+    };
+  } catch(error) { $('#content').textContent = error.message; }
 }

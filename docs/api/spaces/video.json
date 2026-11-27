@@ -1,0 +1,306 @@
+{
+  "config": {
+    "modality": "video",
+    "title": "Video 空间",
+    "subtitle": "用有节奏的叙述，带观众走进研究。",
+    "accent": "#6E56CF",
+    "tint": "#F5F2FF",
+    "icon": "▷",
+    "templates": [
+      "2-Min Oral Teaser",
+      "Deep-Dive Narrated Deck"
+    ],
+    "preview_names": [
+      "video_sheet.png"
+    ],
+    "output_names": [
+      "presentation.mp4"
+    ],
+    "parameter": "video_target_minutes",
+    "parameter_default": 2,
+    "parameter_choices": [
+      1,
+      2,
+      5,
+      10
+    ],
+    "layer1": {
+      "word_cap": 90
+    },
+    "layer2": {
+      "spoken_words_per_minute": 130,
+      "scene_pause_seconds": 1
+    },
+    "rules": [
+      "每场景口播不超过 90 词",
+      "以每分钟 130 词安排节奏",
+      "场景之间保留一秒停顿"
+    ]
+  },
+  "templates": [
+    {
+      "id": "video-0",
+      "name": "2-Min Oral Teaser"
+    },
+    {
+      "id": "video-1",
+      "name": "Deep-Dive Narrated Deck"
+    }
+  ],
+  "showcase": [
+    {
+      "run_id": "icml2025_steering_plm",
+      "title": "Steering Protein Language Models",
+      "preview_url": "/files/icml2025_steering_plm/run/video/video_sheet.png",
+      "metrics": {
+        "blockers": null
+      },
+      "workspace_url": "/#run=icml2025_steering_plm",
+      "output_url": "/files/icml2025_steering_plm/run/video/presentation.mp4"
+    }
+  ],
+  "preferences": {
+    "preferred_palette": "auto",
+    "density_style": "balanced",
+    "include_failure_boundaries": true,
+    "custom_note": "",
+    "active_template": "video-0",
+    "video_target_minutes": 2
+  },
+  "rsi": {
+    "generation": 0,
+    "policies": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "2d184cb3952a4bc1a89d553d742a353f",
+          "e627049db8ab4642a713c932826a46e3"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.35454545454545455,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "e20e7d949e544ca1b717436101d91dea"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "pareto": [
+      {
+        "policy_id": "gen3_ai4science_bio",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "2d184cb3952a4bc1a89d553d742a353f",
+          "e627049db8ab4642a713c932826a46e3"
+        ],
+        "evaluation_dataset": [
+          "pipeline_steering_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
+        "policy_id": "gen0_cv_3d",
+        "modality": "video",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.35454545454545455,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "e20e7d949e544ca1b717436101d91dea"
+        ],
+        "evaluation_dataset": [
+          "pipeline_vggt_verified"
+        ],
+        "rules": [
+          "每场景口播不超过 90 词",
+          "以每分钟 130 词安排节奏",
+          "场景之间保留一秒停顿"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      }
+    ],
+    "history": [],
+    "spatial_clean_rate": 1.0
+  },
+  "recent_runs": [
+    {
+      "episode_id": "2d184cb3952a4bc1a89d553d742a353f",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "video",
+      "spatial_blockers": 0,
+      "quiz_score": 0.6,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.6,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [],
+        "render": []
+      },
+      "policy_id": "gen3_ai4science_bio",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/video/presentation.mp4",
+        "Narration transcript and measured frame geometry"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "dbbea33072b2437f93fd7d390d5a1e90",
+      "paper_id": "pipeline_vggt_verified",
+      "mode": "video",
+      "spatial_blockers": 0,
+      "quiz_score": 0.24937304075235112,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.24937304075235112,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen5_cv_3d",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_vggt_verified/video/presentation.mp4",
+        "Narration transcript and measured frame geometry"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "e20e7d949e544ca1b717436101d91dea",
+      "paper_id": "pipeline_vggt_verified",
+      "mode": "video",
+      "spatial_blockers": 0,
+      "quiz_score": 0.35454545454545455,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.35454545454545455,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [
+          "Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 50% lexical evidence retained; protect its source-backed nucleus before pruning."
+        ],
+        "render": []
+      },
+      "policy_id": "gen0_cv_3d",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_vggt_verified/video/presentation.mp4",
+        "Narration transcript and measured frame geometry"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "e627049db8ab4642a713c932826a46e3",
+      "paper_id": "pipeline_steering_verified",
+      "mode": "video",
+      "spatial_blockers": 0,
+      "quiz_score": 0.6,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.6,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [
+          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+        ],
+        "plan": [],
+        "render": []
+      },
+      "policy_id": "gen3_ai4science_bio",
+      "failure_stage": null,
+      "failure_relation": null,
+      "evidence": [
+        "runs/pipeline_steering_verified/video/presentation.mp4",
+        "Narration transcript and measured frame geometry"
+      ],
+      "repairs": []
+    }
+  ]
+}

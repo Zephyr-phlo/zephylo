@@ -1,0 +1,1 @@
+Readability: 3 new Python files, 17 documented and fully typed functions, 0 Python semicolons. PEP-8 E/F/I checks passed.
