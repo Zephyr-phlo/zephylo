@@ -99,17 +99,43 @@ def make_narrative(
         ).model_dump(mode="json")
 
     base = fallback()
+    source_summaries = [
+        {"id": src.id, "locator": src.locator, "excerpt": src.excerpt[:700]}
+        for src in pack.sources[:8]
+    ]
     prompt = (
-        "Return JSON in EXACT schema of this narrative. "
-        "Text must be verbatim from cited page excerpts. "
-        "Keep root under 45 words and children under 45 words. Do not invent numbers. "
-        + str(directives)
-        + "\n"
-        + json.dumps(base)
+        "You are Zephylo's Narrative Architect (Brain 1). "
+        "Synthesize a clean, publication-grade discourse tree from the paper excerpts below. "
+        "Return strictly valid JSON with ONLY two top-level keys: 'commitments' and 'root'. "
+        "Do NOT include 'source_pack'.\n"
+        "Requirements:\n"
+        "- 'root': {id:'core-thesis', role:'nucleus', relation:'root', "
+        "title:'<concise 3-6 word section title>', text:'<complete 22-36 word core thesis sentence>', "
+        "source_ids:['page_1'], priority:100, children:[6 child nodes]}.\n"
+        "- Each child node must have: id, role ('satellite'), relation ('evidence'|'elaboration'|'contrast'|'limitation'), "
+        "title (meaningful editorial heading like 'IO-Aware Tiling' or '3x Training Speedup', NEVER 'Evidence · p3'), "
+        "text (complete, clean, fluent 22-38 word scientific summary with NO truncated sentences and NO garbled math), "
+        "source_ids (valid ids from sources), priority (50-95).\n"
+        "- Every percentage or numeric claim in text MUST appear in the provided excerpts. Never invent numbers.\n"
+        "- 'commitments': {must_include: ['core-thesis'], must_avoid: []}.\n"
+        + ("Extra directives: " + str(directives) + "\n" if directives else "")
+        + json.dumps({"title": pack.title, "sources": source_summaries}, ensure_ascii=False)
     )
-    raw = client.complete_json(prompt, lambda: base, role="narrative")
+    raw = client.complete_json(
+        prompt,
+        lambda: {"commitments": base["commitments"], "root": base["root"]},
+        role="narrative",
+    )
     try:
-        ir = UnifiedNarrativeIR.model_validate_json(json.dumps(raw))
+        if isinstance(raw, dict) and "root" in raw:
+            merged_payload = {
+                "source_pack": pack.model_dump(mode="json"),
+                "commitments": raw.get("commitments", base["commitments"]),
+                "root": raw["root"],
+            }
+        else:
+            merged_payload = raw
+        ir = UnifiedNarrativeIR.model_validate_json(json.dumps(merged_payload))
         validate_narrative_grounding(ir, pack)
         return ir
     except ValueError:
@@ -193,10 +219,12 @@ def run_paper_pipeline(
         save(out / "quiz.json", [quiz_item.model_dump() for quiz_item in quiz])
         progress("plan")
         selected = (
-            policy.layer2_design_priors.get("palette_affinity", "slate")
+            policy.layer2_design_priors.get("palette_affinity", "indigo")
             if palette == "auto"
             else palette
         )
+        if selected == "slate" and palette == "auto":
+            selected = "indigo"
         if selected not in PALETTES:
             raise ValueError("Unknown palette")
         colors = Palette(
@@ -248,7 +276,7 @@ def run_paper_pipeline(
             )
             max_blocks = min(
                 density_for_mode(mode).max_blocks,
-                {Mode.SLIDE: 3, Mode.POSTER: 6}.get(mode, 100),
+                {Mode.SLIDE: 3, Mode.POSTER: 7}.get(mode, 100),
             )
             if len(plan.nodes) > max_blocks:
                 kept = [plan.nodes[0]] + sorted(
@@ -365,21 +393,70 @@ def run_paper_pipeline(
                     + " ".join(str(item) + "fr" for item in ratio),
                 )
             metadata = json.loads((out / "narrative/metadata.json").read_text())
+
+            def clean_caption(text: "str", limit: "int" = 150) -> "str":
+                first_sent = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))[0]
+                if len(first_sent) <= limit:
+                    return first_sent
+                return first_sent[:limit].rsplit(" ", 1)[0] + "."
+
             if mode == Mode.POSTER and metadata.get("figures"):
                 lead_fig = metadata["figures"][0]
                 fig_card = (
-                    '<section class="card" data-spatial="block"><h2>Key Figure</h2>'
+                    '<section class="card fig-hero" data-spatial="block"><h2>Core Architecture & Mechanism</h2>'
                     '<figure><img src="../'
                     + escape(lead_fig["path"], quote=True)
                     + '" alt="'
-                    + escape(lead_fig["caption"], quote=True)
+                    + escape(clean_caption(lead_fig["caption"]), quote=True)
                     + '"><figcaption>'
-                    + escape(lead_fig["caption"][:120])
+                    + escape(clean_caption(lead_fig["caption"]))
                     + "</figcaption></figure></section>"
                 )
                 marker = '<div class="column" data-column="1">'
                 if marker in html:
                     html = html.replace(marker, marker + fig_card, 1)
+                if len(metadata["figures"]) > 1:
+                    second_fig = metadata["figures"][1]
+                    fig2_card = (
+                        '<section class="card fig-secondary" data-spatial="block"><h2>Empirical Results</h2>'
+                        '<figure><img src="../'
+                        + escape(second_fig["path"], quote=True)
+                        + '" alt="'
+                        + escape(clean_caption(second_fig["caption"]), quote=True)
+                        + '"><figcaption>'
+                        + escape(clean_caption(second_fig["caption"]))
+                        + "</figcaption></figure></section>"
+                    )
+                    marker2 = '<div class="column" data-column="2">'
+                    if marker2 in html:
+                        html = html.replace(marker2, marker2 + fig2_card, 1)
+            if mode == Mode.SLIDE and metadata.get("figures"):
+                from zephylo.renderers.poster_html import _extract_kpis
+
+                lead_fig = metadata["figures"][0]
+                slide_kpis = _extract_kpis(plan)
+                kpi_banner = (
+                    '<div class="slide-kpi"><strong>'
+                    + escape(slide_kpis[0][0])
+                    + "</strong><span>"
+                    + escape(slide_kpis[0][1])
+                    + "</span></div>"
+                    if slide_kpis
+                    else ""
+                )
+                fig_panel = (
+                    '<aside class="slide-visual" data-spatial="block">'
+                    + kpi_banner
+                    + '<figure><img src="../'
+                    + escape(lead_fig["path"], quote=True)
+                    + '" alt="'
+                    + escape(clean_caption(lead_fig["caption"], 120), quote=True)
+                    + '"><figcaption>'
+                    + escape(clean_caption(lead_fig["caption"], 120))
+                    + "</figcaption></figure></aside>"
+                )
+                html = html.replace("<main>", '<main class="split-layout">', 1)
+                html = html.replace("<!--SLIDE_VISUAL-->", fig_panel, 1)
             if mode == Mode.WEB and metadata["figures"]:
                 gallery = (
                     '<section class="card"><h2>Source figures</h2>'

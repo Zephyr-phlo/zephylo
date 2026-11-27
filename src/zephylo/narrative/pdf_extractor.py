@@ -7,6 +7,29 @@ import fitz
 from zephylo.contracts.narrative import SourcePack, Source
 
 
+def _trim_white_margins(png_path: "Path", pad: "int" = 8) -> "tuple[int, int]":
+    """Auto-crop excess white margins around extracted paper figures when Pillow is available."""
+    try:
+        from PIL import Image, ImageChops
+
+        with Image.open(png_path).convert("RGB") as image:
+            bg = Image.new("RGB", image.size, (255, 255, 255))
+            diff = ImageChops.difference(image, bg)
+            bbox = diff.getbbox()
+            if bbox:
+                left = max(0, bbox[0] - pad)
+                top = max(0, bbox[1] - pad)
+                right = min(image.width, bbox[2] + pad)
+                bottom = min(image.height, bbox[3] + pad)
+                if right - left > 40 and bottom - top > 40:
+                    cropped = image.crop((left, top, right, bottom))
+                    cropped.save(png_path)
+                    return cropped.width, cropped.height
+            return image.width, image.height
+    except Exception:
+        return 0, 0
+
+
 def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
     """Extract page evidence, candidate metadata, and local figure crops."""
     out_dir = Path(out_dir)
@@ -121,17 +144,21 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
                     if near and abs(near[0][0][1] - rect.y1) < 150
                     else "Caption not identified"
                 )
-                pix = page.get_pixmap(clip=rect, matrix=fitz.Matrix(2, 2), alpha=False)
+                pix = page.get_pixmap(clip=rect, matrix=fitz.Matrix(3, 3), alpha=False)
                 name = f"fig_{len(figures)+1}.png"
-                pix.save(figures_dir / name)
+                out_fig = figures_dir / name
+                pix.save(out_fig)
+                width, height = _trim_white_margins(out_fig)
+                width = width or pix.width
+                height = height or pix.height
                 figures.append(
                     dict(
                         path=f"figures/{name}",
                         page=page_index + 1,
-                        width=pix.width,
-                        height=pix.height,
-                        aspect_ratio=pix.width / pix.height,
-                        caption=caption,
+                        width=width,
+                        height=height,
+                        aspect_ratio=width / max(1, height),
+                        caption=" ".join(caption.split()),
                         bbox=list(rect),
                     )
                 )

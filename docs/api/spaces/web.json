@@ -71,6 +71,31 @@
     "generation": 0,
     "policies": [
       {
+        "policy_id": "web-baseline",
+        "modality": "web",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 1.0,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "15342b1c29c345209e7d957e6f740139",
+          "a01dfb38ee8a412faaae765ecd9835d6"
+        ],
+        "evaluation_dataset": [
+          "upload_8ad241f585c2",
+          "upload_a9325456d5e0"
+        ],
+        "rules": [
+          "两层渐进披露，核心证据先行",
+          "600px 以下切换移动布局",
+          "桌面与手机分别验证溢出"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen3_ai4science_bio",
         "modality": "web",
         "evaluation_status": "measured",
@@ -109,29 +134,6 @@
         ],
         "evaluation_dataset": [
           "pipeline_vggt_verified"
-        ],
-        "rules": [
-          "两层渐进披露，核心证据先行",
-          "600px 以下切换移动布局",
-          "桌面与手机分别验证溢出"
-        ],
-        "score_provenance": "Historical policy-attributed modality episodes"
-      },
-      {
-        "policy_id": "web-baseline",
-        "modality": "web",
-        "evaluation_status": "measured",
-        "scores": {
-          "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
-        },
-        "episode_ids": [
-          "a01dfb38ee8a412faaae765ecd9835d6"
-        ],
-        "evaluation_dataset": [
-          "upload_a9325456d5e0"
         ],
         "rules": [
           "两层渐进披露，核心证据先行",
@@ -143,6 +145,31 @@
     ],
     "pareto": [
       {
+        "policy_id": "web-baseline",
+        "modality": "web",
+        "evaluation_status": "measured",
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 1.0,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "episode_ids": [
+          "15342b1c29c345209e7d957e6f740139",
+          "a01dfb38ee8a412faaae765ecd9835d6"
+        ],
+        "evaluation_dataset": [
+          "upload_8ad241f585c2",
+          "upload_a9325456d5e0"
+        ],
+        "rules": [
+          "两层渐进披露，核心证据先行",
+          "600px 以下切换移动布局",
+          "桌面与手机分别验证溢出"
+        ],
+        "score_provenance": "Historical policy-attributed modality episodes"
+      },
+      {
         "policy_id": "gen3_ai4science_bio",
         "modality": "web",
         "evaluation_status": "measured",
@@ -181,29 +208,6 @@
         ],
         "evaluation_dataset": [
           "pipeline_vggt_verified"
-        ],
-        "rules": [
-          "两层渐进披露，核心证据先行",
-          "600px 以下切换移动布局",
-          "桌面与手机分别验证溢出"
-        ],
-        "score_provenance": "Historical policy-attributed modality episodes"
-      },
-      {
-        "policy_id": "web-baseline",
-        "modality": "web",
-        "evaluation_status": "measured",
-        "scores": {
-          "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
-        },
-        "episode_ids": [
-          "a01dfb38ee8a412faaae765ecd9835d6"
-        ],
-        "evaluation_dataset": [
-          "upload_a9325456d5e0"
         ],
         "rules": [
           "两层渐进披露，核心证据先行",

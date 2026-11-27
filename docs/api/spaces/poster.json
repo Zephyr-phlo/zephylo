@@ -85,17 +85,29 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7,
-          "spatial_clean_rate": 1.0,
+          "quiz_retention": 0.64,
+          "spatial_clean_rate": 0.9,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "260b745cf0804998b35b019bfa50832e",
           "6901f2fd8fb94e9791e68cfc16f9e73f",
           "eval_gen3_ai4science_bio_icml2025_steering_plm",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_23176cd89aa8",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_25a8aecec4b9",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_4ccfdb65d82d",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_622178987249",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_7e499c6771b5",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_a7e4e812a7e0",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_ca5188872841",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_431288b6c4dc",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_45c44c4d9b56",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_502fb8ff138e",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_56c53ff075e0",
           "eval_gen3_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_b2740d901d69",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_d65d6089b751",
           "eval_gen3_ai4science_bio_pipeline_steering_verified",
           "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
         ],
@@ -117,16 +129,18 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.9,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
+          "quiz_retention": 0.9333333333333332,
+          "spatial_clean_rate": 0.6666666666666666,
+          "efficiency_score": 0.7777777777777778
         },
         "episode_ids": [
           "38aad1240f304541a2548f0c59dbf237",
-          "4a62bf8d9cd64e459f302775750797e1"
+          "4a62bf8d9cd64e459f302775750797e1",
+          "c2dac1a6926d48849cff94af24b7c90f"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified",
+          "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],
         "rules": [
@@ -294,7 +308,7 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
-        "policy_id": "gen41_ai4science_bio",
+        "policy_id": "gen53_ai4science_bio",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
@@ -304,7 +318,7 @@
           "efficiency_score": 1.0
         },
         "episode_ids": [
-          "eval_gen41_ai4science_bio_pipeline_codex_verified_93c8dc03995c"
+          "eval_gen53_ai4science_bio_pipeline_codex_verified_b2740d901d69"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified"
@@ -317,7 +331,7 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
-        "policy_id": "gen41_general",
+        "policy_id": "gen53_general",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
@@ -327,8 +341,8 @@
           "efficiency_score": 1.0
         },
         "episode_ids": [
-          "eval_gen41_general_pipeline_codex_verified_fb44dc389c39",
-          "eval_gen41_general_upload_b292148d1933_dd2bab2c6d15"
+          "eval_gen53_general_pipeline_codex_verified_1f70ab30ee2c",
+          "eval_gen53_general_upload_b292148d1933_1ff506eb7de9"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified",
@@ -347,20 +361,38 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.6564263322884013,
-          "spatial_clean_rate": 1.0,
+          "quiz_retention": 0.707697666318356,
+          "spatial_clean_rate": 0.8888888888888888,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_0ba8368a24dd",
+          "eval_gen3_general_icml2025_steering_plm_21cc3a998da5",
           "eval_gen3_general_icml2025_steering_plm_5c475be9aa6f",
+          "eval_gen3_general_icml2025_steering_plm_60cd8c565650",
+          "eval_gen3_general_icml2025_steering_plm_96eade56ecb4",
+          "eval_gen3_general_icml2025_steering_plm_a698667607e1",
+          "eval_gen3_general_icml2025_steering_plm_dc0fe67b1640",
           "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_codex_verified_14abeb89f6a1",
+          "eval_gen3_general_pipeline_codex_verified_1f70ab30ee2c",
+          "eval_gen3_general_pipeline_codex_verified_5a688132fe8c",
+          "eval_gen3_general_pipeline_codex_verified_7eef4e47524c",
+          "eval_gen3_general_pipeline_codex_verified_b70bd7de7941",
+          "eval_gen3_general_pipeline_codex_verified_d66083b92b6d",
           "eval_gen3_general_pipeline_codex_verified_fb44dc389c39",
           "eval_gen3_general_pipeline_steering_verified",
           "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
           "eval_gen3_general_pipeline_vggt_verified",
           "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02",
-          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15"
+          "eval_gen3_general_upload_b292148d1933_1ff506eb7de9",
+          "eval_gen3_general_upload_b292148d1933_2ef8dce7fd00",
+          "eval_gen3_general_upload_b292148d1933_5c8d0a8841cd",
+          "eval_gen3_general_upload_b292148d1933_6df2ebb5d11a",
+          "eval_gen3_general_upload_b292148d1933_c64f273b6a2c",
+          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15",
+          "eval_gen3_general_upload_b292148d1933_e9296b707d6a"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
@@ -411,17 +443,29 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7,
-          "spatial_clean_rate": 1.0,
+          "quiz_retention": 0.64,
+          "spatial_clean_rate": 0.9,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "260b745cf0804998b35b019bfa50832e",
           "6901f2fd8fb94e9791e68cfc16f9e73f",
           "eval_gen3_ai4science_bio_icml2025_steering_plm",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_23176cd89aa8",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_25a8aecec4b9",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_4ccfdb65d82d",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_622178987249",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_7e499c6771b5",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_a35d5968ef59",
+          "eval_gen3_ai4science_bio_icml2025_steering_plm_a7e4e812a7e0",
           "eval_gen3_ai4science_bio_icml2025_steering_plm_ca5188872841",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_431288b6c4dc",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_45c44c4d9b56",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_502fb8ff138e",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_56c53ff075e0",
           "eval_gen3_ai4science_bio_pipeline_codex_verified_93c8dc03995c",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_b2740d901d69",
+          "eval_gen3_ai4science_bio_pipeline_codex_verified_d65d6089b751",
           "eval_gen3_ai4science_bio_pipeline_steering_verified",
           "eval_gen3_ai4science_bio_pipeline_steering_verified_c0e3aa340b72"
         ],
@@ -443,16 +487,18 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.9,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
+          "quiz_retention": 0.9333333333333332,
+          "spatial_clean_rate": 0.6666666666666666,
+          "efficiency_score": 0.7777777777777778
         },
         "episode_ids": [
           "38aad1240f304541a2548f0c59dbf237",
-          "4a62bf8d9cd64e459f302775750797e1"
+          "4a62bf8d9cd64e459f302775750797e1",
+          "c2dac1a6926d48849cff94af24b7c90f"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified",
+          "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],
         "rules": [
@@ -620,7 +666,7 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
-        "policy_id": "gen41_ai4science_bio",
+        "policy_id": "gen53_ai4science_bio",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
@@ -630,7 +676,7 @@
           "efficiency_score": 1.0
         },
         "episode_ids": [
-          "eval_gen41_ai4science_bio_pipeline_codex_verified_93c8dc03995c"
+          "eval_gen53_ai4science_bio_pipeline_codex_verified_b2740d901d69"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified"
@@ -643,7 +689,7 @@
         "score_provenance": "Historical policy-attributed modality episodes"
       },
       {
-        "policy_id": "gen41_general",
+        "policy_id": "gen53_general",
         "modality": "poster",
         "evaluation_status": "measured",
         "scores": {
@@ -653,8 +699,8 @@
           "efficiency_score": 1.0
         },
         "episode_ids": [
-          "eval_gen41_general_pipeline_codex_verified_fb44dc389c39",
-          "eval_gen41_general_upload_b292148d1933_dd2bab2c6d15"
+          "eval_gen53_general_pipeline_codex_verified_1f70ab30ee2c",
+          "eval_gen53_general_upload_b292148d1933_1ff506eb7de9"
         ],
         "evaluation_dataset": [
           "pipeline_codex_verified",
@@ -673,20 +719,38 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.6564263322884013,
-          "spatial_clean_rate": 1.0,
+          "quiz_retention": 0.707697666318356,
+          "spatial_clean_rate": 0.8888888888888888,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "eval_gen3_general_icml2025_steering_plm",
+          "eval_gen3_general_icml2025_steering_plm_0ba8368a24dd",
+          "eval_gen3_general_icml2025_steering_plm_21cc3a998da5",
           "eval_gen3_general_icml2025_steering_plm_5c475be9aa6f",
+          "eval_gen3_general_icml2025_steering_plm_60cd8c565650",
+          "eval_gen3_general_icml2025_steering_plm_96eade56ecb4",
+          "eval_gen3_general_icml2025_steering_plm_a698667607e1",
+          "eval_gen3_general_icml2025_steering_plm_dc0fe67b1640",
           "eval_gen3_general_icml2025_steering_plm_efc66818419a",
+          "eval_gen3_general_pipeline_codex_verified_14abeb89f6a1",
+          "eval_gen3_general_pipeline_codex_verified_1f70ab30ee2c",
+          "eval_gen3_general_pipeline_codex_verified_5a688132fe8c",
+          "eval_gen3_general_pipeline_codex_verified_7eef4e47524c",
+          "eval_gen3_general_pipeline_codex_verified_b70bd7de7941",
+          "eval_gen3_general_pipeline_codex_verified_d66083b92b6d",
           "eval_gen3_general_pipeline_codex_verified_fb44dc389c39",
           "eval_gen3_general_pipeline_steering_verified",
           "eval_gen3_general_pipeline_steering_verified_a8c0f3646b7c",
           "eval_gen3_general_pipeline_vggt_verified",
           "eval_gen3_general_pipeline_vggt_verified_26bd679f8d02",
-          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15"
+          "eval_gen3_general_upload_b292148d1933_1ff506eb7de9",
+          "eval_gen3_general_upload_b292148d1933_2ef8dce7fd00",
+          "eval_gen3_general_upload_b292148d1933_5c8d0a8841cd",
+          "eval_gen3_general_upload_b292148d1933_6df2ebb5d11a",
+          "eval_gen3_general_upload_b292148d1933_c64f273b6a2c",
+          "eval_gen3_general_upload_b292148d1933_dd2bab2c6d15",
+          "eval_gen3_general_upload_b292148d1933_e9296b707d6a"
         ],
         "evaluation_dataset": [
           "icml2025_steering_plm",
@@ -731,7 +795,7 @@
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.9712643678160919
+    "spatial_clean_rate": 0.9227799227799228
   },
   "recent_runs": [
     {

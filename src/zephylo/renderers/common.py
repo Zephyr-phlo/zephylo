@@ -37,26 +37,23 @@ def document(title: str, program: DesignProgram, css: str, body: str, script: st
 
 def card(node: "DiscourseNode", tag: "str" = "section") -> "str":
     """Render one escaped discourse node as a semantic content block."""
-    return f'<{tag} class="card" data-spatial="block" data-node="{escape(node.id,quote=True)}"><h2>{escape(node.title)}</h2><p>{escape(node.text)}</p><span class="cite">Evidence: {escape(", ".join(node.source_ids))}</span></{tag}>'
+    cites = ", ".join(sid.replace("page_", "p.") for sid in node.source_ids)
+    return f'<{tag} class="card" data-spatial="block" data-node="{escape(node.id,quote=True)}"><h2>{escape(node.title)}</h2><p>{escape(node.text)}</p><span class="cite">{escape(cites)}</span></{tag}>'
 
 
 def heading(plan: "NarrativePlan") -> "str":
-    """Render the shared logo and escaped paper title."""
+    """Render the clean Swiss editorial masthead and escaped paper title."""
     return (
-        '<header data-spatial="block"><svg width="36" height="24" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-label="Zephylo"><path d="M1 5 H33 L5 19 H35" fill="none" stroke="currentColor" stroke-width="3"/></svg><h1>'
+        '<header data-spatial="block"><div class="eyebrow">SCIENTIFIC RESEARCH BRIEF</div><h1>'
         + escape(plan.title)
         + "</h1></header>"
     )
 
 
 def evidence_footer(plan: "NarrativePlan") -> "str":
-    """Render the source identifiers, titles, and locators."""
-    return (
-        '<footer data-spatial="block">'
-        + escape(
-            " | ".join(
-                source.id + ": " + source.title + " — " + source.locator for source in plan.sources
-            )
-        )
-        + "</footer>"
-    )
+    """Render concise, traceable source attribution in the footer."""
+    parts = []
+    for source in plan.sources[:8]:
+        label = source.title if source.title and source.title != source.locator else source.id
+        parts.append(f"{label} ({source.locator})" if source.locator != label else label)
+    return '<footer data-spatial="block">Sources: ' + escape(" · ".join(parts)) + "</footer>"

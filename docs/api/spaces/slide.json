@@ -132,13 +132,15 @@
         "scores": {
           "scientific_rigor": 1.0,
           "quiz_retention": 1.0,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
+          "spatial_clean_rate": 0.5,
+          "efficiency_score": 0.6666666666666666
         },
         "episode_ids": [
-          "b1b2565034f74d54b49b4d8f03713433"
+          "b1b2565034f74d54b49b4d8f03713433",
+          "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
+          "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],
         "rules": [
@@ -204,13 +206,15 @@
         "scores": {
           "scientific_rigor": 1.0,
           "quiz_retention": 1.0,
-          "spatial_clean_rate": 1.0,
-          "efficiency_score": 1.0
+          "spatial_clean_rate": 0.5,
+          "efficiency_score": 0.6666666666666666
         },
         "episode_ids": [
-          "b1b2565034f74d54b49b4d8f03713433"
+          "b1b2565034f74d54b49b4d8f03713433",
+          "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
+          "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],
         "rules": [
@@ -222,42 +226,9 @@
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.8571428571428571
+    "spatial_clean_rate": 0.75
   },
   "recent_runs": [
-    {
-      "episode_id": "275225b5441740ecb5d4825680d8e506",
-      "paper_id": "pipeline_steering_verified",
-      "mode": "slide",
-      "spatial_blockers": 0,
-      "quiz_score": 0.5235294117647059,
-      "fidelity": 1.0,
-      "cost": 0.0,
-      "scores": {
-        "scientific_rigor": 1.0,
-        "quiz_retention": 0.5235294117647059,
-        "spatial_clean_rate": 1.0,
-        "efficiency_score": 1.0
-      },
-      "stage_gradients": {
-        "extract": [
-          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
-          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
-        ],
-        "plan": [
-          "Core Thesis: only 62% lexical evidence retained; protect its source-backed nucleus before pruning."
-        ],
-        "render": []
-      },
-      "policy_id": "gen3_ai4science_bio",
-      "failure_stage": "extract",
-      "failure_relation": null,
-      "evidence": [
-        "runs/pipeline_steering_verified/slides/slide_01.html",
-        "Deterministic lexical quiz proxy; not human validation"
-      ],
-      "repairs": []
-    },
     {
       "episode_id": "2925c1279ec44a5e93cf12fd5bc5988e",
       "paper_id": "pipeline_vggt_verified",
@@ -352,6 +323,54 @@
         "Deterministic lexical quiz proxy; not human validation"
       ],
       "repairs": []
+    },
+    {
+      "episode_id": "bb93cb29f19b49cf9140f952242f95a4",
+      "paper_id": "upload_8ad241f585c2",
+      "mode": "slide",
+      "spatial_blockers": 4,
+      "quiz_score": 1.0,
+      "fidelity": 1.0,
+      "cost": 2.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 1.0,
+        "spatial_clean_rate": 0.0,
+        "efficiency_score": 0.3333333333333333
+      },
+      "stage_gradients": {
+        "extract": [],
+        "plan": [],
+        "render": [
+          "4 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+          "2 repair attempts: lower initial word budget and use measured column balance before rendering."
+        ]
+      },
+      "policy_id": "slide-baseline",
+      "failure_stage": "render",
+      "failure_relation": null,
+      "evidence": [
+        "runs/upload_8ad241f585c2/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": [
+        {
+          "edit": "Wrap long scientific titles",
+          "before": 4,
+          "after": 4,
+          "delta_viol": 0,
+          "accepted": true,
+          "rolled_back": false
+        },
+        {
+          "edit": "Align grid content",
+          "before": 4,
+          "after": 4,
+          "delta_viol": 0,
+          "accepted": true,
+          "rolled_back": false
+        }
+      ]
     },
     {
       "episode_id": "e37f49e5abae47cfa1c4029870847cea",
