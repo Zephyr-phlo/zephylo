@@ -1,0 +1,1 @@
+Higher fitness does not mean every metric improves. In the hard GFP task, ESM2 with ASPO reaches predicted log brightness 3.907, while diversity falls to 0.406. A focused search can find strong variants near the starting set, but a downstream engineering program may also need a diverse portfolio. That trade-off should remain visible.

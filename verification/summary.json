@@ -1,0 +1,80 @@
+{
+  "version": "0.1.0",
+  "verified_at": "2026-11-27T14:53:24.423091+00:00",
+  "python": "3.12.15",
+  "interpreter": "../refs_2026/ReDeck/.venv/bin/python",
+  "tests": {
+    "command": "PYTHONPATH=src ../refs_2026/ReDeck/.venv/bin/python -m unittest discover -s tests -v",
+    "count": 35,
+    "result": "PASS",
+    "log": "verification/tests.log"
+  },
+  "poster_smoke": {
+    "command": "PYTHONPATH=src ../refs_2026/ReDeck/.venv/bin/python -m zephylo.cli spatial --mode poster ../refs_2026/repro_redeck_vggt/poster_vggt/poster.html",
+    "exit_code": 0,
+    "report": {
+      "mode": "poster",
+      "violations": [],
+      "measurements": {
+        "2000x1415:canvas:column_bottom_delta": 0.0,
+        "2000x1415:canvas:footer_gap": 33.0
+      },
+      "observations": 1,
+      "blockers": 0
+    }
+  },
+  "editable_install": {
+    "environment": ".venv",
+    "entry_points": [
+      "zephylo",
+      "zylo"
+    ],
+    "verified": true
+  },
+  "video_binaries": {
+    "say": "/usr/bin/say",
+    "ffmpeg": null,
+    "ffprobe": null
+  },
+  "files_created": [
+    ".gitignore",
+    "LICENSE",
+    "README.md",
+    "examples/imaging_study.json",
+    "pyproject.toml",
+    "src/zephylo/__init__.py",
+    "src/zephylo/cli.py",
+    "src/zephylo/contracts/__init__.py",
+    "src/zephylo/contracts/design.py",
+    "src/zephylo/contracts/narrative.py",
+    "src/zephylo/contracts/telemetry.py",
+    "src/zephylo/design/__init__.py",
+    "src/zephylo/design/program_planner.py",
+    "src/zephylo/narrative/__init__.py",
+    "src/zephylo/narrative/commitment.py",
+    "src/zephylo/narrative/parser.py",
+    "src/zephylo/narrative/rst_pruner.py",
+    "src/zephylo/renderers/__init__.py",
+    "src/zephylo/renderers/common.py",
+    "src/zephylo/renderers/poster_html.py",
+    "src/zephylo/renderers/slide_html.py",
+    "src/zephylo/renderers/video_synth.py",
+    "src/zephylo/renderers/web_html.py",
+    "src/zephylo/rsi/__init__.py",
+    "src/zephylo/rsi/pareto_evolver.py",
+    "src/zephylo/rsi/trace_store.py",
+    "src/zephylo/spatial/__init__.py",
+    "src/zephylo/spatial/engine.py",
+    "src/zephylo/spatial/repair_loop.py",
+    "tests/helpers.py",
+    "tests/test_design_program.py",
+    "tests/test_narrative_ir.py",
+    "tests/test_renderers.py",
+    "tests/test_rsi_loop.py",
+    "tests/test_spatial_engine.py",
+    "verification/install.log",
+    "verification/poster-smoke.json",
+    "verification/tests.log",
+    "verification/summary.json"
+  ]
+}

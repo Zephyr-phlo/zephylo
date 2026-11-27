@@ -1,0 +1,50 @@
+                     ESM2            ESM3            ProLLaMA
+                                                                                                         Thermostability
+                                                                Layer 3                               Layer 2                               Layer 4
+
+                                                        Solubility
+
+                                                                Layer 3                               Layer 9                               Layer 4
+
+Figure 1: t-SNE visualization of PLM activations from ESM2, ESM3, and ProLLaMA for proteins
+with (red) and without (green) the target properties: high thermostability (top row) or high solubility
+(bottom row). Partial separation of clusters suggests that property-related information is encoded in
+the activation space.
+
+
+
+ A                                            B
+
+
+
+
+
+ C                                                  D
+
+
+
+
+
+Figure 2: Overview of Activation Steering for PLMs and Activation Steering based Protein Optimiza-
+tion (ASPO). (a) Computation of steering vectors: For each layer, the steering vector is computed
+as the mean difference in activations between positive (desired property) and negative (undesired
+property) protein sets. (b) Activation steering during generation: At each layer, model activations are
+modified by adding a scaled steering vector. (c) Identification of mutation sites: For a given protein,
+token representations at a selected layer are projected onto the steering vector to compute relatedness
+scores. Tokens with the lowest scores (most negatively related to the target property) are selected as
+candidate mutation sites. (d) Mutation prediction: Identified mutation sites are masked, and new
+amino acids are predicted using activation steering.
+
+
+The steering vectors used in Equation (1) are computed as the mean difference in representations at the
+l-th layer between sets of proteins with and without the desired property. These steering vectors point
+in the direction from undesired to desired properties. For AE-PLMs, we use the average activations
+across all tokens; for AR-PLMs, we use the last token’s activation. Formally, for AE-PLMs, the
+steering vectors are calculated as:
+
+                          1                 1
+                       vl =  X havgl  (xp) −  X havgl  (xn),                       (2)                            |P|               |N|
+                            xp∈P             xn∈N
+
+
+                                       4

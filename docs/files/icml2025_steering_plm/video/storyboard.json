@@ -1,0 +1,122 @@
+[
+  {
+    "slide": 1,
+    "title": "Steering ProteinLanguage Models",
+    "frame": "../slides/png/slide_01.png",
+    "narration": "Can we control a protein language model without retraining it? This paper transfers activation steering from text models to protein design. The central idea is simple: derive a direction from contrasting protein examples, then edit hidden activations during inference. We will separate generation from optimization, and keep predicted fitness distinct from experimental validation.",
+    "start": 0,
+    "end": 22.066666666666666,
+    "spoken_duration": 21.409979166666666,
+    "duration": 22.066666666666666
+  },
+  {
+    "slide": 2,
+    "title": "A useful representation is the starting point",
+    "frame": "../slides/png/slide_02.png",
+    "narration": "The starting observation is that proteins with different predicted properties partly separate in representation space. The authors show this for three model families. This motivates looking for a steering direction, but a visualization alone cannot establish that the direction causes a useful biological change. The generation experiments provide the next test.",
+    "start": 22.066666666666666,
+    "end": 42.1,
+    "spoken_duration": 19.367125,
+    "duration": 20.033333333333335
+  },
+  {
+    "slide": 3,
+    "title": "Contrast examples \u2192 edit hidden states",
+    "frame": "../slides/png/slide_03.png",
+    "narration": "For every layer, the method subtracts the mean negative representation from the mean positive representation. It adds a scaled version of that vector to hidden states and restores their original norm. Auto-encoding models pool across tokens; the autoregressive model uses the last token. No model weights are updated during steering.",
+    "start": 42.1,
+    "end": 60.43333333333334,
+    "spoken_duration": 17.672666666666668,
+    "duration": 18.333333333333332
+  },
+  {
+    "slide": 4,
+    "title": "A controlled, predictor-based comparison",
+    "frame": "../slides/png/slide_04.png",
+    "narration": "The generation comparison uses a hundred positive and a hundred negative examples, with steering strength one. Each method produces a thousand sequences. The contrast sets are defined with property predictors, using high and low thresholds. This is computational evidence about predicted properties; it is not a wet-lab measurement of the generated proteins.",
+    "start": 60.43333333333334,
+    "end": 81.2,
+    "spoken_duration": 20.0985625,
+    "duration": 20.766666666666666
+  },
+  {
+    "slide": 5,
+    "title": "Steering improves both generation targets",
+    "frame": "../slides/png/slide_05.png",
+    "narration": "Across all three architectures, steering raises the reported mean target fitness above the original and fine-tuned baselines. For ESM2, predicted thermostability rises from 56.48 to 82.20 degrees. ESM3 reaches a solubility probability of 0.582. The table retains the standard deviations, which describe variation across sequences rather than confidence intervals for repeated experiments.",
+    "start": 81.2,
+    "end": 107.66666666666667,
+    "spoken_duration": 25.794791666666665,
+    "duration": 26.466666666666665
+  },
+  {
+    "slide": 6,
+    "title": "The generation gain spans two architectures",
+    "frame": "../slides/png/slide_06.png",
+    "narration": "These zero-baseline comparisons show the scale of the generation gains. For ESM2, steering exceeds fine-tuning on predicted thermostability. For ESM3, the same intervention principle improves predicted solubility. The two axes use different units, so their bar heights should never be compared as if they were the same biological quantity.",
+    "start": 107.66666666666667,
+    "end": 127.60000000000001,
+    "spoken_duration": 19.282916666666665,
+    "duration": 19.933333333333334
+  },
+  {
+    "slide": 7,
+    "title": "ASPO chooses where to mutate",
+    "frame": "../slides/png/slide_07.png",
+    "narration": "Optimization adds a decision about where to edit an existing sequence. ASPO ranks residues by cosine similarity with the steering vector and masks the lowest-scoring positions. The model then predicts replacements under steering. This repeats for a small number of rounds. The score is a representation heuristic, not a verified causal attribution for each residue.",
+    "start": 127.60000000000001,
+    "end": 148.5,
+    "spoken_duration": 20.243145833333333,
+    "duration": 20.9
+  },
+  {
+    "slide": 8,
+    "title": "Optimization gains depend on the target",
+    "frame": "../slides/png/slide_08.png",
+    "narration": "The hard-task results show substantial gains for thermostability and GFP brightness. They also reveal an important exception: AdaLead achieves higher solubility fitness than either ASPO model. So the defensible conclusion is target-dependent improvement, not universal dominance. Baseline surrogate predictors were held fixed rather than updated with new laboratory feedback.",
+    "start": 148.5,
+    "end": 170.23333333333335,
+    "spoken_duration": 21.0621875,
+    "duration": 21.733333333333334
+  },
+  {
+    "slide": 9,
+    "title": "Fitness can improve while diversity narrows",
+    "frame": "../slides/png/slide_09.png",
+    "narration": "Higher fitness does not mean every metric improves. In the hard GFP task, ESM2 with ASPO reaches predicted log brightness 3.907, while diversity falls to 0.406. A focused search can find strong variants near the starting set, but a downstream engineering program may also need a diverse portfolio. That trade-off should remain visible.",
+    "start": 170.23333333333335,
+    "end": 192.66666666666669,
+    "spoken_duration": 21.755020833333333,
+    "duration": 22.433333333333334
+  },
+  {
+    "slide": 10,
+    "title": "Steering strength has a failure region",
+    "frame": "../slides/png/slide_10.png",
+    "narration": "Steering strength is not a free gain knob. The authors report a solubility performance cliff under strong interventions, including collapse at alpha twenty for both auto-encoding models. They recommend alpha one as a general default. We show the original curves because the paper does not provide a numerical series that would justify an exact reconstructed line chart.",
+    "start": 192.66666666666669,
+    "end": 213.00000000000003,
+    "spoken_duration": 19.6826875,
+    "duration": 20.333333333333332
+  },
+  {
+    "slide": 11,
+    "title": "What the evidence does\u2014and does not\u2014measure",
+    "frame": "../slides/png/slide_11.png",
+    "narration": "The evaluation relies on property predictors. The steering operation itself does not need a fitness predictor at every step, but the experimental pipeline uses predictors for contrast labels and outcome assessment. Secondary structure, perplexity and a threshold-based steering success rate are not reported. We therefore leave them unmeasured rather than inventing additional evidence.",
+    "start": 213.00000000000003,
+    "end": 234.60000000000002,
+    "spoken_duration": 20.932166666666667,
+    "duration": 21.6
+  },
+  {
+    "slide": 12,
+    "title": "A reusable control mechanism,with biological validation still ahead",
+    "frame": "../slides/png/slide_12.png",
+    "narration": "The main contribution is a reusable inference-time control mechanism. Contrasting examples define a direction, activation editing changes generation, and ASPO adds targeted mutation selection. The results are promising but bounded by predictor quality, model and protein-family coverage, and diversity trade-offs. Independent evaluation and experimental validation are the natural next tests.",
+    "start": 234.60000000000002,
+    "end": 258.20000000000005,
+    "spoken_duration": 22.943,
+    "duration": 23.6
+  }
+]

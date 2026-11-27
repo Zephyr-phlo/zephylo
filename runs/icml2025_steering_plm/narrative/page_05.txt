@@ -1,0 +1,61 @@
+Algorithm 1 Activation Steering based Protein Optimization (ASPO)
+  1: Input: protein sequence x, positive protein sequence set P, negative set N, steering strength α,
+    layer ℓfor relatedness score computation, number of mutation sites per round T, and number of
+    rounds R
+  2: Compute steering vectors {vl} for all layers l = 1, 2, ..., L using Equation (3)
+  3: for r = 1 to R do
+  4:   Compute token representations hkℓfor all tokens k = 1, 2, ..., K at layer ℓ.
+  5:   Compute the relatedness scores sk for all tokens using Equation (4).
+  6:   Obtain the set of the token indices of the T lowest scores in {skℓ} as IT .
+  7:   Mask tokens at positions in IT .
+  8:    Predict new amino acids at positions in IT using activation steering (Equation (1)) with
+       steering vectors {vl}.
+  9: end for
+
+
+and for AR-PLMs:
+                          1                 1
+                       vl =  X hlastl   (xp) −  X hlastl   (xn),                       (3)                            |P|               |N|
+                            xp∈P              xn∈N
+where P and N are the positive and negative sets of proteins regarding the desired property, respec-
+tively. They are the sets of proteins with and without the desired property. havgl  (xp) and hlastl  (xp)
+denote the average activation of all tokens and last token activation of the l-th layer for a sequence
+input x, respectively. The computation of steering vectors is illustrated in Figure 2a.
+
+3.3  Protein Optimization via Activation Steering
+
+AE-PLMs predict the amino acid (AA) at a masked position in a protein sequence using the contextual
+information of surrounding AAs. While this mechanism leverages coevolutionary patterns from
+natural proteins, it does not directly optimize for specific target properties. To optimize a protein for
+desired properties, we propose to identify and mutate tokens that are negatively related to the target
+property, and apply activation steering to guide PLM’s prediction at these positions toward desired
+properties.
+
+A key challenge is to systematically identify which AAs in a sequence are most opposed to the target
+property. We address this by leveraging the steering vector vl, which encodes the direction of the
+desired property in the model’s representation space. For each token, we compute a relatedness score
+as the cosine similarity of its representation hkl to vl:
+                                    v⊤l hkl                              sk = sim(hkl , vl) =                                            ∥vl∥∥hkl ∥,                                (4)
+where sk is the relatedness score of the k-th token in the l-th layer. The projection of a token’s
+representation onto vl quantifies relatedness to the target property. Tokens with large positive
+projection (large sk) indicate their corresponding AAs are strongly related to the property, while
+those with large negative projections (small sk) are less related or even opposed. After computing the
+relatedness scores for all tokens, we rank these scores and select the T tokens with the lowest values
+(i.e., most negatively related to the target property) as mutation sites. The PLM then predicts new
+amino acids for these positions, guided by activation steering. This process is illustrated in Figure 2c
+and Figure 2d.
+
+To compute the relatedness score, we need to identify the most informative layer. Specifically, we
+split the positive (P) and negative (N) sets into training and validation subsets. For each layer, we
+train a linear classifier on the training subset to distinguish between representations from P and N,
+and evaluate the validation accuracy on the validation subsets. We then compute the relatedness
+scores for the layer with the highest validation accuracy and use them to select the mutation sites.
+
+The mutation process is repeated for R rounds to progressively steer the protein towards the desired
+properties. In each round, we compute token representations, calculate their relatedness scores,
+and select the mutation sites. We then mask the tokens in the selected positions and predict new
+amino acids using activation steering. We refer to this method as Activation Steering based Protein
+Optimization (ASPO), summarized in Algorithm 1.
+
+
+                                       5

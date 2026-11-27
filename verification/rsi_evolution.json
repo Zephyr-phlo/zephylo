@@ -1,0 +1,746 @@
+{
+  "generation": 13,
+  "timestamp": "2026-11-27T15:35:06.678516+00:00",
+  "traces_analyzed": 112,
+  "stage_gradients": {
+    "extract": [
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Verify numeric claims against source: 100%",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Verify numeric claims against source: 100%",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Verify numeric claims against source: 100%",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "icml2025_steering_plm: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_vggt_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Core Thesis: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "pipeline_steering_verified: Verify numeric claims against source: 100%",
+      "cvpr2025_vggt: Verify numeric claims against source: 100%, 18%, 2%, 20%, 22%, 3.5%, 30%, 31%, 5%, 69%, 72%, 78%, 78.1%",
+      "icml2025_steering_plm: Verify numeric claims against source: 100%, 42%, 5%",
+      "pipeline_steering_verified: Verify numeric claims against source: 100%",
+      "pipeline_vggt_verified: Verify numeric claims against source: 100%",
+      "cvpr2025_vggt: Verify numeric claims against source: 78.1%"
+    ],
+    "plan": [
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 23% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 19% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Core Thesis: only 62% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Primary Metric/Comparator: only 33% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 50% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Core Thesis: only 62% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 32% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Primary Metric/Comparator: only 36% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Ablation/Trade-off: only 60% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Failure Boundary: only 45% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Primary Metric/Comparator: only 29% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Ablation/Trade-off: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_steering_verified: Failure Boundary: only 64% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Primary Metric/Comparator: only 17% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Key Mechanism: only 60% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "pipeline_vggt_verified: Ablation/Trade-off: only 43% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "cvpr2025_vggt: Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "cvpr2025_vggt: Primary Metric/Comparator: only 17% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "cvpr2025_vggt: Key Mechanism: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "cvpr2025_vggt: Ablation/Trade-off: only 14% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "cvpr2025_vggt: Failure Boundary: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Primary Metric/Comparator: only 29% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Ablation/Trade-off: only 47% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "icml2025_steering_plm: Failure Boundary: only 36% lexical evidence retained; protect its source-backed nucleus before pruning."
+    ],
+    "render": [
+      "pipeline_steering_verified: 26 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "pipeline_steering_verified: 2 repair attempts: lower initial word budget and use measured column balance before rendering.",
+      "pipeline_steering_verified: 15 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "pipeline_steering_verified: 2 repair attempts: lower initial word budget and use measured column balance before rendering.",
+      "icml2025_steering_plm: 6 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "icml2025_steering_plm: 6 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "icml2025_steering_plm: 4 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "icml2025_steering_plm: 4 measured blockers: reduce density, paginate, and remeasure after each atomic edit.",
+      "cvpr2025_vggt: 8 repair attempts: lower initial word budget and use measured column balance before rendering.",
+      "icml2025_steering_plm: 17 repair attempts: lower initial word budget and use measured column balance before rendering.",
+      "cvpr2025_vggt: 5 repair attempts: lower initial word budget and use measured column balance before rendering.",
+      "icml2025_steering_plm: 17 repair attempts: lower initial word budget and use measured column balance before rendering."
+    ]
+  },
+  "proposed_mutations": [
+    {
+      "before": {
+        "policy_id": "gen3_general",
+        "generation": 3,
+        "archetype": "general",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.2000000000000002,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 121,
+            "poster": 405,
+            "web": 1458,
+            "video": 202
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "slate",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6164576802507837,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen2_general",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "61495c2cb0d1a0b79f22bd7b5c2ab6464aa9b49838834542708a64efc65b9035"
+      },
+      "after": {
+        "policy_id": "gen13_general",
+        "generation": 13,
+        "archetype": "general",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.3000000000000003,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 108,
+            "poster": 364,
+            "web": 1312,
+            "video": 181
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "slate",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.42468652037617555,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen3_general",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+      }
+    },
+    {
+      "before": {
+        "policy_id": "gen12_cv_3d",
+        "generation": 12,
+        "archetype": "cv_3d",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.9000000000000008,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 80,
+            "poster": 191,
+            "web": 695,
+            "video": 94
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "crimson",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.24937304075235112,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen11_cv_3d",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+      },
+      "after": {
+        "policy_id": "gen13_cv_3d",
+        "generation": 13,
+        "archetype": "cv_3d",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 2.0,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 80,
+            "poster": 171,
+            "web": 625,
+            "video": 84
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "crimson",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.22778213166144198,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen12_cv_3d",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+      }
+    },
+    {
+      "before": {
+        "policy_id": "gen3_ai4science_bio",
+        "generation": 3,
+        "archetype": "ai4science_bio",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.2000000000000002,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 121,
+            "poster": 405,
+            "web": 1458,
+            "video": 202
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "bio-teal",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.8,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen2_ai4science_bio",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "edeccde01623674aa5504c3d425473e20743d399e9772b19bdb1208d83856b22"
+      },
+      "after": {
+        "policy_id": "gen13_ai4science_bio",
+        "generation": 13,
+        "archetype": "ai4science_bio",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.3000000000000003,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 108,
+            "poster": 364,
+            "web": 1312,
+            "video": 181
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "bio-teal",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {
+          "scientific_rigor": 1.0,
+          "quiz_retention": 0.6,
+          "spatial_clean_rate": 1.0,
+          "efficiency_score": 1.0
+        },
+        "parent_id": "gen3_ai4science_bio",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "measured",
+        "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+      }
+    },
+    {
+      "before": {
+        "policy_id": "gen0_llm_systems",
+        "generation": 0,
+        "archetype": "llm_systems",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.0,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 150,
+            "poster": 500,
+            "web": 1800,
+            "video": 250
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "indigo",
+          "column_ratio": [
+            1.12,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {},
+        "parent_id": null,
+        "mutation_rationale": "",
+        "evaluation_status": "baseline",
+        "evaluation_dataset": ""
+      },
+      "after": {
+        "policy_id": "gen13_llm_systems",
+        "generation": 13,
+        "archetype": "llm_systems",
+        "layer1_pruning_rules": {
+          "relation_weights": {
+            "evidence": 1.0,
+            "limitation": 1.1,
+            "background": 0.5
+          },
+          "word_budgets": {
+            "slide": 135,
+            "poster": 450,
+            "web": 1620,
+            "video": 225
+          },
+          "directives": [
+            "Quote source evidence; never invent unreported metrics.",
+            "Mark missing comparator, ablation, and failure boundary as unreported."
+          ]
+        },
+        "layer2_design_priors": {
+          "palette_affinity": "indigo",
+          "column_ratio": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "table_ratio": 0.3,
+          "chart_ratio": 0.4
+        },
+        "scores": {},
+        "parent_id": "gen0_llm_systems",
+        "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+        "evaluation_status": "candidate",
+        "evaluation_dataset": ""
+      }
+    }
+  ],
+  "accepted_policies": [
+    "gen3_general",
+    "gen3_ai4science_bio",
+    "gen12_cv_3d",
+    "gen13_general",
+    "gen13_ai4science_bio"
+  ],
+  "pareto_frontier_ids": [
+    "gen0_llm_systems",
+    "gen3_general",
+    "gen3_ai4science_bio",
+    "gen12_cv_3d",
+    "gen13_general",
+    "gen13_ai4science_bio"
+  ],
+  "delta_summary": "112 input traces; 4 proposals; 3 measured source-IR replays. Unmeasured candidates remain inactive; proxy scores require held-out validation."
+}

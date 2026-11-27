@@ -1,0 +1,195 @@
+1
+00:00:00,000 --> 00:00:04,040
+Can we control a protein language model without retraining it?
+
+2
+00:00:04,040 --> 00:00:08,483
+This paper transfers activation steering from text models to protein design.
+
+3
+00:00:08,483 --> 00:00:15,755
+The central idea is simple: derive a direction from contrasting protein examples, then edit hidden activations during inference.
+
+4
+00:00:15,755 --> 00:00:21,410
+We will separate generation from optimization, and keep predicted fitness distinct from experimental validation.
+
+5
+00:00:22,067 --> 00:00:27,763
+The starting observation is that proteins with different predicted properties partly separate in representation space.
+
+6
+00:00:27,763 --> 00:00:30,801
+The authors show this for three model families.
+
+7
+00:00:30,801 --> 00:00:38,776
+This motivates looking for a steering direction, but a visualization alone cannot establish that the direction causes a useful biological change.
+
+8
+00:00:38,776 --> 00:00:41,434
+The generation experiments provide the next test.
+
+9
+00:00:42,100 --> 00:00:47,402
+For every layer, the method subtracts the mean negative representation from the mean positive representation.
+
+10
+00:00:47,402 --> 00:00:53,057
+It adds a scaled version of that vector to hidden states and restores their original norm.
+
+11
+00:00:53,057 --> 00:00:57,298
+Auto-encoding models pool across tokens; the autoregressive model uses the last token.
+
+12
+00:00:57,298 --> 00:00:59,773
+No model weights are updated during steering.
+
+13
+00:01:00,433 --> 00:01:06,618
+The generation comparison uses a hundred positive and a hundred negative examples, with steering strength one.
+
+14
+00:01:06,618 --> 00:01:08,937
+Each method produces a thousand sequences.
+
+15
+00:01:08,937 --> 00:01:13,961
+The contrast sets are defined with property predictors, using high and low thresholds.
+
+16
+00:01:13,961 --> 00:01:20,532
+This is computational evidence about predicted properties; it is not a wet-lab measurement of the generated proteins.
+
+17
+00:01:21,200 --> 00:01:29,633
+Across all three architectures, steering raises the reported mean target fitness above the original and fine-tuned baselines.
+
+18
+00:01:29,633 --> 00:01:34,593
+For ESM2, predicted thermostability rises from 56.48 to 82.20 degrees.
+
+19
+00:01:34,593 --> 00:01:38,066
+ESM3 reaches a solubility probability of 0.582.
+
+20
+00:01:38,066 --> 00:01:46,995
+The table retains the standard deviations, which describe variation across sequences rather than confidence intervals for repeated experiments.
+
+21
+00:01:47,667 --> 00:01:51,602
+These zero-baseline comparisons show the scale of the generation gains.
+
+22
+00:01:51,602 --> 00:01:54,750
+For ESM2, steering exceeds fine-tuning on predicted thermostability.
+
+23
+00:01:54,750 --> 00:01:58,292
+For ESM3, the same intervention principle improves predicted solubility.
+
+24
+00:01:58,292 --> 00:02:06,950
+The two axes use different units, so their bar heights should never be compared as if they were the same biological quantity.
+
+25
+00:02:07,600 --> 00:02:11,649
+Optimization adds a decision about where to edit an existing sequence.
+
+26
+00:02:11,649 --> 00:02:17,169
+ASPO ranks residues by cosine similarity with the steering vector and masks the lowest-scoring positions.
+
+27
+00:02:17,169 --> 00:02:19,746
+The model then predicts replacements under steering.
+
+28
+00:02:19,746 --> 00:02:22,690
+This repeats for a small number of rounds.
+
+29
+00:02:22,690 --> 00:02:27,843
+The score is a representation heuristic, not a verified causal attribution for each residue.
+
+30
+00:02:28,500 --> 00:02:33,228
+The hard-task results show substantial gains for thermostability and GFP brightness.
+
+31
+00:02:33,228 --> 00:02:39,676
+They also reveal an important exception: AdaLead achieves higher solubility fitness than either ASPO model.
+
+32
+00:02:39,676 --> 00:02:43,974
+So the defensible conclusion is target-dependent improvement, not universal dominance.
+
+33
+00:02:43,974 --> 00:02:49,562
+Baseline surrogate predictors were held fixed rather than updated with new laboratory feedback.
+
+34
+00:02:50,233 --> 00:02:53,517
+Higher fitness does not mean every metric improves.
+
+35
+00:02:53,517 --> 00:03:00,906
+In the hard GFP task, ESM2 with ASPO reaches predicted log brightness 3.907, while diversity falls to 0.406.
+
+36
+00:03:00,906 --> 00:03:09,936
+A focused search can find strong variants near the starting set, but a downstream engineering program may also need a diverse portfolio.
+
+37
+00:03:09,936 --> 00:03:11,988
+That trade-off should remain visible.
+
+38
+00:03:12,667 --> 00:03:15,429
+Steering strength is not a free gain knob.
+
+39
+00:03:15,429 --> 00:03:21,990
+The authors report a solubility performance cliff under strong interventions, including collapse at alpha twenty for both auto-encoding models.
+
+40
+00:03:21,990 --> 00:03:24,753
+They recommend alpha one as a general default.
+
+41
+00:03:24,753 --> 00:03:32,349
+We show the original curves because the paper does not provide a numerical series that would justify an exact reconstructed line chart.
+
+42
+00:03:33,000 --> 00:03:35,370
+The evaluation relies on property predictors.
+
+43
+00:03:35,370 --> 00:03:45,243
+The steering operation itself does not need a fitness predictor at every step, but the experimental pipeline uses predictors for contrast labels and outcome assessment.
+
+44
+00:03:45,243 --> 00:03:49,983
+Secondary structure, perplexity and a threshold-based steering success rate are not reported.
+
+45
+00:03:49,983 --> 00:03:53,932
+We therefore leave them unmeasured rather than inventing additional evidence.
+
+46
+00:03:54,600 --> 00:03:58,730
+The main contribution is a reusable inference-time control mechanism.
+
+47
+00:03:58,730 --> 00:04:05,613
+Contrasting examples define a direction, activation editing changes generation, and ASPO adds targeted mutation selection.
+
+48
+00:04:05,613 --> 00:04:12,954
+The results are promising but bounded by predictor quality, model and protein-family coverage, and diversity trade-offs.
+
+49
+00:04:12,954 --> 00:04:17,543
+Independent evaluation and experimental validation are the natural next tests.

@@ -1,0 +1,47 @@
+{
+  "files_refactored": {
+    "python": 33,
+    "javascript": 1,
+    "css": 1
+  },
+  "metrics": {
+    "semicolons": {
+      "before": 49,
+      "after": 0
+    },
+    "inline_blocks": {
+      "before": 65,
+      "after": 0
+    },
+    "lines_over_100": {
+      "before": 209,
+      "after": 36
+    },
+    "lines_over_140": {
+      "before": 92,
+      "after": 18
+    },
+    "missing_docstrings": {
+      "before": 126,
+      "after": 0
+    },
+    "missing_annotations": {
+      "before": 137,
+      "after": 0
+    }
+  },
+  "syntax_errors": 0,
+  "tests": {
+    "command": "PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v",
+    "passed": 49,
+    "failed": 0,
+    "includes": "Live Chromium, Studio, upload, spatial, pipeline, and video tests"
+  },
+  "structure_checks": {
+    "python_identifier_normalized_ast": "unchanged",
+    "python_parameters_defaults_decorators": "unchanged",
+    "javascript_identifier_normalized_ast": "unchanged",
+    "css_parsed_rules": "unchanged"
+  },
+  "long_line_exceptions": "Remaining lines over 140 characters are preserved HTML, JavaScript, and CSS template literals."
+}

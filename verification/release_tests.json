@@ -1,0 +1,1 @@
+{"command":"PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v","tests_run":49,"failures":0,"errors":0,"result":"OK"}

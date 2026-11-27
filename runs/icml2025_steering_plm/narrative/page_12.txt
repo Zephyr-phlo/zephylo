@@ -1,0 +1,65 @@
+[17] Zeming Lin, Halil Akin, Roshan Rao, Brian Hie, Zhongkai Zhu, Wenting Lu, Nikita Smetanin,
+     Allan dos Santos Costa, Maryam Fazel-Zarandi, Tom Sercu, Sal Candido, et al. Language
+    models of protein sequences at the scale of evolution enable accurate structure prediction.
+     bioRxiv, 2022.
+
+[18] Zeming Lin, Halil Akin, Roshan Rao, Brian Hie, Zhongkai Zhu, Wenting Lu, Nikita Smetanin,
+     Robert Verkuil, Ori Kabeli, Yaniv Shmueli, et al. Evolutionary-scale prediction of atomic-level
+     protein structure with a language model. Science, 379(6637):1123–1130, 2023.
+
+[19] Sheng Liu, Haotian Ye, Lei Xing, and James Zou. In-context vectors: Making in context learning
+    more effective and controllable through latent space steering. arXiv preprint arXiv:2311.06668,
+     2023.
+
+[20] Liuzhenghao Lv, Zongying Lin, Hao Li, Yuyang Liu, Jiaxi Cui, Calvin Yu-Chian Chen, Li Yuan,
+     and Yonghong Tian. Prollama: A protein large language model for multi-task protein language
+     processing. arXiv preprint arXiv:2402.16445, 2024.
+
+[21] Ali Madani, Ben Krause, Eric R Greene, Subu Subramanian, Benjamin P Mohr, James M
+     Holton, Jose Luis Olmos, Caiming Xiong, Zachary Z Sun, Richard Socher, et al. Large language
+    models generate functional protein sequences across diverse families. Nature Biotechnology,
+     41(8):1099–1106, 2023.
+
+[22] Ali Madani, Bryan McCann, Nikhil Naik, Nitish Shirish Keskar, Namrata Anand, Raphael R
+     Eguchi, Po-Ssu Huang, and Richard Socher. Progen: Language modeling for protein generation.
+     arXiv preprint arXiv:2004.03497, 2020.
+
+[23] Mehrsa Mardikoraem and Daniel Woldring.  Protein fitness prediction is impacted by the
+     interplay of language models, ensemble learning, and sampling methods.  Pharmaceutics,
+     15(5):1337, 2023.
+
+[24] Joshua Meier, Roshan Rao, Robert Verkuil, Jason Liu, Tom Sercu, and Alex Rives. Language
+     models enable zero-shot prediction of the effects of mutations on protein function. Advances in
+     neural information processing systems, 34:29287–29303, 2021.
+
+[25] Erik Nijkamp, Jeffrey A Ruffolo, Eli N Weinstein, Nikhil Naik, and Ali Madani. Progen2:
+     exploring the boundaries of protein language models. Cell systems, 14(11):968–978, 2023.
+
+[26] Pascal Notin, Mafalda Dias, Jonathan Frazer, Javier Marchena-Hurtado, Aidan N Gomez,
+    Debora Marks, and Yarin Gal. Tranception: protein fitness prediction with autoregressive
+     transformers and inference-time retrieval. In International Conference on Machine Learning,
+     pages 16990–17017. PMLR, 2022.
+
+[27] Pascal Notin, Aaron Kollasch, Daniel Ritter, Lood Van Niekerk, Steffanie Paul, Han Spinner,
+    Nathan Rollins, Ada Shaw, Rose Orenbuch, Ruben Weitzman, et al.  Proteingym: Large-
+     scale benchmarks for protein fitness prediction and design. Advances in Neural Information
+     Processing Systems, 36, 2024.
+
+[28] Nina Panickssery, Nick Gabrieli, Julian Schulz, Meg Tong, Evan Hubinger, and Alexander Matt
+     Turner. Steering llama 2 via contrastive activation addition. arXiv preprint arXiv:2312.06681,
+     2023.
+
+[29] Qizhi Pei, Lijun Wu, Kaiyuan Gao, Xiaozhuan Liang, Yin Fang, Jinhua Zhu, Shufang Xie, Tao
+     Qin, and Rui Yan. Biot5+: Towards generalized biological understanding with iupac integration
+     and multi-task tuning. arXiv preprint arXiv:2402.17810, 2024.
+
+[30] Yifu Qiu, Zheng Zhao, Yftah Ziser, Anna Korhonen, Edoardo M Ponti, and Shay B Cohen. Spec-
+       tral editing of activations for large language model alignment. arXiv preprint arXiv:2405.09719,
+     2024.
+
+[31] Zhizhou Ren, Jiahan Li, Fan Ding, Yuan Zhou, Jianzhu Ma, and Jian Peng. Proximal exploration
+      for model-guided protein sequence design. In International Conference on Machine Learning,
+     pages 18520–18536. PMLR, 2022.
+
+
+                                       12

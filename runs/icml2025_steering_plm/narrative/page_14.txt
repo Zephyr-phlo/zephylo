@@ -1,0 +1,67 @@
+A  Supplementary Experimental Details
+
+A.1  Definition of Metrics
+
+Fitness quantifies how well a protein exhibits the desired properties. We estimate fitness using
+predictors described in Section A.2 for thermostability and solubility. For GFP, we use the predictor
+from [13] to estimate the log fluorescence intensity.
+
+Dissimilarity Score measures how different two sequences are. In our experiment, we estimate the
+dissimilarity in a set-wise manner using MMseqs2 [36]. Specifically, given a query set and a target
+set, we use MMseqs2 to align sequences from the query set to the target set, with a maximum E-value
+of 10.0 (−e 10.0) and a sensitivity of 15.0 (−s 15.0). For each matched pair, we define dissimilarity
+as 1.0 −percent identity, where percent identity is reported by MMseqs2. For pairs with no match
+(not reported by MMseqs2), we assign a dissimilarity of 1.0.
+
+Diversity assesses how distinct the generated sequences are from each other. We run MMseqs2 with
+the generated set as both query and target, compute dissimilarity for all sequence pairs (excluding
+self-pairs), and define the diversity of each sequence as the minimum dissimilarity to any other
+sequence in the set. We use the same approach to evaluate diversity in protein optimization outputs.
+
+Novelty measures how different the generated sequences are from a reference set. In our protein
+generation experiments, the reference set is all lysozyme-like proteins in the UniRef50 [39] dataset.
+We use MMseqs2 to align generated sequences (query) to the reference set (target), and compute
+novelty as the average dissimilarity for each generated sequence against all reference sequences.
+
+Dissimilarity to Initial Set (Dissiminit) quantifies how different the optimized sequences are from
+the initial set. We compute the average dissimilarity of each optimized sequence to all sequences in
+the initial set, following the same procedure as for novelty.
+
+Dissimilarity to High-Fitness Set (Dissimhigh) is defined similarly to Dissiminit, but uses the high-
+fitness set as the reference set.
+
+
+A.2  Fitness Predictor
+
+Thermostability Predictor. We construct a thermostability predictor using ESM2-650M as the
+feature extractor. The predictor adopts the same architecture as the “lm_head” in ESM2-650M and is
+trained with mean squared error loss. For training, we use data from the Meltome Atlas [12], which
+provides melting temperatures for 48,000 proteins across 13 species (archaea to humans), with values
+ranging from 30°C to 90°C. To focus on sequence-dependent effects and minimize species-specific
+variation, we use the median melting temperature across all species for each protein as its final label.
+
+The dataset is split into 90% for training and 10% for testing. To reduce redundancy, we ensure a
+maximum sequence identity of 90% within the training set. Furthermore, any training sequence with
+≥30% identity to a test sequence is removed, preventing information leakage and ensuring a fair
+evaluation. The final dataset contains 24,817 proteins for training and 3,134 for testing.
+
+On the test set, the predictor achieves a Spearman rank correlation of 0.76.
+
+Solubility Predictor. The solubility predictor is a binary classifier with the same architecture
+and training procedure as the thermostability predictor. We use the preprocessed dataset in khu-
+rana2018deepsol, containing 28,972 soluble and 40,448 insoluble proteins. The data is split 90%/10%
+for training and validation. For benchmarking, we use an independent test set in [4], which includes
+1,000 soluble and 1,001 insoluble proteins.
+
+On this test set, our predictor achieves an accuracy of 0.708, precision of 0.758, recall of 0.612, and
+F1 score of 0.677, demonstrating its effectiveness for sequence-based solubility prediction.
+
+B  Additional Experiment Results
+
+B.1  Activation Steering for Multiple Desired Properties
+
+Previous experiments demonstrated the effectiveness of Activation Steering for guiding protein
+generation toward a single desired property. In this part, we extend our evaluation to the simultaneous
+
+
+                                       14

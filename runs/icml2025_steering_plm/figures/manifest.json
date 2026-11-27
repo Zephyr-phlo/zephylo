@@ -1,0 +1,50 @@
+[
+  {
+    "figure": 1,
+    "pdf_page": 4,
+    "clip_pdf_points": [
+      163,
+      85,
+      450,
+      254
+    ],
+    "scale": 4,
+    "caption": "Figure 1: t-SNE visualization of PLM activations from ESM2, ESM3, and ProLLaMA for proteins with (red) and without (green) the target properties: high thermostability (top row) or high solubility (bottom row). Partial separation of clusters suggests that property-related information is encoded in the activation space."
+  },
+  {
+    "figure": 2,
+    "pdf_page": 4,
+    "clip_pdf_points": [
+      105,
+      327,
+      506,
+      505
+    ],
+    "scale": 4,
+    "caption": "Figure 2: Overview of Activation Steering for PLMs and Activation Steering based Protein Optimiza- tion (ASPO). (a) Computation of steering vectors: For each layer, the steering vector is computed as the mean difference in activations between positive (desired property) and negative (undesired property) protein sets. (b) Activation steering during generation: At each layer, model activations are modified by adding a scaled steering vector. (c) Identification of mutation sites: For a given protein, token representations at a selected layer are projected onto the steering vector to compute relatedness scores. Tokens with the lowest scores (most negatively related to the target property) are selected as candidate mutation sites. (d) Mutation prediction: Identified mutation sites are masked, and new amino acids are predicted using activation steering."
+  },
+  {
+    "figure": 3,
+    "pdf_page": 8,
+    "clip_pdf_points": [
+      107,
+      82,
+      506,
+      310
+    ],
+    "scale": 4,
+    "caption": "Figure 3: Sensitivity to the number of samples used for steering vector extraction. Columns show results for protein generation, medium-difficulty protein optimization, and hard-difficulty protein optimization. The first row is for thermostability, and the second row is for solubility."
+  },
+  {
+    "figure": 4,
+    "pdf_page": 9,
+    "clip_pdf_points": [
+      107,
+      82,
+      506,
+      310
+    ],
+    "scale": 4,
+    "caption": "Figure 4: Sensitivity of steering strength \u03b1. Columns show results for protein generation, medium- difficulty protein optimization, and hard-difficulty protein optimization. The first row is for ther- mostability, and the second row is for solubility.."
+  }
+]

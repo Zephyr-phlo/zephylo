@@ -1,0 +1,75 @@
+                                                                                                                                                           85
+        80                                                                        85                                                                        80
+
+        75                                                                        80                                                                        75
+
+                                                                                                                                                Before                                                                                                                                                          Optimization                                                    ESM2+AS                                                                                 75        70                                                                                                                ESM2+ASPO                                                    EMS3+AS                                                                                                                                                           65                                                                                                                EMS3+ASPO                          Thermostability                                                                                                                                                                                                                                                                                                                                                                                                                                                          Thermostability                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         Thermostability 70                                                                                 70                                                                                                                                                           60        65
+                                                                                 65                                                                        55
+        60                                                                                                                                                  50
+                                                                                 60                                                                        45
+             0.05            0.25   0.5    1     2       5          20                       0.05            0.25   0.5    1     2       5          20                       0.05            0.25   0.5    1     2       5          20
+                                                (log2)                                                                                          (log2)                                                                                          (log2)
+
+            (a) Generation                (b) Optimization-Medium             (c) Optimization-Hard
+
+
+
+
+        0.9                                                                                0.65                                                                                0.40
+        0.8                                                                                0.60                                                                                0.35
+        0.7                                                                                0.55                                                                                0.30
+        0.6                                                                                0.50
+        0.5                Solubility                                                                                                                                                                                                                                                                                                 Solubility 0.45                                                                                                                                                                                                                                                             Solubility 0.25
+        0.4                                                                                0.40                                                                                0.20
+        0.3
+                                                                                           0.35                                                                                0.15
+        0.2
+                                                                                           0.30                                                                                0.10
+        0.1
+             0.05            0.25   0.5    1     2       5          20                       0.05            0.25   0.5    1     2       5          20                       0.05            0.25   0.5    1     2       5          20
+                                                (log2)                                                                                          (log2)                                                                                          (log2)
+
+            (d) Generation                 (e) Optimization-Medium               (f) Optimization-Hard
+
+Figure 4: Sensitivity of steering strength α. Columns show results for protein generation, medium-
+difficulty protein optimization, and hard-difficulty protein optimization. The first row is for ther-
+mostability, and the second row is for solubility..
+
+
+
+4.2.2  Results and Analysis
+
+Thermostability Optimization. Table 2 shows the results for optimizing the thermostability of
+lysozyme-like proteins. Our ASPO methods, ESM2+ASPO and ESM3+ASPO, achieve the highest
+fitness scores across medium and hard difficulty settings. Specifically, ESM3+ASPO attains a fitness
+of 88.42 (medium) and 86.43 (hard), significantly outperforming all baselines. While AdaLead and
+PEX improve fitness over the initial set, their gains are notably smaller. In terms of diversity and
+dissimilarity metrics, ASPO methods yield slightly lower diversity compared to baselines, but achieve
+low dissimilarity to the initial set and maintain competitive dissimilarity to the high-fitness sets.
+This suggests that ASPO effectively steers sequences toward high-fitness regions without excessive
+exploration, focusing optimization on relevant sequence space.
+
+Solubility Optimization. Table 3 presents results for solubility optimization. ASPO (especially
+ESM3+ASPO) achieves the highest or competitive fitness in both medium and hard solubility tasks,
+with fitness values of 0.654 and 0.397, respectively. AdaLead also performs well in terms of fitness,
+but at the cost of dissimilarity to the initial set, indicating a broader but less targeted search. In
+contrast, ASPO methods maintain lower dissimilarity to the initial set, reflecting a more focused
+optimization process. These results demonstrate that ASPO can efficiently improve solubility while
+generating sequences that are not excessively divergent from the starting set.
+
+GFP Brightness Optimization. Table 4 presents results for GFP fluorescence brightness optimization.
+Here, both ESM2+ASPO and ESM3+ASPO achieve a significant increase in fitness, reaching 3.862
+and 3.739 for the medium difficulty task, and 3.907 and 3.687 for the hard difficulty task, respectively.
+These values are more than double those of the best-performing baselines. Although the diversity of
+ASPO-generated sequences is lower, the marked improvement in the target property demonstrates the
+method’s strong optimization capability. Dissimilarity metrics remain low, suggesting that ASPO
+finds high-fitness variants close to the initial set, which may be advantageous for practical protein
+engineering where minimal sequence changes are preferred.
+
+Summary. Across all tasks and difficulty levels, ASPO consistently achieves the highest or near-
+highest fitness values. These results collectively demonstrate that integrating activation steering
+with mutation site identification enables more precise and reliable protein optimization compared to
+existing search-based methods.
+
+
+                                       9

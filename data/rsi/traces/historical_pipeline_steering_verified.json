@@ -1,0 +1,39 @@
+{
+  "episode_id": "historical_pipeline_steering_verified",
+  "paper_id": "pipeline_steering_verified",
+  "mode": "poster",
+  "spatial_blockers": 0,
+  "quiz_score": 0.46441558441558445,
+  "fidelity": 0.0,
+  "cost": 0.0,
+  "scores": {
+    "scientific_rigor": 0.0,
+    "quiz_retention": 0.46441558441558445,
+    "spatial_clean_rate": 1.0,
+    "efficiency_score": 1.0
+  },
+  "stage_gradients": {
+    "extract": [
+      "Verify numeric claims against source: 100%"
+    ],
+    "plan": [
+      "Core Thesis: only 0% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "Primary Metric/Comparator: only 29% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "Ablation/Trade-off: only 40% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "Failure Boundary: only 64% lexical evidence retained; protect its source-backed nucleus before pruning."
+    ],
+    "render": []
+  },
+  "policy_id": null,
+  "failure_stage": null,
+  "failure_relation": null,
+  "evidence": [
+    "Historical aggregate; lexical quiz proxy; policy attribution unknown",
+    "run/episode_trace.json",
+    "run/poster_spatial_metrics.json",
+    "run/slide_spatial_metrics.json",
+    "run/spatial_metrics.json",
+    "run/web_spatial_metrics.json"
+  ],
+  "repairs": []
+}

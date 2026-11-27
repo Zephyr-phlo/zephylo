@@ -1,0 +1,880 @@
+{
+  "__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "42bf0ee9ce76d103bd9400281379731d87f6adb29bd24a6e1842bc95685c0369",
+    "signatures": [],
+    "source_hash": "3eaee0468b20828c635a3783918ceadde8efdbbd6247b740538b21b51b486764"
+  },
+  "cli.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 6,
+    "lines_over_140": 2,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 1,
+    "missing_annotations": 1,
+    "structure_hash": "4b9b1f7b3ccb80dd921bd670dd5315c332f4f173fce5c85eae2d902b91137e41",
+    "signatures": [
+      {
+        "name": "main",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='argv')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "dd5a12bcd482fabc41afe14fc34100e10dc4818ca7bf1902aa6acb49c57ebaf2"
+  },
+  "contracts/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "6f514f0de277289bde2e8eb63a20175397e52443e360819c76d968c8ff5351e9"
+  },
+  "contracts/design.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 7,
+    "missing_annotations": 1,
+    "structure_hash": "b5b34152aee061d4d2868310a9a11e4ad3ff639cea6b18b7a8eec638af070861",
+    "signatures": [
+      {
+        "name": "colors",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      },
+      {
+        "name": "css_variables",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "58f66b0e9c42424499bf153e00765911967ddda13200264f4f6db612819dec18"
+  },
+  "contracts/narrative.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 1,
+    "lines_over_140": 0,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 14,
+    "missing_annotations": 5,
+    "structure_hash": "d77f74f45fa6640dec0a4681086bf0b74c47804ef1f13fd01e3126b4a71feea1",
+    "signatures": [
+      {
+        "name": "unique_sources",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      },
+      {
+        "name": "disjoint",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      },
+      {
+        "name": "walk",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "word_cost",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Name(id='property', ctx=Load())"
+        ]
+      },
+      {
+        "name": "valid_tree",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      },
+      {
+        "name": "consistent_budget",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      }
+    ],
+    "source_hash": "e79e71f6ac0addb3730fe65bbfdbb2515b62e333cb2cff6a1477253b5614afb1"
+  },
+  "contracts/telemetry.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 1,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 12,
+    "missing_annotations": 2,
+    "structure_hash": "eb90a1b86e2ab101e563a51318dde53b59b5a00ade0cce8aaaaa78028219a83b",
+    "signatures": [
+      {
+        "name": "blockers",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Name(id='property', ctx=Load())"
+        ]
+      },
+      {
+        "name": "as_dict",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "evidence_required",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])"
+        ]
+      }
+    ],
+    "source_hash": "8a0defe7281bcde2fa21d9997be1a30769e4fe08896613fb8528ad29b41c172b"
+  },
+  "design/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "1b5c0a311327e62b1bfa75f13e40aadc3ac2a603aab86a5d107949c175742a3d"
+  },
+  "design/program_planner.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 2,
+    "lines_over_140": 0,
+    "code_lines_over_100": 2,
+    "missing_docstrings": 4,
+    "missing_annotations": 0,
+    "structure_hash": "a5a203178d91fba4cae6687164f965f4976d2f009cd263f74aca25113a3e721d",
+    "signatures": [
+      {
+        "name": "density_for_mode",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='mode'), arg(arg='failure_priors')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])",
+        "decorators": []
+      },
+      {
+        "name": "plan_design",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='palette'), arg(arg='failure_priors'), arg(arg='design_priors')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None), Constant(value=None), Constant(value=None)])",
+        "decorators": []
+      },
+      {
+        "name": "check_compatibility",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='program')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "5b8cb5eceef874d89006578cb6893bc159fda5482623d5f642bf336ca2bc5c0d"
+  },
+  "narrative/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "e8b66131f5a2335ad058cf6eb8c928d2ec717c63fb4effd635b257ae5ca533ad"
+  },
+  "narrative/commitment.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 1,
+    "lines_over_140": 0,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 3,
+    "missing_annotations": 0,
+    "structure_hash": "474284cfd43768e0d9f5f16ee25e1083140c1653dd7b675a294532196cb3e498",
+    "signatures": [
+      {
+        "name": "check_commitments",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='nodes'), arg(arg='contract')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "2d5cdd287ff9071aae6c5840331b95725c127df3c14cb3044f39b1fad12b7902"
+  },
+  "narrative/parser.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 2,
+    "missing_annotations": 0,
+    "structure_hash": "98f4f9e3ac371c9da616be0305b314feb5aa629f6786594e59fc54b005e9e02d",
+    "signatures": [
+      {
+        "name": "parse_json",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='text')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "load_narrative",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='path')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "eac69fe7c094ac0f191f8395de85b940fc5072206a2710f550f1abf278b2fef5"
+  },
+  "narrative/pdf_extractor.py": {
+    "semicolons": 0,
+    "inline_blocks": 3,
+    "lines_over_100": 14,
+    "lines_over_140": 6,
+    "code_lines_over_100": 3,
+    "missing_docstrings": 1,
+    "missing_annotations": 0,
+    "structure_hash": "3888345a02ce3f959cc3b71ab2e2ae1f0e29e6557a0ff4cc5b3e6b12c1aa799d",
+    "signatures": [
+      {
+        "name": "extract_source_pack",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='pdf_path'), arg(arg='out_dir')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "d12ffbd5abc624d89e5a42bdda653c3fe7ebc2a0bf54664ca244d74ad15375f7"
+  },
+  "narrative/rst_pruner.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 3,
+    "lines_over_140": 0,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 3,
+    "missing_annotations": 4,
+    "structure_hash": "d9ce43f0555c32b241bde92087c14937d0198ca70cf4800a55fcc7f69b0ee771",
+    "signatures": [
+      {
+        "name": "prune",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='ir'), arg(arg='mode'), arg(arg='word_budget'), arg(arg='failure_priors')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None), Constant(value=None)])",
+        "decorators": []
+      },
+      {
+        "name": "ancestors",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='node_id')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "cost",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='ids')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "edcd9830d20022088ecc0211108c3f81eff51231c6cddaf99c8bdc6f3e2851be"
+  },
+  "pipeline/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 1,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pipeline/llm_client.py": {
+    "semicolons": 0,
+    "inline_blocks": 1,
+    "lines_over_100": 3,
+    "lines_over_140": 2,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 3,
+    "missing_annotations": 6,
+    "structure_hash": "ca9769afc6ad7930764f83ba93ea5e6adee5413bc004cb377aa8aa1ad91c7cf6",
+    "signatures": [
+      {
+        "name": "__init__",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='offline'), arg(arg='env_path')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=False), Constant(value=None)])",
+        "decorators": []
+      },
+      {
+        "name": "complete_json",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='prompt'), arg(arg='fallback')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "1ae80f00798eccf6b9450bca1b767ce1d75cfbe7447022f9c5a29c8ea766dbdf"
+  },
+  "pipeline/runner.py": {
+    "semicolons": 15,
+    "inline_blocks": 7,
+    "lines_over_100": 33,
+    "lines_over_140": 16,
+    "code_lines_over_100": 3,
+    "missing_docstrings": 4,
+    "missing_annotations": 17,
+    "structure_hash": "2f4cce53ea74af432ad2ba63489d01bf810f4b87db6a33947d524ef24f27f546",
+    "signatures": [
+      {
+        "name": "make_narrative",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='pack'), arg(arg='client'), arg(arg='directives')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "run_paper_pipeline",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='pdf_path'), arg(arg='out_dir')], kwonlyargs=[arg(arg='modalities'), arg(arg='palette'), arg(arg='offline'), arg(arg='rsi_store_dir'), arg(arg='progress_cb')], kw_defaults=[Tuple(elts=[Constant(value='slide'), Constant(value='poster'), Constant(value='web'), Constant(value='video')], ctx=Load()), Constant(value='auto'), Constant(value=False), Constant(value=None), Constant(value=None)], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "fallback",
+        "arguments": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "progress",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='stage'), arg(arg='status')], kwonlyargs=[], kw_defaults=[], kwarg=arg(arg='extra'), defaults=[Constant(value='running')])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "8131bdc5dcb3fad610e70f21e6bf979be22a411dd6a28139ecd9f2892ae91d30"
+  },
+  "renderers/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "c989af6377a2d5455b4c8c081a5418b75bafd241ae0bdacbaad1cf9f5f36de0a"
+  },
+  "renderers/common.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 6,
+    "lines_over_140": 3,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 5,
+    "missing_annotations": 7,
+    "structure_hash": "241e4443fdee1fa25ebf320c7670d6831366d09b9d05189dd10229252f1dc227",
+    "signatures": [
+      {
+        "name": "document",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='title'), arg(arg='program'), arg(arg='css'), arg(arg='body'), arg(arg='script')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='')])",
+        "decorators": []
+      },
+      {
+        "name": "card",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='node'), arg(arg='tag')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='section')])",
+        "decorators": []
+      },
+      {
+        "name": "heading",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "evidence_footer",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "7c72627a09f67d44ae3910a5ed153addb91853dc27331b1fcbf6da5363490b08"
+  },
+  "renderers/poster_html.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 6,
+    "lines_over_140": 2,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 2,
+    "missing_annotations": 3,
+    "structure_hash": "8567b761bc8516383f1b9b30d1597aca9a369769cf010b1771e1f87267686916",
+    "signatures": [
+      {
+        "name": "render",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='program')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "816fc30be818f90f5e3c6969b056d4c380572a4d939e387f1fa403c663d319fe"
+  },
+  "renderers/slide_html.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 3,
+    "lines_over_140": 2,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 2,
+    "missing_annotations": 3,
+    "structure_hash": "94602cca80aefa1ca71ee68ee4252added428806f5375b4c36af0b36d45e0974",
+    "signatures": [
+      {
+        "name": "render",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='program')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "87a330461c02759f0f66cbde1e465b3292a4f02d44cc405859c65701543f7c4c"
+  },
+  "renderers/video_synth.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 6,
+    "lines_over_140": 2,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 2,
+    "missing_annotations": 1,
+    "structure_hash": "1bf837c9eea2669c095ea63e2a1d4c3d129ac62b6666cf69caf0218e443cd778",
+    "signatures": [
+      {
+        "name": "timestamp",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='seconds')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "synthesize",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='output'), arg(arg='voice')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "0ca481aa4ddde61927cf2a0625f57a2efcb3ec97cec3cc5bc00846ac8de5320b"
+  },
+  "renderers/web_html.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 6,
+    "lines_over_140": 4,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 2,
+    "missing_annotations": 3,
+    "structure_hash": "f66579e69e1f68d41a89d2161990bfed9e0b11e1798dd852acebd670a3da96ff",
+    "signatures": [
+      {
+        "name": "render",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='plan'), arg(arg='program')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "d93ae25440ef73cb639a5050bfaff862577bcc5dfa8638239b4ae9543e15043e"
+  },
+  "rsi/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "6e053b5dd06e21bd556bdbc15e86a24f8614a7a13e43d189945dd0e9f413d1a7"
+  },
+  "rsi/gepa_evolver.py": {
+    "semicolons": 11,
+    "inline_blocks": 20,
+    "lines_over_100": 38,
+    "lines_over_140": 17,
+    "code_lines_over_100": 5,
+    "missing_docstrings": 15,
+    "missing_annotations": 25,
+    "structure_hash": "47663b0a8019b2b7e804b24731307a15436c0dd81adbf237314243fe842826e4",
+    "signatures": [
+      {
+        "name": "save",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='path'), arg(arg='value')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "archetype",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='text')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "dominates",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='a'), arg(arg='b')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "policy_frontier",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='policies')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "outranks",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='q'), arg(arg='p')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "__init__",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='store_dir')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "_initialize",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='store_dir')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "policies",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "ingest_runs",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "_ingest_runs",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "resolve_policy",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='archetype')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "evaluate_policy",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='policy')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "evolve_once",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "dashboard",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "_dashboard",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "565bc182680a07bfe1c940cb022ee2ecfb4f933660ff4a178e259a27705cf078"
+  },
+  "rsi/pareto_evolver.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 2,
+    "lines_over_140": 0,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 6,
+    "missing_annotations": 4,
+    "structure_hash": "77c5b597c538e33877c67f07e64a60208da2b57aea56cf2c72fa22fc86a94736",
+    "signatures": [
+      {
+        "name": "attribute_failure",
+        "arguments": "arguments(posonlyargs=[], args=[], kwonlyargs=[arg(arg='spatial_blockers'), arg(arg='quiz_score'), arg(arg='extraction_error'), arg(arg='omitted_required')], kw_defaults=[None, None, Constant(value=False), Constant(value=False)], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "summarize",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='traces')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "__init__",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "dominates",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='a'), arg(arg='b')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": [
+          "Name(id='staticmethod', ctx=Load())"
+        ]
+      },
+      {
+        "name": "add",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='candidate')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "9be3e61864d9b8fdd915818c284b8bd585549ff4d5fc12657e3d45d3c2d7e5f1"
+  },
+  "rsi/quiz_judge.py": {
+    "semicolons": 0,
+    "inline_blocks": 4,
+    "lines_over_100": 11,
+    "lines_over_140": 6,
+    "code_lines_over_100": 2,
+    "missing_docstrings": 3,
+    "missing_annotations": 8,
+    "structure_hash": "a1e754351492dab5e019e048c919b367bd75822ace22a1d7ca90803a0890855d",
+    "signatures": [
+      {
+        "name": "build_paper_quiz",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='narrative_or_commitments')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "evaluate_deliverable",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='artifact_text'), arg(arg='quiz'), arg(arg='spatial_report'), arg(arg='repair_steps'), arg(arg='source_text')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "87bda2ad0ffe13c41366e62204d9afb3c715593baed4103710d8fd58e9e09647"
+  },
+  "rsi/trace_store.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 1,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 4,
+    "missing_annotations": 2,
+    "structure_hash": "46f23b8b6fc8e772e0fb7f153d67faa335d355e420b052398c90f3af71372f0a",
+    "signatures": [
+      {
+        "name": "__init__",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='directory')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "append",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='trace')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "read_all",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "45652117098107e5cb86cda9bfa62d64913a05d94467e5dd92fa51a5afd182d0"
+  },
+  "spatial/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "934b821b9efbc938b4641879c346c7e5d55717f34884a90937f1f17edee62c4f"
+  },
+  "spatial/engine.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 25,
+    "lines_over_140": 12,
+    "code_lines_over_100": 2,
+    "missing_docstrings": 2,
+    "missing_annotations": 0,
+    "structure_hash": "671a9d347ea8e3cc7ba130d392fdb55195322afd54f513c576aafa4050315ac8",
+    "signatures": [
+      {
+        "name": "check",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='path'), arg(arg='mode')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "9274ccf3ac8ba8ace4b2006752beb62c04a82071f5c7a20507ce92b2b0b08165"
+  },
+  "spatial/repair_loop.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 1,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 7,
+    "missing_annotations": 3,
+    "structure_hash": "f69ac365615811ab0e575379ba6d42a846679353927db736c9de12666b4eb2ae",
+    "signatures": [
+      {
+        "name": "atomic_write",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='path'), arg(arg='data')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "apply",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='text')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "__init__",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='path'), arg(arg='mode'), arg(arg='engine')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])",
+        "decorators": []
+      },
+      {
+        "name": "step",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='edit')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "submission_gate",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "fe37f4265adc98f145c8bf529ec3d4bb12ffa098c58f3409311768486fd835e6"
+  },
+  "web/__init__.py": {
+    "semicolons": 0,
+    "inline_blocks": 0,
+    "lines_over_100": 0,
+    "lines_over_140": 0,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 0,
+    "missing_annotations": 0,
+    "structure_hash": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "signatures": [],
+    "source_hash": "5591cee33fc0fba656c64d0ab84d27864fc4cfa54f4e8712fbeeafb76b6fbc87"
+  },
+  "web/registry.py": {
+    "semicolons": 0,
+    "inline_blocks": 5,
+    "lines_over_100": 19,
+    "lines_over_140": 11,
+    "code_lines_over_100": 0,
+    "missing_docstrings": 11,
+    "missing_annotations": 25,
+    "structure_hash": "0db4375fd6a1e0ead4fbbe5509ec4014cd0d3fc77ac3b74081d83ce07f771ddb",
+    "signatures": [
+      {
+        "name": "read",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='path')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "runs",
+        "arguments": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "url",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='run'), arg(arg='alias'), arg(arg='path')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "inventory",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='run')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "public",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='run')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "normalized_rst",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='run'), arg(arg='raw')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "nodes",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='run')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "rsi",
+        "arguments": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "first",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='names')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "asset",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='names')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "expand",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='ref'), arg(arg='role'), arg(arg='seen')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='nucleus'), Call(func=Name(id='identifier', ctx=Load()), args=[], keywords=[])])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "a20ee3cfbad4a227a62893e464c1ea5bfbb157725b7ac959adcc8858a67d1284"
+  },
+  "web/server.py": {
+    "semicolons": 23,
+    "inline_blocks": 25,
+    "lines_over_100": 21,
+    "lines_over_140": 7,
+    "code_lines_over_100": 1,
+    "missing_docstrings": 10,
+    "missing_annotations": 17,
+    "structure_hash": "6b658c8545b6b7b7dd2d4c237745dfbd3f5449b602b8c7be97bda4a8aa9ab7c0",
+    "signatures": [
+      {
+        "name": "make_server",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='host'), arg(arg='port')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='127.0.0.1'), Constant(value=8792)])",
+        "decorators": []
+      },
+      {
+        "name": "serve",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='host'), arg(arg='port')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='127.0.0.1'), Constant(value=8792)])",
+        "decorators": []
+      },
+      {
+        "name": "log_message",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], vararg=arg(arg='args'), kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "json",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='data'), arg(arg='status')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=200)])",
+        "decorators": []
+      },
+      {
+        "name": "do_HEAD",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "do_GET",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "range_error",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self'), arg(arg='size')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "do_POST",
+        "arguments": "arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      },
+      {
+        "name": "execute",
+        "arguments": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])",
+        "decorators": []
+      }
+    ],
+    "source_hash": "c45fc3f2f993691f78b989dd3901adbdfed865624075cb219e525c1d04b09df7"
+  }
+}

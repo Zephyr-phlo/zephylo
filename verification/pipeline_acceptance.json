@@ -1,0 +1,28 @@
+{
+  "pipeline_steering_verified": {
+    "status": "complete",
+    "episodes": 4,
+    "modalities": [
+      "slide",
+      "poster",
+      "web",
+      "video"
+    ],
+    "blockers": 0,
+    "video_decode_exit_code": 0,
+    "video_bytes": 736718
+  },
+  "pipeline_vggt_verified": {
+    "status": "complete",
+    "episodes": 4,
+    "modalities": [
+      "slide",
+      "poster",
+      "web",
+      "video"
+    ],
+    "blockers": 0,
+    "video_decode_exit_code": 0,
+    "video_bytes": 744684
+  }
+}

@@ -1,0 +1,66 @@
+4.3  Sensitivity to Hyperparameters
+
+
+This section analyzes the sensitivity of our activation steering method to two key hyperparameters: 1)
+the size of the positive and negative sets used for steering vector extraction, and 2) the hyperparameter
+α used for controlling the steering strength in activation addition. We evaluate their impact on both
+protein generation and optimization tasks.
+
+Sensitivity to the positive and negative sets size. We investigate how the size of the positive and
+negative sets, ranging from 10 to 250 samples, affects the effectiveness of the proposed activation
+steering across different model architectures and tasks.
+
+The findings, illustrated in Figure 3, reveal varying trends and optimal set sizes depending on the
+architecture and task. For ESM2 and ESM3, performance generally improves as the set size increases
+from 10 to 100 samples, stabilizing near peak values as the number of samples continues to grow,
+except for the ESM2+ASPO in the hard difficulty task for thermostability optimization. In contrast,
+ProLLaMA’s peak performance is achieved with just 10 samples, after which there is a gradual
+decline. This pattern suggests that the bidirectional attention mechanisms of AE-PLMs benefit from
+larger, more diverse example sets to establish robust steering directions, whereas the average feature
+extracted from the last token in AR-PLMs may become less effective with larger sets, potentially due
+to increased divergence in the examples.
+
+These observations offer practical guidelines for setting the size of the positive and negative sets.
+Using 100 samples generally provides reliable performance across various tasks and architectures,
+with diminishing returns observed beyond this point. Specifically, for activation steering on ProL-
+LaMA in protein generation tasks, this configuration preserves over 90% of the maximum fitness
+performance. For ESM2 and ESM3, it captures more than 95% of the maximum potential gains.
+Thus, we recommend a default setting of 100 samples for these experiments.
+
+Sensitivity to steering strength (α). We investigate the impact of the steering strength α, varying it
+from 0.05 to 20, across different tasks and models.
+
+As shown in Figure 4, the steering strength α exhibits task-dependent landscapes. For protein genera-
+tion for enhanced thermostability (Fig. 4.2.2), both ESM2 and ESM3 achieves peak performance
+at α = 0.5 and remain stable for α ≥0.5. This suggests that auto-encoding models benefit from
+moderate steering strength.
+
+In the case of protein generation for enhanced solubility (Fig. 4.2.2), however, performance drops
+sharply for large α values. For both ESM2 and ESM3, we observe that their performance collapses
+completely at α = 20, indicating in solubility task, the performance is more sensitive to over-steering
+than thermostability task. Generally over-steering (α > 5) catastrophically degrades solubility
+performance while only mildly impacting thermostability.
+
+Given these observations, we recommend a default α = 1.0 for most applications, achieving 90-98%
+of maximum performance across tasks while avoiding performance cliffs. Practitioners may consider
+lowering to α = 0.5 for solubility-focused applications or raising to α = 2.0 for thermostability
+optimization.
+
+
+
+5  Conclusion
+
+
+In this paper, we demonstrate the viability of activation steering as a powerful paradigm for guiding
+PLM toward generating and optimizing proteins with desired properties. By deriving steering vectors
+from contrasting protein sets and applying them to perturb PLM activations during inference, our
+method enables precise, training-free control over sequence generation. Our Activation Steering-
+based Protein Optimization (ASPO) framework further enhances protein engineering by integrating
+activation editing with mutation site identification. Because our approach does not require model
+retraining or explicit fitness predictors, it offers a scalable and efficient alternative to traditional
+methods such as directed evolution or reinforcement learning based protein optimization. Ultimately,
+activation steering provides a promising direction for programmable protein design using foundation
+models.
+
+
+                                       10

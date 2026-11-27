@@ -1,0 +1,53 @@
+                      Steering Protein Language Models
+
+
+
+
+                         Long-Kai Huang        Rongyi Zhu        Bing He        Jianhua Yao
+
+                                                           Tencent AI Lab
+
+
+
+                                                 Abstract2025
+
+                                 Protein Language Models (PLMs), pre-trained on extensive evolutionary data from
+                                 natural proteins, have emerged as indispensable tools for protein design. WhileSep                         powerful, PLMs often struggle to produce proteins with precisely specified func-
+12                              tionalitiesthis work, weor propertiesinvestigateduethe topotentialinherentof challengesActivation Steering,in controllinga techniquetheir outputs.originallyIn
+                             developed for controlling text generation in Large Language Models (LLMs), to
+                                  direct PLMs toward generating protein sequences with targeted properties. We
+                              propose a simple yet effective method that employs activation editing to steer PLM
+                                 outputs, and extend this approach to protein optimization through a novel editing
+                                       site identification module. Through comprehensive experiments on lysozyme-like
+                             sequence generation and optimization, we demonstrate that our methods can be
+                              seamlessly integrated into both auto-encoding and autoregressive PLMs without
+                                requiring additional training. These results highlight a promising direction for
+                                 precise protein engineering using foundation models.[q-bio.BM]
+
+
+                1  Introduction
+
+                       Protein Language Models (PLMs) [22, 25, 17, 8, 20] have emerged as transformative tools for
+                      understanding and designing proteins [26, 37, 6, 24]. By distilling evolutionary information from
+                          billions of protein sequences, these models encode rich biological knowledge about protein structure
+                    and function. Coupled with additional predictors, PLMs achieve state-of-the-art performance in
+                        predicting diverse protein properties [23, 26, 45, 5, 7]. However, their ability to generate proteins
+                      with precisely specified properties remains limited, typically requiring massive sequence generation
+                      followed by resource-intensive screening.
+
+                  To address this limitation, several strategies have been explored to control the generation. One
+                        straightforward method involves fine-tuning PLMs using a dataset consisting of proteins that exhibit
+                        desired characteristics, thereby converting a general-purpose model into a specialized generator [25].arXiv:2509.07983v2                This approach, however, demands hundreds or even thousands of high-quality data and substantial
+                       computational resources. Besides, it risks diluting the general knowledge encapsulated during the ini-
+                               tial pre-training phase. Another strategy incorporates special keyword tags indicating functionalities
+                       or properties during the pre-training, aiming to guide the generation process akin to prompting in
+                        large language models (LLMs) for natural language processing [22, 20]. Yet, this approach lacks
+                             flexibility, as any control requires alignment with the tags used during the pre-training phase, limiting
+                               its adaptability to new controls. These challenges motivate the exploration of inference-time control
+                    methods that preserve model knowledge while enabling precise steering.
+
+                       Inference-time intervention methods, known as activation steering or activation editing, have been
+                       introduced to guide the generated texts of LLMs toward desired behaviors [38, 40, 28, 41, 19, 16, 47,
+                          3, 30, 14]. These methods presuppose that the models inherently possess the knowledge required to
+                       generate the desired output in the internal representations but may not always actualize this potential
+                         in its outputs. By modifying the internal activations, we can steer the model’s behavior to produce

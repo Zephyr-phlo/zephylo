@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zephylo"
+version = "1.0.0"
+description = "Typed, evidence-grounded cross-modal scientific publishing"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7,<3", "playwright>=1.40,<2", "pymupdf>=1.24,<2", "imageio-ffmpeg>=0.6,<1"]
+license = "MIT"
+
+[project.scripts]
+zephylo = "zephylo.cli:main"
+zylo = "zephylo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"zephylo.web" = ["static/*"]

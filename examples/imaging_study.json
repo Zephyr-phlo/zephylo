@@ -1,0 +1,83 @@
+{
+  "source_pack": {
+    "title": "Imaging evidence with explicit uncertainty",
+    "sources": [
+      {
+        "id": "paper",
+        "title": "Illustrative imaging study (synthetic fixture)",
+        "locator": "Methods \u00a72; Results \u00a73",
+        "excerpt": "Synthetic test evidence: paired intervals include zero; patient-level nested validation."
+      }
+    ]
+  },
+  "commitments": {
+    "must_include": [
+      "finding",
+      "detail2"
+    ],
+    "must_avoid": [
+      "proven clinical benefit"
+    ]
+  },
+  "root": {
+    "id": "finding",
+    "role": "nucleus",
+    "relation": "root",
+    "title": "A bounded imaging result",
+    "text": "In a retrospective paired evaluation, the imaging model improved the point estimate. Confidence intervals crossed zero; prospective clinical utility remains unestablished.",
+    "source_ids": [
+      "paper"
+    ],
+    "priority": 100,
+    "children": [
+      {
+        "id": "detail0",
+        "role": "satellite",
+        "relation": "background",
+        "title": "Study design",
+        "text": "The cohort used patient-level splits and nested cross-validation. No patient appeared in both training and evaluation folds.",
+        "source_ids": [
+          "paper"
+        ],
+        "priority": 90,
+        "children": []
+      },
+      {
+        "id": "detail1",
+        "role": "satellite",
+        "relation": "evidence",
+        "title": "Physical coordinate quality control",
+        "text": "Image and mask alignment was checked in physical coordinates before extracting imaging features. Failed alignments were excluded with documented reasons.",
+        "source_ids": [
+          "paper"
+        ],
+        "priority": 80,
+        "children": []
+      },
+      {
+        "id": "detail2",
+        "role": "satellite",
+        "relation": "limitation",
+        "title": "Uncertainty and limitations",
+        "text": "Paired interval estimates included zero. Scanner variation, retrospective selection and small sample size limit generalization to independent clinical populations.",
+        "source_ids": [
+          "paper"
+        ],
+        "priority": 70,
+        "children": []
+      },
+      {
+        "id": "detail3",
+        "role": "satellite",
+        "relation": "elaboration",
+        "title": "Audit trail",
+        "text": "Source locators identify the methods and results supporting each statement. Reviewer inspection retains the limitations alongside the main scientific narrative.",
+        "source_ids": [
+          "paper"
+        ],
+        "priority": 60,
+        "children": []
+      }
+    ]
+  }
+}

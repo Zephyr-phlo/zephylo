@@ -1,0 +1,35 @@
+{
+  "episode_id": "eval_gen20_cv_3d_pipeline_vggt_verified_fb4601d91977",
+  "paper_id": "pipeline_vggt_verified",
+  "mode": "poster",
+  "spatial_blockers": 0,
+  "quiz_score": 0.22778213166144198,
+  "fidelity": 1.0,
+  "cost": 0.0,
+  "scores": {
+    "scientific_rigor": 1.0,
+    "quiz_retention": 0.22778213166144198,
+    "spatial_clean_rate": 1.0,
+    "efficiency_score": 1.0
+  },
+  "stage_gradients": {
+    "extract": [
+      "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
+    ],
+    "plan": [
+      "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "Primary Metric/Comparator: only 23% lexical evidence retained; protect its source-backed nucleus before pruning.",
+      "Key Mechanism: only 19% lexical evidence retained; protect its source-backed nucleus before pruning."
+    ],
+    "render": []
+  },
+  "policy_id": "gen20_cv_3d",
+  "failure_stage": null,
+  "failure_relation": null,
+  "evidence": [
+    "data/rsi/evaluations/gen20_cv_3d/pipeline_vggt_verified/poster.html",
+    "Offline source-IR replay; lexical proxy, not held-out validation"
+  ],
+  "repairs": []
+}

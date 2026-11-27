@@ -1,0 +1,32 @@
+{
+  "episode_id": "e808e97294da497da7fd5f41d62f8861",
+  "paper_id": "pipeline_vggt_verified",
+  "mode": "web",
+  "spatial_blockers": 0,
+  "quiz_score": 0.6,
+  "fidelity": 0.0,
+  "cost": 0.0,
+  "scores": {
+    "scientific_rigor": 0.0,
+    "quiz_retention": 0.6,
+    "spatial_clean_rate": 1.0,
+    "efficiency_score": 1.0
+  },
+  "stage_gradients": {
+    "extract": [
+      "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
+      "Verify numeric claims against source: 100%"
+    ],
+    "plan": [],
+    "render": []
+  },
+  "policy_id": "gen0_cv_3d",
+  "failure_stage": "extract",
+  "failure_relation": null,
+  "evidence": [
+    "runs/pipeline_vggt_verified/web/index.html",
+    "Deterministic lexical quiz proxy; not human validation"
+  ],
+  "repairs": []
+}

@@ -1,0 +1,136 @@
+"""Public Zephylo command line."""
+
+import argparse
+import json
+import sys
+import subprocess
+from playwright.sync_api import Error as PlaywrightError
+from pathlib import Path
+from zephylo.contracts.narrative import Mode
+from zephylo.narrative.parser import load_narrative
+from zephylo.narrative.rst_pruner import prune
+from zephylo.design.program_planner import plan_design, density_for_mode
+from zephylo.rsi.trace_store import TraceStore
+from zephylo.rsi.pareto_evolver import summarize
+from zephylo.spatial.engine import SpatialEngine
+
+
+def main(argv: "list[str] | None" = None) -> int:
+    """Dispatch the command-line interface and return an exit status."""
+    parser = argparse.ArgumentParser(
+        prog="zephylo", description="Typed scientific publishing across four modalities"
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    studio = commands.add_parser("serve", help="Open the local Studio")
+    studio.add_argument("--host", default="127.0.0.1")
+    studio.add_argument("--port", type=int, default=8792)
+    spatial = commands.add_parser(
+        "spatial", help="Inspect live Chromium geometry; exit 1 for blockers"
+    )
+    spatial.add_argument("--mode", choices=["slide", "poster", "web"], required=True)
+    spatial.add_argument("path", type=Path)
+    for name in ("plan", "build"):
+        sub = commands.add_parser(name)
+        sub.add_argument("source", type=Path, help="UnifiedNarrativeIR JSON")
+        sub.add_argument(
+            "--mode", choices=[publishing_mode.value for publishing_mode in Mode], required=True
+        )
+        sub.add_argument("--budget", type=int)
+        sub.add_argument("--traces", type=Path, help="Read cross-paper pruning and design priors")
+        sub.add_argument("--output", "-o", type=Path, required=True)
+    rsi = commands.add_parser("rsi-summary")
+    rsi.add_argument("directory", type=Path)
+    run = commands.add_parser("run", help="Execute the complete PDF pipeline")
+    run.add_argument("pdf", type=Path)
+    run.add_argument("--out", type=Path, required=True)
+    run.add_argument("--mode", choices=["all", "slide", "poster", "web", "video"], default="all")
+    run.add_argument(
+        "--palette", choices=["auto", "bio-teal", "crimson", "indigo", "slate"], default="auto"
+    )
+    run.add_argument("--offline", action="store_true")
+    evolve = commands.add_parser("rsi-evolve")
+    evolve.add_argument("--store", type=Path, default=Path("data/rsi"))
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "rsi-evolve":
+            from zephylo.rsi.gepa_evolver import ZephyloRSI
+
+            print(ZephyloRSI(args.store).evolve_once().model_dump_json(indent=2))
+            return 0
+        if args.command == "run":
+            from zephylo.pipeline.runner import run_paper_pipeline
+
+            result = run_paper_pipeline(
+                args.pdf,
+                args.out,
+                modalities=(
+                    ("slide", "poster", "web", "video") if args.mode == "all" else (args.mode,)
+                ),
+                palette=args.palette,
+                offline=args.offline,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "complete" else 1
+        if args.command == "serve":
+            from zephylo.web.server import serve
+
+            serve(args.host, args.port)
+            return 0
+        if args.command == "spatial":
+            report = SpatialEngine().check(args.path, args.mode)
+            print(json.dumps(report.as_dict(), indent=2))
+            return 1 if report.blockers else 0
+        if args.command == "rsi-summary":
+            if not args.directory.is_dir():
+                raise ValueError("trace directory does not exist")
+            print(json.dumps(summarize(TraceStore(args.directory).read_all()), indent=2))
+            return 0
+        feedback = summarize(TraceStore(args.traces).read_all()) if args.traces else {}
+        capacity = density_for_mode(Mode(args.mode), feedback.get("design_priors")).max_words
+        budget = min(args.budget, capacity) if args.budget is not None else capacity
+        plan = prune(
+            load_narrative(args.source), Mode(args.mode), budget, feedback.get("pruning_priors")
+        )
+        program = plan_design(plan, failure_priors=feedback.get("design_priors"))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        if args.command == "plan":
+            args.output.write_text(
+                json.dumps(
+                    {
+                        "narrative": plan.model_dump(mode="json"),
+                        "design": program.model_dump(mode="json"),
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+        elif plan.mode == Mode.VIDEO:
+            from zephylo.renderers.video_synth import synthesize
+
+            synthesize(plan, args.output)
+        else:
+            from zephylo.renderers import slide_html, poster_html, web_html
+
+            renderer = {Mode.SLIDE: slide_html, Mode.POSTER: poster_html, Mode.WEB: web_html}[
+                plan.mode
+            ]
+            args.output.write_text(renderer.render(plan, program), encoding="utf-8")
+            report = SpatialEngine().check(args.output, plan.mode)
+            print(json.dumps(report.as_dict(), indent=2))
+            if report.blockers:
+                return 1
+        print(str(args.output.resolve()))
+        return 0
+    except (
+        ValueError,
+        OSError,
+        RuntimeError,
+        subprocess.SubprocessError,
+        PlaywrightError,
+    ) as error:
+        print(f"zephylo: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

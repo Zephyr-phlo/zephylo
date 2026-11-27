@@ -1,0 +1,383 @@
+"""PDF → grounded narrative → design → render → measured repair → credit."""
+
+from typing import Any, Callable, TYPE_CHECKING
+import json
+import re
+import uuid
+from html import escape
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from zephylo.contracts.narrative import UnifiedNarrativeIR, CommitmentContract, DiscourseNode, Mode
+from zephylo.contracts.design import Palette
+from zephylo.contracts.telemetry import EpisodeTrace
+from zephylo.narrative.pdf_extractor import extract_source_pack
+from zephylo.narrative.rst_pruner import prune
+from zephylo.design.program_planner import plan_design, density_for_mode
+from zephylo.spatial.repair_loop import RepairController, AtomicEdit
+from zephylo.rsi.quiz_judge import build_paper_quiz, evaluate_deliverable
+from zephylo.rsi.gepa_evolver import ZephyloRSI, archetype, save, OBJECTIVES
+from zephylo.rsi.trace_store import TraceStore
+from zephylo.pipeline.llm_client import LLMClient
+
+if TYPE_CHECKING:
+    from zephylo.contracts.narrative import SourcePack
+
+# === Shared palette choices ===
+PALETTES = {"bio-teal": "#0F766E", "crimson": "#A8102E", "indigo": "#4338CA", "slate": "#334155"}
+
+
+# === Grounded narrative construction ===
+def make_narrative(
+    pack: "SourcePack", client: "LLMClient", directives: "list[str]"
+) -> "UnifiedNarrativeIR":
+    """Build a verbatim narrative and reject ungrounded completion output."""
+
+    def fallback() -> "dict[str, Any]":
+        """Build a deterministic narrative from verbatim source sentences."""
+        children = []
+        for source_index, source in enumerate(pack.sources[:10]):
+            sentences = re.split(r"(?<=[.!?])\s+", " ".join(source.excerpt.split()))
+            for sentence_index, text in enumerate(sentences[:3]):
+                words = text.split()
+                if len(words) < 8:
+                    continue
+                relation = (
+                    "limitation"
+                    if re.search(r"limit|fail|future", text, re.I)
+                    else (
+                        "evidence"
+                        if re.search(r"result|%|baseline|improv", text, re.I)
+                        else "elaboration"
+                    )
+                )
+                children.append(
+                    DiscourseNode(
+                        id=f"p{source_index+1}_{sentence_index}",
+                        role="satellite",
+                        relation=relation,
+                        title=f"{relation.title()} · p{source_index+1}",
+                        text=" ".join(words[:45]),
+                        source_ids=[source.id],
+                        priority=80 if relation in ("evidence", "limitation") else 40,
+                    )
+                )
+        root = DiscourseNode(
+            id="source-preview",
+            role="nucleus",
+            relation="root",
+            title="Source preview",
+            text=" ".join(
+                (
+                    re.split(r"(?i)abstract", pack.sources[0].excerpt, maxsplit=1)[-1].strip()
+                    or pack.sources[0].excerpt
+                ).split()[:40]
+            ),
+            source_ids=[pack.sources[0].id],
+            priority=100,
+            children=children,
+        )
+        return UnifiedNarrativeIR(
+            source_pack=pack, root=root, commitments=CommitmentContract(must_include=[root.id])
+        ).model_dump(mode="json")
+
+    base = fallback()
+    prompt = (
+        "Return JSON in EXACT schema of this narrative. "
+        "Text must be verbatim from cited page excerpts. "
+        "Keep root under 45 words and children under 45 words. Do not invent numbers. "
+        + str(directives)
+        + "\n"
+        + json.dumps(base)
+    )
+    raw = client.complete_json(prompt, lambda: base)
+    try:
+        ir = UnifiedNarrativeIR.model_validate_json(json.dumps(raw))
+        # Preserve original evidence, and reject paraphrases/numerals without exact grounding.
+        if ir.source_pack != pack:
+            raise ValueError("source mutation")
+        by_id = {source.id: " ".join(source.excerpt.split()).casefold() for source in pack.sources}
+        if any(
+            " ".join(node.text.split()).casefold()
+            not in " ".join(by_id[source] for source in node.source_ids)
+            for node in ir.root.walk()
+        ):
+            raise ValueError("ungrounded completion")
+        return ir
+    except ValueError:
+        client.last_status = "schema_or_grounding_failure_fallback"
+        return UnifiedNarrativeIR.model_validate_json(json.dumps(base))
+
+
+# === Publishing orchestration ===
+def run_paper_pipeline(
+    pdf_path: "str | Path",
+    out_dir: "str | Path",
+    *,
+    modalities: "tuple[str, ...]" = ("slide", "poster", "web", "video"),
+    palette: "str" = "auto",
+    offline: "bool" = False,
+    rsi_store_dir: "str | Path | None" = None,
+    progress_cb: "Callable[[dict[str, Any]], None] | None" = None,
+) -> "dict[str, Any]":
+    """Run extraction, planning, rendering, measured repair, and credit recording."""
+    out = Path(out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    modes = tuple(dict.fromkeys(Mode(match) for match in modalities))
+    if not modes:
+        raise ValueError("At least one modality required")
+
+    def progress(stage: "str", status: "str" = "running", **extra: "Any") -> "None":
+        """Persist stage status and notify the optional progress callback."""
+        state = dict(stage=stage, status=status, **extra)
+        save(out / "status.json", state)
+        if progress_cb:
+            progress_cb(state)
+
+    progress("extract")
+    try:
+        pack = extract_source_pack(Path(pdf_path), out)
+        kind = archetype(pack.title + " " + pack.sources[0].excerpt[:1500])
+        store = (
+            Path(rsi_store_dir)
+            if rsi_store_dir
+            else Path(__file__).resolve().parents[3] / "data/rsi"
+        )
+        rsi = ZephyloRSI(store)
+        policy = rsi.resolve_policy(kind)
+        client = LLMClient(offline=offline)
+        ir = make_narrative(pack, client, policy.layer1_pruning_rules.get("directives", []))
+        save(out / "narrative/rst_tree.json", ir.model_dump(mode="json"))
+        (out / "narrative/commitments.md").write_text(
+            "# Snapshot\n"
+            + pack.title
+            + "\n\n# Must-Include\n"
+            + ", ".join(ir.commitments.must_include)
+            + "\n\n# Must-Avoid\nUnreported metrics and unsupported causal claims."
+            "\n\n# Narrative Spine\nSource excerpts → evidence → limitations.\n\nExtraction: "
+            + client.last_status
+        )
+        save(out / "active_policy.json", policy.model_dump(mode="json"))
+        quiz = build_paper_quiz(ir)
+        save(out / "quiz.json", [quiz_item.model_dump() for quiz_item in quiz])
+        progress("plan")
+        selected = (
+            policy.layer2_design_priors.get("palette_affinity", "slate")
+            if palette == "auto"
+            else palette
+        )
+        if selected not in PALETTES:
+            raise ValueError("Unknown palette")
+        colors = Palette(
+            paper="#FFFFFF",
+            ink="#18181B",
+            accent=PALETTES[selected],
+            muted="#516269",
+            rule="#D1D5DB",
+        )
+        reports = []
+        repairs = []
+        episodes = []
+        outputs = {}
+        save(out / "episode_trace.json", episodes)
+        from zephylo.renderers import slide_html, poster_html, web_html
+
+        for mode in modes:
+            budget = min(
+                density_for_mode(mode).max_words,
+                policy.layer1_pruning_rules["word_budgets"].get(mode.value, 170),
+            )
+            weights = policy.layer1_pruning_rules.get("relation_weights", {})
+            plan = prune(ir, mode, budget, {key: 1 - value for key, value in weights.items()})
+            # Footer includes only cited pages; full provenance remains in source_pack.json.
+            ids = {sid for node in plan.nodes for sid in node.source_ids}
+            plan = plan.model_copy(
+                update={
+                    "sources": [
+                        source.model_copy(update={"locator": source.id})
+                        for source in pack.sources
+                        if source.id in ids
+                    ]
+                }
+            )
+            max_blocks = min(
+                density_for_mode(mode).max_blocks, {Mode.SLIDE: 3, Mode.POSTER: 6}.get(mode, 100)
+            )
+            if len(plan.nodes) > max_blocks:
+                kept = [plan.nodes[0]] + sorted(
+                    plan.nodes[1:], key=lambda n: n.priority, reverse=True
+                )[: max_blocks - 1]
+                plan = plan.model_copy(
+                    update={
+                        "nodes": kept,
+                        "used_words": sum(node.word_cost for node in kept),
+                        "omitted_ids": plan.omitted_ids
+                        + [node.id for node in plan.nodes[max_blocks:]],
+                    }
+                )
+            program = plan_design(plan, colors, design_priors=policy.layer2_design_priors)
+            save(out / f"narrative/{mode.value}_plan.json", plan.model_dump(mode="json"))
+            save(out / f"design/{mode.value}_program.json", program.model_dump(mode="json"))
+            progress("render", modality=mode.value)
+            directory = out / ("slides" if mode == Mode.SLIDE else mode.value)
+            directory.mkdir(exist_ok=True)
+            if mode == Mode.VIDEO:
+                from zephylo.renderers.video_synth import synthesize
+
+                path = synthesize(plan, directory / "presentation.mp4")
+                frame_reports = json.loads(path.with_suffix(".frames.json").read_text())
+                credit = evaluate_deliverable(
+                    " ".join(node.text for node in plan.nodes),
+                    quiz,
+                    frame_reports,
+                    [],
+                    source_text=" ".join(source.excerpt for source in pack.sources),
+                )
+                trace = EpisodeTrace(
+                    episode_id=uuid.uuid4().hex,
+                    paper_id=out.name,
+                    mode=mode,
+                    spatial_blockers=sum(report["blockers"] for report in frame_reports),
+                    quiz_score=credit.quiz_retention,
+                    fidelity=credit.scientific_rigor,
+                    cost=0.0,
+                    evidence=[str(path), "Narration transcript and measured frame geometry"],
+                    scores={key: getattr(credit, key) for key in OBJECTIVES},
+                    stage_gradients=credit.stage_gradients,
+                    policy_id=policy.policy_id,
+                )
+                TraceStore(store / "traces").append(trace)
+                episodes.append(trace.model_dump(mode="json"))
+                save(out / "episode_trace.json", episodes)
+                outputs["video"] = str(path)
+                continue
+            path = directory / (
+                "slide_01.html"
+                if mode == Mode.SLIDE
+                else "poster.html" if mode == Mode.POSTER else "index.html"
+            )
+            renderer = {Mode.SLIDE: slide_html, Mode.POSTER: poster_html, Mode.WEB: web_html}[mode]
+            html = renderer.render(plan, program)
+            if mode == Mode.SLIDE:
+                html = html.replace("repeat(4,minmax(0,1fr))", "repeat(2,minmax(0,1fr))")
+            if mode == Mode.POSTER:
+                ratio = policy.layer2_design_priors.get("column_ratio", [1.12, 1.0, 1.0])
+                html = html.replace(
+                    "grid-template-columns:1.12fr 1fr 1fr",
+                    "grid-template-columns:" + " ".join(str(item) + "fr" for item in ratio),
+                )
+            metadata = json.loads((out / "narrative/metadata.json").read_text())
+            if mode == Mode.WEB and metadata["figures"]:
+                gallery = (
+                    '<section class="card"><h2>Source figures</h2>'
+                    + "".join(
+                        '<figure><img style="max-width:100%;height:auto" src="../'
+                        + escape(figure["path"], quote=True)
+                        + '" alt="'
+                        + escape(figure["caption"], quote=True)
+                        + '"><figcaption>'
+                        + escape(figure["caption"])
+                        + "</figcaption></figure>"
+                        for figure in metadata["figures"]
+                    )
+                    + "</section>"
+                )
+                html = html.replace("</main>", gallery + "</main>")
+            path.write_text(html)
+            progress("spatial", modality=mode.value)
+            controller = RepairController(path, mode)
+            edits = [
+                (
+                    "header h1{font-size:",
+                    "header h1{overflow-wrap:anywhere;font-size:",
+                    "Wrap long scientific titles",
+                ),
+                (
+                    "main{display:grid;",
+                    "main{display:grid;align-content:start;",
+                    "Align grid content",
+                ),
+                ("footer{", "footer{overflow-wrap:anywhere;", "Wrap source locators"),
+            ]
+            for old, new, description in edits:
+                if not controller.report.blockers:
+                    break
+                if path.read_text().count(old) == 1:
+                    controller.step(AtomicEdit(old=old, new=new, description=description))
+            reports.append(controller.report)
+            repairs.extend(controller.steps)
+            save(out / f"{mode.value}_spatial_metrics.json", controller.report.as_dict())
+            save(
+                out / "spatial_metrics.json",
+                {
+                    "blockers": sum(report.blockers for report in reports),
+                    "reports": [report.as_dict() for report in reports],
+                },
+            )
+            save(out / "repair_trace.json", [report.model_dump(mode="json") for report in repairs])
+            if mode == Mode.POSTER:
+                with sync_playwright() as playwright:
+                    browser = playwright.chromium.launch()
+                    page = browser.new_page(
+                        viewport={"width": 2000, "height": 1415}, device_scale_factor=2
+                    )
+                    page.goto(path.as_uri())
+                    page.screenshot(path=str(directory / "poster_4k.png"))
+                    page.pdf(
+                        path=str(directory / "poster_A0.pdf"),
+                        width="1189mm",
+                        height="841mm",
+                        print_background=True,
+                        scale=1,
+                        prefer_css_page_size=False,
+                    )
+                    browser.close()
+            credit = evaluate_deliverable(
+                path.read_text(),
+                quiz,
+                controller.report,
+                controller.steps,
+                source_text=" ".join(source.excerpt for source in pack.sources),
+            )
+            failure = next(
+                (stage for stage in ("extract", "plan", "render") if credit.stage_gradients[stage]),
+                None,
+            )
+            trace = EpisodeTrace(
+                episode_id=uuid.uuid4().hex,
+                paper_id=out.name,
+                mode=mode,
+                spatial_blockers=controller.report.blockers,
+                quiz_score=credit.quiz_retention,
+                fidelity=credit.scientific_rigor,
+                cost=float(len(controller.steps)),
+                failure_stage=failure,
+                evidence=[str(path), "Deterministic lexical quiz proxy; not human validation"],
+                repairs=controller.steps,
+                scores={key: getattr(credit, key) for key in OBJECTIVES},
+                stage_gradients=credit.stage_gradients,
+                policy_id=policy.policy_id,
+            )
+            TraceStore(store / "traces").append(trace)
+            episodes.append(trace.model_dump(mode="json"))
+            save(out / "episode_trace.json", episodes)
+            outputs[mode.value] = str(path)
+        save(
+            out / "spatial_metrics.json",
+            {
+                "blockers": sum(report.blockers for report in reports),
+                "reports": [report.as_dict() for report in reports],
+            },
+        )
+        save(out / "repair_trace.json", [report.model_dump(mode="json") for report in repairs])
+        save(out / "episode_trace.json", episodes)
+        status = "complete" if all(report.blockers == 0 for report in reports) else "needs_repair"
+        progress("finished", status, outputs=outputs)
+        return {
+            "status": status,
+            "outputs": outputs,
+            "episodes": episodes,
+            "policy_id": policy.policy_id,
+        }
+    except Exception as exc:
+        progress("failed", "failed", error=type(exc).__name__ + ": " + str(exc))
+        raise

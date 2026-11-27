@@ -1,0 +1,76 @@
+                                                                                  90
+       82                                                                                                                                                   85
+                                                                                  85                                                                        80       80
+       78                                                                         80                                                                        75
+
+       76                                            ProLLama+AS                                                ESM2+AS                     75                                               BeforeESM2+ASPOOptimization                70
+       74                                        EMS3+AS                                                         EMS3+ASPO                      65                     Thermostability                                                                                                                                                                                                                                                                                                                                                                                                                        Thermostability 70                                                                                                                                                                                                                                                                                                                                                                                                    Thermostability 60
+       72
+       70                                                                         65                                                                        55
+                                                                                                                                                            50
+       68                                                                         60                                                                        45
+          0 10 25   50        100        150        200        250                    0 10 25   50        100        150        200        250                   0 10 25   50        100        150        200        250
+                  Number of Samples for Extract Steering Vectors                                    Number of Samples for Extract Steering Vectors                                  Number of Samples for Extract Steering Vectors
+
+            (a) Generation                 (b) Optimization-Medium             (c) Optimization-Hard
+
+
+
+                                                                                            0.65                                                                                0.40
+      0.55
+                                                                                            0.60                                                                                0.35
+      0.50                                                                                  0.55                                                                                0.30
+      0.45                                                                                  0.50
+        Solubility 0.40                                                                                                                                                                                                                                                                  Solubility 0.45                                                                                                                                                                                                                                                             Solubility 0.25
+                                                                                                                                                                                0.20
+                                                                                            0.40
+      0.35
+                                                                                            0.35                                                                                0.15
+      0.30
+                                                                                            0.30                                                                                0.10
+      0.25
+          0 10 25   50        100        150        200        250                    0 10 25   50        100        150        200        250                   0 10 25   50        100        150        200        250
+                  Number of Samples for Extract Steering Vectors                                    Number of Samples for Extract Steering Vectors                                  Number of Samples for Extract Steering Vectors
+
+           (d) Generation                  (e) Optimization-Medium               (f) Optimization-Hard
+
+Figure 3: Sensitivity to the number of samples used for steering vector extraction. Columns show
+results for protein generation, medium-difficulty protein optimization, and hard-difficulty protein
+optimization. The first row is for thermostability, and the second row is for solubility.
+
+
+
+
+
+proteins. Therefore, it is possible for a method that generates high-fitness proteins but achieves just a
+fair value of Dissimhigh.
+
+Data: For thermostability and solubility, we use the same positive and negative sets as in our protein
+generation experiments. For GFP brightness, we adopt the same data split as [13] and randomly
+select 100 sequences from easy difficulty as the positive set and 100 sequences from hard difficulty
+as the negative set. We follow [13] to construct a medium difficulty task and a hard difficulty task for
+each target property. Each task has an initial set for optimization. For thermostability optimization,
+the hard difficulty task uses sequences from the low thermostability set as the initial set, while the
+medium difficulty task uses sequences with predicted thermostability between 50°C and 70°C. For
+solubility optimization, the hard difficulty task uses sequences from the low solubility set, and the
+medium difficulty task uses sequences with predicted soluble probability between 0.3 and 0.6. To
+estimate Dissimhigh, we use the high thermostability set and high solubility set as the reference
+high-fitness set. For GFP brightness, both initial and high-fitness sets follow [13].
+
+Baselines: We compare our Activation Steering-based Protein Optimization (ASPO) method, im-
+plemented on ESM2 and ESM3, against AdaLead [33], PEX [31], and GGS [13]. These baseline
+methods all require a surrogate fitness predictor. Therefore, we train the surrogate fitness predictor
+using the positive and negative sets for steering vector extraction. Note that the original AdaLead
+and PEX both update the surrogate fitness predictor using the generated sequences with ground-truth
+fitness obtained from wet-lab experiments in each round. To ensure a fair comparison, we assume no
+access to ground-truth fitness during optimization and do not update the surrogate fitness predictor
+for these methods.
+
+Hyper-parameter settings: We use the same default settings as the experiments for protein genera-
+tion to set the positive set and negative set sizes as 100 and steering strength α = 1.0. For protein
+optimization specific hyper-parameters, we set the number of optimization rounds R = 8 and the
+number of mutation sites per round T = 4 for thermostability experiments and set R = 4 and T = 2
+for the solubility and GFP brightness experiments.
+
+
+                                       8

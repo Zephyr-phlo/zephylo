@@ -1,0 +1,138 @@
+[
+  {
+    "edit": "Reduce poster prose size while retaining legibility and full evidence",
+    "before": 22,
+    "after": 16,
+    "delta_viol": -6,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Tighten inter-section spacing",
+    "before": 16,
+    "after": 16,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Rebalance method figure height; preserve entire figure",
+    "before": 16,
+    "after": 16,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Rebalance sensitivity figure height; preserve entire figure",
+    "before": 16,
+    "after": 16,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Prune ProLLaMA fine-tuning row from poster; retain in deck and web",
+    "before": 16,
+    "after": 6,
+    "delta_viol": -10,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Prune ESM2 fine-tuning row from poster; retain in deck and web",
+    "before": 6,
+    "after": 6,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Prune ESM3 fine-tuning row from poster; retain in deck and web",
+    "before": 6,
+    "after": 6,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Constrain columns to assigned grid height after content pruning",
+    "before": 6,
+    "after": 4,
+    "delta_viol": -2,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Tighten poster prose leading to fit complete nucleus content",
+    "before": 4,
+    "after": 3,
+    "delta_viol": -1,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Reduce zero-baseline chart display height with native SVG aspect preservation",
+    "before": 3,
+    "after": 1,
+    "delta_viol": -2,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Separate KPI labels from masthead rule",
+    "before": 1,
+    "after": 1,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Preserve footer position after masthead spacing repair",
+    "before": 1,
+    "after": 2,
+    "delta_viol": 1,
+    "accepted": false,
+    "rolled_back": true
+  },
+  {
+    "edit": "Fit complete comparison chart above footer",
+    "before": 1,
+    "after": 1,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Rebalance poster text density within equal column bottoms",
+    "before": 1,
+    "after": 1,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Create footer clearance by reducing sensitivity figure display height",
+    "before": 1,
+    "after": 0,
+    "delta_viol": -1,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Clarify distinction between generation and optimization in available left-column whitespace",
+    "before": 0,
+    "after": 0,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  },
+  {
+    "edit": "Meet stricter requested footer gap of at least 18px",
+    "before": 0,
+    "after": 0,
+    "delta_viol": 0,
+    "accepted": true,
+    "rolled_back": false
+  }
+]

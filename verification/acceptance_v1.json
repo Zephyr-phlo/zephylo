@@ -1,0 +1,56 @@
+{
+  "tests": {
+    "passed": 49,
+    "total": 49,
+    "log": "verification/tests_v1.log"
+  },
+  "rsi": {
+    "generation": 13,
+    "input_traces_including_replays": 112,
+    "frontier_policies": 6,
+    "proposals": 4
+  },
+  "pipeline": {
+    "pipeline_steering_verified": {
+      "status": "complete",
+      "episodes": 4,
+      "modalities": [
+        "slide",
+        "poster",
+        "web",
+        "video"
+      ],
+      "blockers": 0,
+      "video_decode_exit_code": 0,
+      "video_bytes": 736718
+    },
+    "pipeline_vggt_verified": {
+      "status": "complete",
+      "episodes": 4,
+      "modalities": [
+        "slide",
+        "poster",
+        "web",
+        "video"
+      ],
+      "blockers": 0,
+      "video_decode_exit_code": 0,
+      "video_bytes": 744684
+    }
+  },
+  "studio": {
+    "screenshot": "verification/studio_previews/studio_rsi.png",
+    "console_errors": 0,
+    "horizontal_overflow": false,
+    "viewports": [
+      1440,
+      390
+    ]
+  },
+  "limitations": [
+    "No configured API key: live hosted LLM not exercised.",
+    "Scientific rigor and quiz retention use lexical proxies.",
+    "GEPA-style / TextGrad-style local implementation; external frameworks not integrated.",
+    "PDF layout/caption heuristics need source review; no OCR."
+  ]
+}

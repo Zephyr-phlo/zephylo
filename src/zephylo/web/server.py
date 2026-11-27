@@ -1,0 +1,293 @@
+"""Zero-dependency HTTP transport with bounded uploads and byte ranges."""
+
+from typing import Any
+import json
+import mimetypes
+import re
+import uuid
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from . import registry
+
+# === Studio assets ===
+STATIC = Path(__file__).parent / "static"
+
+
+# === HTTP routes and byte-range transport ===
+class Handler(BaseHTTPRequestHandler):
+    """Serve Studio assets, run records, and publishing requests."""
+
+    def log_message(self, *args: "Any") -> "None":
+        """Suppress the default HTTP request log."""
+        pass
+
+    def json(self, data: "Any", status: "int" = 200) -> "None":
+        """Write a JSON response with an explicit status and content length."""
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_HEAD(self) -> "None":
+        """Serve GET headers using the existing request handling path."""
+        self.do_GET()
+
+    def do_GET(self) -> "None":
+        """Serve API records or bounded static file ranges."""
+        path = unquote(urlsplit(self.path).path)
+        if path == "/api/runs":
+            return self.json([registry.public(run) for run in registry.runs().values()])
+        if path == "/api/rsi":
+            return self.json(registry.rsi())
+        match = re.fullmatch(r"/api/runs/([^/]+)/nodes", path)
+        if match:
+            run = registry.runs().get(match[1])
+            return (
+                self.json(registry.nodes(run))
+                if run
+                else self.json({"error": "Run not found"}, 404)
+            )
+        if path.startswith("/api/"):
+            return self.json({"error": "Endpoint not found"}, 404)
+        if path.startswith("/files/"):
+            parts = path.split("/", 4)
+            if len(parts) != 5:
+                return self.json({"error": "Invalid file"}, 404)
+            run = registry.runs().get(parts[2])
+            root = run and run["roots"].get(parts[3])
+            if not root:
+                return self.json({"error": "Root not found"}, 404)
+            target = (root / parts[4]).resolve()
+        else:
+            root = STATIC
+            target = (root / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
+        if not target.is_relative_to(root.resolve()) or not target.is_file():
+            return self.json({"error": "File not found"}, 404)
+        size = target.stat().st_size
+        start = 0
+        end = size - 1
+        status = 200
+        header = self.headers.get("Range")
+        if header:
+            range_match = re.fullmatch(r"bytes=(\d*)-(\d*)", header)
+            if not range_match or not any(range_match.groups()):
+                return self.range_error(size)
+            left, right = range_match.groups()
+            start = int(left) if left else max(0, size - int(right))
+            end = min(int(right), size - 1) if left and right else size - 1
+            if start >= size or start > end:
+                return self.range_error(size)
+            status = 206
+        self.send_response(status)
+        self.send_header(
+            "Content-Type", mimetypes.guess_type(target)[0] or "application/octet-stream"
+        )
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        try:
+            with target.open("rb") as stream:
+                stream.seek(start)
+                remaining = end - start + 1
+                while remaining:
+                    chunk = stream.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def range_error(self, size: "int") -> "None":
+        """Respond with an unsatisfiable byte-range status."""
+        self.send_response(416)
+        self.send_header("Content-Range", f"bytes */{size}")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_POST(self) -> "None":
+        """Accept evolution requests or extract and queue an uploaded PDF."""
+        if urlsplit(self.path).path == "/api/rsi/evolve":
+            from zephylo.rsi.gepa_evolver import ZephyloRSI
+
+            try:
+                return self.json(
+                    ZephyloRSI(registry.ROOT / "data/rsi").evolve_once().model_dump(mode="json")
+                )
+            except (ValueError, OSError) as exc:
+                return self.json({"error": str(exc)}, 500)
+        if urlsplit(self.path).path != "/api/runs/create":
+            return self.json({"error": "Endpoint not found"}, 404)
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 40 * 1024 * 1024:
+                return self.json({"error": "PDF must be between 1 byte and 40 MB"}, 413)
+            data = self.rfile.read(size)
+            if not data.startswith(b"%PDF-"):
+                return self.json({"error": "Expected raw PDF body"}, 400)
+            try:
+                import fitz
+            except ImportError:
+                return self.json(
+                    {"error": "PDF extraction requires optional PyMuPDF (pip install pymupdf)"}, 503
+                )
+            with fitz.open(stream=data, filetype="pdf") as doc:
+                text = "\n\n".join(page.get_text() for page in doc)
+                pages = len(doc)
+                title = (doc.metadata or {}).get("title") or "Uploaded paper"
+            if not text.strip():
+                return self.json(
+                    {"error": "PDF contains no extractable text; OCR is required"}, 422
+                )
+            rid = "upload_" + uuid.uuid4().hex[:12]
+            root = registry.ROOT / "runs" / rid
+            (root / "narrative").mkdir(parents=True)
+            (root / "source.pdf").write_bytes(data)
+            (root / "narrative/paper_full.md").write_text(text)
+            (root / "narrative/commitments.md").write_text(
+                f"# Snapshot\n{title}\n{pages} pages. Extracted from uploaded PDF.\n\n"
+                "# Talk Contract\nPending evidence review.\n\n"
+                "# Must-Avoid\nNo automatic scientific claims before source review.\n\n"
+                "# Narrative Spine\nReview extracted source → author grounded NarrativeIR "
+                "→ plan → render → spatial audit."
+            )
+            (root / "starter.json").write_text(
+                json.dumps(
+                    {
+                        "status": "source_extracted",
+                        "pages": pages,
+                        "title": title,
+                        "palette": self.headers.get("X-Palette", "auto"),
+                        "mode": self.headers.get("X-Modality", "all"),
+                        "next": (
+                            "Author source-grounded UnifiedNarrativeIR JSON, then zephylo build. "
+                            "No inferred claims or completed deliverables."
+                        ),
+                    }
+                )
+            )
+            # A verbatim starter goes through the existing strict parser and planner.
+            # It is an extraction preview, not an inferred scientific narrative.
+            from zephylo.narrative.parser import parse_json
+            from zephylo.narrative.rst_pruner import prune
+            from zephylo.contracts.narrative import Mode
+            from zephylo.design.program_planner import plan_design
+            from zephylo.renderers.web_html import render
+
+            excerpt = " ".join(text.split()[:350])
+            ir = {
+                "source_pack": {
+                    "title": title,
+                    "sources": [
+                        {
+                            "id": "pdf",
+                            "title": title,
+                            "locator": "Uploaded PDF, opening extracted text",
+                            "excerpt": excerpt,
+                        }
+                    ],
+                },
+                "commitments": {"must_include": ["source-preview"], "must_avoid": []},
+                "root": {
+                    "id": "source-preview",
+                    "role": "nucleus",
+                    "relation": "root",
+                    "title": "Source preview — pending scientific review",
+                    "text": excerpt,
+                    "source_ids": ["pdf"],
+                    "priority": 100,
+                    "children": [],
+                },
+            }
+            narrative = parse_json(json.dumps(ir))
+            (root / "narrative/rst_tree.json").write_text(narrative.model_dump_json(indent=2))
+            plan = prune(narrative, Mode.WEB, 2400)
+            program = plan_design(plan)
+            (root / "narrative/web_plan.json").write_text(plan.model_dump_json(indent=2))
+            (root / "design_program.json").write_text(program.model_dump_json(indent=2))
+            (root / "web").mkdir()
+            (root / "web/index.html").write_text(render(plan, program))
+            from zephylo.pipeline.runner import run_paper_pipeline
+            from zephylo.rsi.gepa_evolver import save
+
+            mode = unquote(self.headers.get("X-Modality", "all"))
+            mode = {
+                "四形态全套": "all",
+                "汇报 Slide": "slide",
+                "学术海报": "poster",
+                "论文主页": "web",
+                "解说短片": "video",
+            }.get(mode, mode)
+            palette = unquote(self.headers.get("X-Palette", "auto"))
+            palette = {
+                "自动学科色板": "auto",
+                "Bio-Teal": "bio-teal",
+                "Swiss Crimson": "crimson",
+                "Indigo": "indigo",
+            }.get(palette, palette)
+            if mode not in ("all", "slide", "poster", "web", "video") or palette not in (
+                "auto",
+                "bio-teal",
+                "crimson",
+                "indigo",
+                "slate",
+            ):
+                return self.json({"error": "Invalid modality or palette"}, 400)
+            save(root / "status.json", {"status": "queued", "stage": "extract"})
+
+            def execute() -> "None":
+                """Run the queued pipeline and retain its persisted failure status."""
+                try:
+                    if not (root / "source.pdf").is_file():
+                        return
+                    run_paper_pipeline(
+                        root / "source.pdf",
+                        root,
+                        modalities=(
+                            ("slide", "poster", "web", "video") if mode == "all" else (mode,)
+                        ),
+                        palette=palette,
+                        rsi_store_dir=registry.ROOT / "data/rsi",
+                    )
+                except Exception:
+                    pass  # runner persists actionable failure status
+
+            # Allow response and legacy source-preview consumers to finish first.
+            worker = threading.Timer(0.5, execute)
+            worker.daemon = True
+            worker.start()
+            return self.json(
+                {
+                    "id": rid,
+                    "status": "queued",
+                    "message": "PDF accepted; generating requested modalities.",
+                },
+                201,
+            )
+        except (ValueError, RuntimeError, OSError) as error:
+            return self.json({"error": str(error)}, 400)
+
+
+# === Server lifecycle ===
+def make_server(host: "str" = "127.0.0.1", port: "int" = 8792) -> "ThreadingHTTPServer":
+    """Create the threaded Studio HTTP server."""
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def serve(host: "str" = "127.0.0.1", port: "int" = 8792) -> "None":
+    """Run Studio until interrupted."""
+    with make_server(host, port) as server:
+        print(f"Zephylo Studio → http://{host}:{server.server_port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

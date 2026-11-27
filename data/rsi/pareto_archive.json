@@ -1,0 +1,4507 @@
+[
+  {
+    "policy_id": "gen0_general",
+    "generation": 0,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 150,
+        "poster": 500,
+        "web": 1800,
+        "video": 250
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.12,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6164576802507837,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": null,
+    "mutation_rationale": "",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "61495c2cb0d1a0b79f22bd7b5c2ab6464aa9b49838834542708a64efc65b9035"
+  },
+  {
+    "policy_id": "gen0_cv_3d",
+    "generation": 0,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 150,
+        "poster": 500,
+        "web": 1800,
+        "video": 250
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.12,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": null,
+    "mutation_rationale": "",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen0_ai4science_bio",
+    "generation": 0,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 150,
+        "poster": 500,
+        "web": 1800,
+        "video": 250
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.12,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.8,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": null,
+    "mutation_rationale": "",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "edeccde01623674aa5504c3d425473e20743d399e9772b19bdb1208d83856b22"
+  },
+  {
+    "policy_id": "gen0_llm_systems",
+    "generation": 0,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 150,
+        "poster": 500,
+        "web": 1800,
+        "video": 250
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.12,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": null,
+    "mutation_rationale": "",
+    "evaluation_status": "baseline",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen1_general",
+    "generation": 1,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen1_cv_3d",
+    "generation": 1,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen1_ai4science_bio",
+    "generation": 1,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen1_llm_systems",
+    "generation": 1,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen2_general",
+    "generation": 2,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6164576802507837,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen0_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "61495c2cb0d1a0b79f22bd7b5c2ab6464aa9b49838834542708a64efc65b9035"
+  },
+  {
+    "policy_id": "gen2_cv_3d",
+    "generation": 2,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen2_ai4science_bio",
+    "generation": 2,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.8,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen0_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "edeccde01623674aa5504c3d425473e20743d399e9772b19bdb1208d83856b22"
+  },
+  {
+    "policy_id": "gen2_llm_systems",
+    "generation": 2,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen3_general",
+    "generation": 3,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.2000000000000002,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 121,
+        "poster": 405,
+        "web": 1458,
+        "video": 202
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 1.0,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen2_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "measured",
+    "evaluation_dataset": "aa46b95aa8a93f7c3712cefa3215d31f0b556c048a2fdb8a1f2f941a92e59ef4"
+  },
+  {
+    "policy_id": "gen3_cv_3d",
+    "generation": 3,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen3_ai4science_bio",
+    "generation": 3,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.2000000000000002,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 121,
+        "poster": 405,
+        "web": 1458,
+        "video": 202
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 1.0,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen2_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "measured",
+    "evaluation_dataset": "aa46b95aa8a93f7c3712cefa3215d31f0b556c048a2fdb8a1f2f941a92e59ef4"
+  },
+  {
+    "policy_id": "gen3_llm_systems",
+    "generation": 3,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen4_general",
+    "generation": 4,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen4_cv_3d",
+    "generation": 4,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen0_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen4_ai4science_bio",
+    "generation": 4,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen4_llm_systems",
+    "generation": 4,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen5_general",
+    "generation": 5,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen5_cv_3d",
+    "generation": 5,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.2000000000000002,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 121,
+        "poster": 405,
+        "web": 1458,
+        "video": 202
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen4_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen5_ai4science_bio",
+    "generation": 5,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen5_llm_systems",
+    "generation": 5,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen6_general",
+    "generation": 6,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen6_cv_3d",
+    "generation": 6,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen5_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen6_ai4science_bio",
+    "generation": 6,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen6_llm_systems",
+    "generation": 6,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen7_general",
+    "generation": 7,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen7_cv_3d",
+    "generation": 7,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.4000000000000004,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 97,
+        "poster": 327,
+        "web": 1180,
+        "video": 162
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen6_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen7_ai4science_bio",
+    "generation": 7,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen7_llm_systems",
+    "generation": 7,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen8_general",
+    "generation": 8,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen8_cv_3d",
+    "generation": 8,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.5000000000000004,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 87,
+        "poster": 294,
+        "web": 1062,
+        "video": 145
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen7_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen8_ai4science_bio",
+    "generation": 8,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen8_llm_systems",
+    "generation": 8,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen9_general",
+    "generation": 9,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen9_cv_3d",
+    "generation": 9,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.6000000000000005,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 264,
+        "web": 955,
+        "video": 130
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen8_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen9_ai4science_bio",
+    "generation": 9,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen9_llm_systems",
+    "generation": 9,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen10_general",
+    "generation": 10,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen10_cv_3d",
+    "generation": 10,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.7000000000000006,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 237,
+        "web": 859,
+        "video": 117
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen9_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen10_ai4science_bio",
+    "generation": 10,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen10_llm_systems",
+    "generation": 10,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen11_general",
+    "generation": 11,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen11_cv_3d",
+    "generation": 11,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.8000000000000007,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 213,
+        "web": 773,
+        "video": 105
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen10_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen11_ai4science_bio",
+    "generation": 11,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen11_llm_systems",
+    "generation": 11,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen12_general",
+    "generation": 12,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen12_cv_3d",
+    "generation": 12,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.9000000000000008,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 191,
+        "web": 695,
+        "video": 94
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.24937304075235112,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen11_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "measured",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen12_ai4science_bio",
+    "generation": 12,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen12_llm_systems",
+    "generation": 12,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen13_general",
+    "generation": 13,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen13_cv_3d",
+    "generation": 13,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen13_ai4science_bio",
+    "generation": 13,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen13_llm_systems",
+    "generation": 13,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen14_general",
+    "generation": 14,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen14_cv_3d",
+    "generation": 14,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen14_ai4science_bio",
+    "generation": 14,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen14_llm_systems",
+    "generation": 14,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen15_general",
+    "generation": 15,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen15_cv_3d",
+    "generation": 15,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen15_ai4science_bio",
+    "generation": 15,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen15_llm_systems",
+    "generation": 15,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen16_general",
+    "generation": 16,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen16_cv_3d",
+    "generation": 16,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen16_ai4science_bio",
+    "generation": 16,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen16_llm_systems",
+    "generation": 16,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen17_general",
+    "generation": 17,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen17_cv_3d",
+    "generation": 17,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen17_ai4science_bio",
+    "generation": 17,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen17_llm_systems",
+    "generation": 17,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen18_general",
+    "generation": 18,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen18_cv_3d",
+    "generation": 18,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen18_ai4science_bio",
+    "generation": 18,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen18_llm_systems",
+    "generation": 18,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen19_general",
+    "generation": 19,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen19_cv_3d",
+    "generation": 19,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen19_ai4science_bio",
+    "generation": 19,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen19_llm_systems",
+    "generation": 19,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen20_general",
+    "generation": 20,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen20_cv_3d",
+    "generation": 20,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen20_ai4science_bio",
+    "generation": 20,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen20_llm_systems",
+    "generation": 20,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen21_general",
+    "generation": 21,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen21_cv_3d",
+    "generation": 21,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen21_ai4science_bio",
+    "generation": 21,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen21_llm_systems",
+    "generation": 21,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen22_general",
+    "generation": 22,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen22_cv_3d",
+    "generation": 22,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen22_ai4science_bio",
+    "generation": 22,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen22_llm_systems",
+    "generation": 22,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen23_general",
+    "generation": 23,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen23_cv_3d",
+    "generation": 23,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen23_ai4science_bio",
+    "generation": 23,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen23_llm_systems",
+    "generation": 23,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen24_general",
+    "generation": 24,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen24_cv_3d",
+    "generation": 24,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen24_ai4science_bio",
+    "generation": 24,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen24_llm_systems",
+    "generation": 24,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen25_general",
+    "generation": 25,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.42468652037617555,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "measured",
+    "evaluation_dataset": "8ee04c27ef362a6800c1e855667961dc0d281df0b7e309914871d0dc746f67c2"
+  },
+  {
+    "policy_id": "gen25_cv_3d",
+    "generation": 25,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.22778213166144198,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "retired",
+    "evaluation_dataset": "0ee6893a58b9192566df3177271eed0287aecd0d9b8a94b91a02ce3271398323"
+  },
+  {
+    "policy_id": "gen25_ai4science_bio",
+    "generation": 25,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {
+      "scientific_rigor": 1.0,
+      "quiz_retention": 0.6,
+      "spatial_clean_rate": 1.0,
+      "efficiency_score": 1.0
+    },
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "measured",
+    "evaluation_dataset": "9cb906109cdb227220103911576c9f6787b79c1c2fcfbf84d4c64fcbce14745d"
+  },
+  {
+    "policy_id": "gen25_llm_systems",
+    "generation": 25,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen26_general",
+    "generation": 26,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen26_cv_3d",
+    "generation": 26,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen26_ai4science_bio",
+    "generation": 26,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen26_llm_systems",
+    "generation": 26,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen27_general",
+    "generation": 27,
+    "archetype": "general",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "slate",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen3_general",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen27_cv_3d",
+    "generation": 27,
+    "archetype": "cv_3d",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 2.0,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 80,
+        "poster": 171,
+        "web": 625,
+        "video": 84
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "crimson",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen12_cv_3d",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen27_ai4science_bio",
+    "generation": 27,
+    "archetype": "ai4science_bio",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.3000000000000003,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 108,
+        "poster": 364,
+        "web": 1312,
+        "video": 181
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "bio-teal",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen3_ai4science_bio",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  },
+  {
+    "policy_id": "gen27_llm_systems",
+    "generation": 27,
+    "archetype": "llm_systems",
+    "layer1_pruning_rules": {
+      "relation_weights": {
+        "evidence": 1.0,
+        "limitation": 1.1,
+        "background": 0.5
+      },
+      "word_budgets": {
+        "slide": 135,
+        "poster": 450,
+        "web": 1620,
+        "video": 225
+      },
+      "directives": [
+        "Quote source evidence; never invent unreported metrics.",
+        "Mark missing comparator, ablation, and failure boundary as unreported."
+      ]
+    },
+    "layer2_design_priors": {
+      "palette_affinity": "indigo",
+      "column_ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "table_ratio": 0.3,
+      "chart_ratio": 0.4
+    },
+    "scores": {},
+    "parent_id": "gen0_llm_systems",
+    "mutation_rationale": "Protect failure boundaries; reduce density only when repair evidence exists. Requires paired runtime evaluation.",
+    "evaluation_status": "candidate",
+    "evaluation_dataset": ""
+  }
+]
