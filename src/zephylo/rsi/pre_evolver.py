@@ -252,6 +252,10 @@ def pre_evolve_modality(
         )
         candidate = dict(champion_policy)
         candidate["layer1_pruning_rules"] = dict(champion_policy["layer1_pruning_rules"])
+        candidate["layer2_design_priors"] = dict(
+            champion_policy.get("layer2_design_priors", {})
+        ) | {"v2_genes": reflected["v2_genes"]}
+        candidate["v2_genes"] = reflected["v2_genes"]
         candidate["policy_id"] = f"{modality}-pretrain-gen{gen}"
         candidate["rules"] = reflected["rules"]
         candidate["prompt_patch"] = reflected["prompt_patch"]

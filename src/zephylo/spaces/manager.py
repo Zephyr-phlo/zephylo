@@ -320,13 +320,28 @@ class SpaceManager:
                 [1.0, 1.0, 1.0],
                 [1.4, 0.8, 0.8],
             )[template_index % 3]
+        v2_genes = latest.get(
+            "v2_genes",
+            {
+                "dialect": "apple_keynote" if modality == "slide" else "swiss_editorial",
+                "avoid_consecutive_same": True,
+                "preferred_templates": ["T2_ImageRight", "T3_ImageLeft", "T4_ImageTop"],
+                "visual_element_overrides": {
+                    "method": "process_flow",
+                    "results": "stats_callout",
+                    "ablation": "comparison",
+                },
+                "poster_chart_preference": "table_and_svg",
+            },
+        )
         return {
             "modality": modality,
             "policy_id": latest.get("policy_id", f"{modality}-baseline"),
             "rules": list(latest.get("rules", config.rules)),
             "prompt_patch": str(latest.get("prompt_patch", "")).strip(),
+            "v2_genes": v2_genes,
             "layer1_pruning_rules": layer1,
-            "layer2_design_priors": layer2 | preferences,
+            "layer2_design_priors": layer2 | preferences | {"v2_genes": v2_genes},
             "preferences": preferences,
         }
 
@@ -372,8 +387,12 @@ class SpaceManager:
                 "rules": reflected["rules"],
                 "reflection": reflected["reflection"],
                 "prompt_patch": reflected["prompt_patch"],
+                "v2_genes": reflected["v2_genes"],
                 "brain_provider": reflected["brain_provider"],
                 "brain_status": reflected["brain_status"],
+            }
+            policy["layer2_design_priors"] = dict(policy["layer2_design_priors"]) | {
+                "v2_genes": reflected["v2_genes"]
             }
             gradients: dict[str, list[str]] = {}
             for trace in traces:

@@ -81,8 +81,9 @@ def select_template(
     slide: "dict[str, Any]",
     prev_template: "str | None" = None,
     preferred_templates: "list[str] | None" = None,
+    avoid_consecutive_same: "bool" = True,
 ) -> "str":
-    """Apply ArcDeck's Template Selection Decision Tree with adjacent anti-repetition."""
+    """Apply ArcDeck's Template Selection Decision Tree with RSI v2.0 rotation control."""
     if slide.get("archetype") == "title":
         return "T19_TitleSection"
 
@@ -97,6 +98,8 @@ def select_template(
     if fig_count == 1:
         aspect = float(figs[0].get("aspect_ratio", 1.2))
         if aspect >= 1.6:
+            if avoid_consecutive_same and prev_template == "T4_ImageTop":
+                return "T2_ImageRight"
             return "T4_ImageTop"
         if prev_template == "T2_ImageRight":
             return "T3_ImageLeft"
@@ -154,7 +157,12 @@ def build_deck_blueprint(
     """Convert a refined deck outline into a compatibility-checked 14-template DeckBlueprint."""
     active_intent = intent or PresentationIntent()
     tables_map = tables_by_id or {}
-    preferred = (rsi_priors or {}).get("preferred_templates", [])
+    genes = (rsi_priors or {}).get("v2_genes", {}) if isinstance(rsi_priors, dict) else {}
+    preferred = genes.get("preferred_templates") or (rsi_priors or {}).get("preferred_templates", [])
+    avoid_dup = bool(genes.get("avoid_consecutive_same", True))
+    ve_overrides = genes.get("visual_element_overrides") or {}
+    if isinstance(genes.get("dialect"), str) and genes["dialect"] in DIALECTS:
+        active_intent = active_intent.model_copy(update={"dialect": genes["dialect"]})
     raw_slides = list(deck_outline.get("slides", []))
 
     blueprints: list[SlideBlueprint] = []
@@ -162,9 +170,15 @@ def build_deck_blueprint(
     idx = 0
     while idx < len(raw_slides):
         slide = raw_slides[idx]
-        tpl = select_template(slide, prev_template=prev_tpl, preferred_templates=preferred)
+        tpl = select_template(
+            slide,
+            prev_template=prev_tpl,
+            preferred_templates=preferred,
+            avoid_consecutive_same=avoid_dup,
+        )
 
-        # ArcDeck T1 -> T14 auto-pairing for two consecutive text-only slides
+        # ArcDeck T1 -> T14 auto-pairing (skip if prior slide was already T14 to preserve variety)
+        prior_before_last = blueprints[-2].template_id if len(blueprints) >= 2 else None
         if (
             tpl == "T1_TextOnly"
             and prev_tpl == "T1_TextOnly"
@@ -172,6 +186,7 @@ def build_deck_blueprint(
             and blueprints[-1].template_id == "T1_TextOnly"
             and blueprints[-1].archetype != "title"
             and slide.get("archetype") != "conclusion"
+            and not (avoid_dup and prior_before_last == "T14_2Text")
         ):
             prior = blueprints.pop()
             merged_bullets = (prior.bullets[:3] + [str(b) for b in slide.get("bullets", [])[:3]])[:6]
@@ -197,7 +212,8 @@ def build_deck_blueprint(
         figs = slide.get("matched_figures") or []
         tbl_refs = slide.get("matched_tables") or []
         table_payload = tables_map.get(tbl_refs[0]["id"]) if tbl_refs else None
-        vis_elem = slide.get("visual_element")
+        archetype = str(slide.get("archetype", "method"))
+        vis_elem = ve_overrides.get(archetype) if (spec.requires_visual_element and archetype in ve_overrides) else slide.get("visual_element")
         if spec.requires_visual_element and not vis_elem:
             vis_elem = "callout_cards"
 

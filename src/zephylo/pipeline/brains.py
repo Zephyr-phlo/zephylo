@@ -271,13 +271,27 @@ def reflect_space_evolution(
     preferences: "dict[str, Any]",
     feedback: "list[dict[str, Any]]",
     client: "LLMClient | None",
+    issue_summary: "list[dict[str, Any]] | None" = None,
+    carp_score: "dict[str, Any] | None" = None,
 ) -> "dict[str, Any]":
-    """Ask Brain 5 (rsi_evolver) to reflect on modality evidence, preferences, and feedback."""
+    """Ask Brain 5 (RSI v2.0) to evolve structured v2_genes, rules, and prompt patches."""
+    default_genes: dict[str, Any] = {
+        "dialect": "apple_keynote" if modality == "slide" else "swiss_editorial",
+        "avoid_consecutive_same": True,
+        "preferred_templates": ["T2_ImageRight", "T3_ImageLeft", "T4_ImageTop"],
+        "visual_element_overrides": {
+            "method": "process_flow",
+            "results": "stats_callout",
+            "ablation": "comparison",
+        },
+        "poster_chart_preference": "table_and_svg",
+    }
     fallback = {
-        "reflection": "基于本空间历史实测与当前个人偏好，稳步微调字数预算与版式约束。",
+        "reflection": "基于本空间历史实测、探针缺陷与个人偏好，稳步优化版式轮换与视觉组件基因。",
         "rules": list(config_rules),
         "prompt_patch": "",
         "word_cap_factor": 1.0,
+        "v2_genes": default_genes,
         "brain_provider": "offline",
         "brain_status": "offline_fallback",
     }
@@ -289,15 +303,21 @@ def reflect_space_evolution(
         for stage, messages in trace.stage_gradients.items():
             gradients.setdefault(stage, []).extend(messages[:3])
     prompt = (
-        "You are Zephylo's Reflective GEPA-RSI Evolver (Brain 5) for a dedicated scientific "
-        f"publishing modality: '{modality}'. "
-        "Analyze the current rules, measured spatial evidence, stage failure gradients, "
-        "user preferences, and explicit user feedback. "
+        "You are Zephylo v2.0's Reflective GEPA-RSI Evolver (Brain 5) for modality "
+        f"'{modality}'. Analyze the current rules, 4-probe Issue IDs, CARP+ design metrics, "
+        "measured spatial evidence, user preferences, and explicit user feedback. "
         "Return strictly valid JSON with keys:\n"
-        "- 'reflection': concise 1-2 sentence Chinese diagnosis of what to improve next;\n"
-        "- 'rules': list of 3 to 5 concise, actionable Chinese rules for this modality;\n"
-        "- 'prompt_patch': 1 concise English/Chinese directive injected into future prompts;\n"
-        "- 'word_cap_factor': float between 0.75 and 1.15 adjusting the text budget.\n"
+        "- 'reflection': concise 1-2 sentence Chinese diagnosis;\n"
+        "- 'rules': list of 3 to 5 concise actionable Chinese rules;\n"
+        "- 'prompt_patch': 1 concise directive injected into future Brain 1/2/3 prompts;\n"
+        "- 'word_cap_factor': float between 0.75 and 1.15;\n"
+        "- 'v2_genes': {\n"
+        "    'dialect': one of ['apple_keynote', 'swiss_editorial', 'bio_science_grid'],\n"
+        "    'avoid_consecutive_same': true/false,\n"
+        "    'preferred_templates': subset of ['T1_TextOnly','T2_ImageRight','T3_ImageLeft','T4_ImageTop','T5_TwoImages2','T6_2x2_TopImage','T14_2Text'],\n"
+        "    'visual_element_overrides': map of archetype ('method'|'problem'|'results'|'ablation'|'limitations') to one of ['process_flow','comparison','stats_callout','split_panel','before_after','callout_cards','timeline','equation_highlight','stacked_list'],\n"
+        "    'poster_chart_preference': one of ['table_and_svg', 'figure_first', 'kpi_focus']\n"
+        "  }.\n"
         "Never fabricate performance scores.\n"
         + json.dumps(
             {
@@ -306,6 +326,8 @@ def reflect_space_evolution(
                 "trace_count": len(traces),
                 "recent_blockers": [t.spatial_blockers for t in traces[-6:]],
                 "stage_gradients": gradients,
+                "issue_summary": (issue_summary or [])[:10],
+                "carp_score": carp_score or {},
                 "spatial_evidence": [
                     {"title": item.get("title"), "metrics": item.get("metrics")}
                     for item in spatial_evidence[:4]
@@ -333,6 +355,31 @@ def reflect_space_evolution(
         factor = max(0.75, min(1.15, float(raw.get("word_cap_factor", 1.0))))
     except (TypeError, ValueError):
         factor = 1.0
+
+    # Strictly validate v2_genes against Pattern Library vocabularies
+    from zephylo.library import DIALECTS, SLIDE_TEMPLATES, VISUAL_PRIMITIVE_TYPES
+
+    raw_genes = raw.get("v2_genes") if isinstance(raw.get("v2_genes"), dict) else {}
+    genes = dict(default_genes)
+    if raw_genes.get("dialect") in DIALECTS:
+        genes["dialect"] = raw_genes["dialect"]
+    if isinstance(raw_genes.get("avoid_consecutive_same"), bool):
+        genes["avoid_consecutive_same"] = raw_genes["avoid_consecutive_same"]
+    if isinstance(raw_genes.get("preferred_templates"), list):
+        valid_tpls = [t for t in raw_genes["preferred_templates"] if t in SLIDE_TEMPLATES][:5]
+        if valid_tpls:
+            genes["preferred_templates"] = valid_tpls
+    if isinstance(raw_genes.get("visual_element_overrides"), dict):
+        valid_ov = {
+            str(k): str(v)
+            for k, v in raw_genes["visual_element_overrides"].items()
+            if str(v) in VISUAL_PRIMITIVE_TYPES
+        }
+        if valid_ov:
+            genes["visual_element_overrides"] = valid_ov
+    if raw_genes.get("poster_chart_preference") in ("table_and_svg", "figure_first", "kpi_focus"):
+        genes["poster_chart_preference"] = raw_genes["poster_chart_preference"]
+
     provider_used = (
         client.provider_for_role("rsi_evolver")
         if hasattr(client, "provider_for_role")
@@ -343,6 +390,7 @@ def reflect_space_evolution(
         "rules": rules,
         "prompt_patch": prompt_patch,
         "word_cap_factor": factor,
+        "v2_genes": genes,
         "brain_provider": provider_used,
         "brain_status": client.last_status,
     }
