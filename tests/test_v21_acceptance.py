@@ -101,8 +101,9 @@ def test_paper_blueprint_refinement_and_editable_pptx(rendered_pdf):
     pictures = sum(shape.shape_type == MSO_SHAPE_TYPE.PICTURE for slide in pptx.slides for shape in slide.shapes)
     tables = sum(shape.has_table for slide in pptx.slides for shape in slide.shapes)
     assert pictures == sum(len(slide["figure_paths"]) for slide in slides)
-    assert tables == sum(bool(slide["table_data"]) for slide in slides)
-    assert pictures + tables > 0
+    charts = sum(shape.has_chart for slide in pptx.slides for shape in slide.shapes)
+    assert tables + charts == sum(bool(slide["table_data"]) for slide in slides)
+    assert pictures + tables + charts > 0
 
 
 def test_all_pages_get_four_measured_probes_and_rollback_protection(rendered_pdf):

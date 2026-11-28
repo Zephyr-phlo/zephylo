@@ -26,7 +26,7 @@ def test_arcdeck_matrix_html_and_native_master(tmp_path, master):
     body = SlideBlueprint(slide_number=2, archetype="results", template_id="T4_ImageTop",
                           title="A single pass improves pose prediction", takeaway="The evaluation holds the input size fixed.",
                           bullets=["**Baseline:** Both models use the same ten views."],
-                          table_data={"headers": ["Method", "Score"], "rows": [["Baseline", "78"], ["Ours", "93"]]},
+                          table_data={"headers": ["Method", "Score"], "rows": [["Baseline", "78"], ["Variant", "93"]]},
                           source_ids=["p2"], speaker_notes="Scores are computed for the same evaluation.")
     deck = DeckBlueprint(title=cover.title, intent=PresentationIntent(appearance=appearance), slides=[cover, body])
     target = tmp_path / "slide"
