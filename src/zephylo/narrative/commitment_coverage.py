@@ -4,6 +4,35 @@ from zephylo.narrative.slide_quality import bullet_parts, visible_copy, visible_
 from zephylo.narrative.talk_contract import numbers_supported
 
 
+
+def seed_offline_requirements(contract, trees):
+    """Use a concrete, role-specific clause when a model has not authored the requirements."""
+    import re
+    from zephylo.narrative.commitment_builder import METRIC, source_sentences
+
+    signals = {
+        "intro": r"\b(?:lack|limit|challenge|expensive|however|requires?)\b",
+        "method": r"\b(?:algorithm|layer|compute|mechanism|encoder|attention|we use)\b",
+        "experiments": r"\b(?:train|accuracy|outperform|comparison|benchmark|dataset)\b",
+        "ablation": r"\b(?:without|ablat|remove|variant)\w*\b",
+        "limitations": r"\b(?:cannot|limit|assum|restricted|only|fail)\w*\b",
+    }
+    seeded = {}
+    for tree in trees:
+        role = tree["section_kind"]
+        if role not in signals:
+            continue
+        for pid, text in tree["paragraphs"].items():
+            for sentence in source_sentences(visible_copy(text)):
+                if len(words(sentence)) > 20 or not sentence.endswith(".") or visible_issues("", "", [sentence]):
+                    continue
+                score = len(re.findall(signals[role], sentence, re.I)) + int(role == "experiments" and bool(METRIC.search(sentence)))
+                if score and (role not in seeded or score > seeded[role][0]):
+                    seeded[role] = (score, {"text": sentence, "source_ids": tree.get("paragraph_sources", {}).get(pid, tree["source_ids"])})
+    return [item for _, item in seeded.values()]
+
+
+
 def bind_requirements(contract, trees, tables, figures):
     from zephylo.evaluation.rendered_deck import tfidf_relevance
 
@@ -21,7 +50,10 @@ def bind_requirements(contract, trees, tables, figures):
         evidence.append({"kind": "figure", "id": figure["id"], "text": figure["caption"], "source_ids": [figure["source_id"]]})
     talk = contract["talk_contract"]
     linked, notes = [], []
-    for item in talk["must_include"]:
+    items = talk["must_include"]
+    if contract.get("field_provenance", {}).get("include") == "evidence_fallback" or contract.get("mode") == "deterministic":
+        items = seed_offline_requirements(contract, trees) or items
+    for item in items:
         candidates = ((tfidf_relevance(row["text"], item["text"]), row) for row in evidence
                       if set(row["source_ids"]) & set(item["source_ids"]) and numbers_supported(item["text"], row["text"]))
         score, best = max(candidates, default=(0, None), key=lambda match: match[0])
