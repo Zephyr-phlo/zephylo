@@ -10,6 +10,8 @@ Implements:
 
 from dataclasses import dataclass
 import re
+from zephylo.library.arcdeck_themes import ArcDeckAppearance, validated_genes
+from zephylo.narrative.slide_quality import visible_issues, similarity, bullet_parts
 from typing import Any
 
 from zephylo.contracts.blueprint import DeckBlueprint, PresentationIntent, SlideBlueprint
@@ -92,14 +94,21 @@ def select_template(
     fig_count = len(figs)
 
     if fig_count == 0 and not tables:
+        if (slide.get("archetype") in ("problem", "background", "limitations", "conclusion")
+                or slide.get("visual_element") in ("equation_highlight", "split_panel", "comparison")):
+            return "T14_2Text"
         return "T1_TextOnly"
-    if tables and fig_count == 0:
+    if tables:
         return "T4_ImageTop"
     if fig_count == 1:
         aspect = float(figs[0].get("aspect_ratio", 1.2))
+        if aspect >= 1.6 and avoid_consecutive_same and prev_template == "T4_ImageTop":
+            return "T2_ImageRight"
+        if slide.get("archetype") == "method":
+            return "T3_ImageLeft"
+        if slide.get("archetype") == "problem":
+            return "T2_ImageRight"
         if aspect >= 1.6:
-            if avoid_consecutive_same and prev_template == "T4_ImageTop":
-                return "T2_ImageRight"
             return "T4_ImageTop"
         if prev_template == "T2_ImageRight":
             return "T3_ImageLeft"
@@ -123,18 +132,21 @@ def select_template(
 
 def _build_visual_items(slide: "dict[str, Any]") -> "list[dict[str, Any]]":
     """Extract 3-5 structured visual element items grounded in slide bullets & metrics."""
-    bullets = slide.get("bullets") or [slide.get("takeaway", "")]
+    bullets = [
+        bullet_parts(b)[1] for b in slide.get("bullets", [])
+        if not any(similarity(b, slide.get(key, "")) > .65 for key in ("title", "takeaway"))
+    ]
     items: list[dict[str, Any]] = []
     num_pat = re.compile(r"\b\d+(?:\.\d+)?\s*(?:%|×|x|ms|GB|TB/s|GFLOPs)?\b")
-    for idx, bullet in enumerate(bullets[:4], start=1):
+    for idx, bullet in enumerate(bullets[:3], start=1):
         cleaned = " ".join(str(bullet).split())
         words = cleaned.split()
-        label = " ".join(words[:3]).rstrip(".,;:") or f"Point {idx}"
+        label = "Evidence" if len(bullets) == 1 else f"Evidence {idx}"
         metric_match = num_pat.search(cleaned)
         sublabel = (
             metric_match.group(0).strip()
             if slide.get("visual_element") == "stats_callout" and metric_match
-            else " ".join(words[:10])
+            else cleaned
         )
         tone = (
             "negative"
@@ -163,6 +175,12 @@ def build_deck_blueprint(
     ve_overrides = genes.get("visual_element_overrides") or {}
     if isinstance(genes.get("dialect"), str) and genes["dialect"] in DIALECTS:
         active_intent = active_intent.model_copy(update={"dialect": genes["dialect"]})
+    appearance = validated_genes(genes) | validated_genes(rsi_priors or {})
+    if appearance:
+        defaults = active_intent.appearance.model_dump() if active_intent.appearance else {}
+        active_intent = active_intent.model_copy(update={
+            "appearance": ArcDeckAppearance(**(defaults | appearance)),
+        })
     raw_slides = list(deck_outline.get("slides", []))
 
     blueprints: list[SlideBlueprint] = []
@@ -180,10 +198,11 @@ def build_deck_blueprint(
         # ArcDeck T1 -> T14 auto-pairing (skip if prior slide was already T14 to preserve variety)
         prior_before_last = blueprints[-2].template_id if len(blueprints) >= 2 else None
         if (
-            tpl == "T1_TextOnly"
-            and prev_tpl == "T1_TextOnly"
+            not deck_outline.get("preserve_sections")
+            and tpl in ("T1_TextOnly", "T14_2Text")
+            and prev_tpl in ("T1_TextOnly", "T14_2Text")
             and blueprints
-            and blueprints[-1].template_id == "T1_TextOnly"
+            and blueprints[-1].table_data is None
             and blueprints[-1].archetype != "title"
             and slide.get("archetype") != "conclusion"
             and not (avoid_dup and prior_before_last == "T14_2Text")
@@ -212,24 +231,47 @@ def build_deck_blueprint(
         figs = slide.get("matched_figures") or []
         tbl_refs = slide.get("matched_tables") or []
         table_payload = tables_map.get(tbl_refs[0]["id"]) if tbl_refs else None
+        if table_payload:
+            table_payload = {**table_payload, "display_focus": " ".join(
+                [slide.get("title", ""), slide.get("takeaway", ""), *slide.get("bullets", [])]
+            )}
         archetype = str(slide.get("archetype", "method"))
         vis_elem = ve_overrides.get(archetype) if (spec.requires_visual_element and archetype in ve_overrides) else slide.get("visual_element")
         if spec.requires_visual_element and not vis_elem:
             vis_elem = "callout_cards"
 
+        if vis_elem == "banner_quote":
+            vis_elem = "callout_cards"
+        items = slide.get("visual_items") or _build_visual_items(slide)
+        if vis_elem == "stats_callout":
+            items = [
+                {**item, "label": item["sublabel"], "sublabel": item["label"]}
+                if re.match(r"(?i)^(?:approx(?:imately)?[. ]*|[~≈])?\d", item["label"])
+                and len(item["label"]) < len(item["sublabel"])
+                else item for item in items
+            ]
+        if vis_elem == "stats_callout":
+            items = [
+                {**item, "sublabel": re.sub(
+                    r"(?i)^approximately (\d+(?:\.\d+)?) seconds?$", r"≈\1 s",
+                    re.sub(r"(?i)(AUC@\d+) score$", r"\1", item["sublabel"])
+                )} for item in items
+            ]
+        if archetype in ("method", "problem") and vis_elem and slide.get("editorial_validated") and len(items) >= 2:
+            vis_elem = "process_flow" if archetype == "method" else "comparison"
         bp = SlideBlueprint(
             slide_number=len(blueprints) + 1,
             archetype=str(slide.get("archetype", "method")),
             template_id=tpl,
             title=str(slide.get("title", "Untitled"))[:110],
-            takeaway=str(slide.get("takeaway", ""))[:200],
+            takeaway=str(slide.get("takeaway", "")),
             bullets=[str(b) for b in slide.get("bullets", [])[: max(1, spec.max_bullets)]],
             source_ids=list(slide.get("source_ids", [])),
-            figure_paths=[str(f["path"]) for f in figs[: spec.max_images]],
-            figure_captions=[str(f.get("caption", "")) for f in figs[: spec.max_images]],
+            figure_paths=[] if table_payload else [str(f["path"]) for f in figs[: spec.max_images]],
+            figure_captions=[] if table_payload else [str(f.get("caption", "")) for f in figs[: spec.max_images]],
             table_data=table_payload if spec.max_tables else None,
             visual_element=vis_elem,
-            visual_items=_build_visual_items(slide) if vis_elem else [],
+            visual_items=items if vis_elem else [],
             speaker_notes=str(slide.get("speaker_notes", "")),
         )
         blueprints.append(bp)
@@ -264,6 +306,17 @@ def evaluate_carp_plus(deck: "DeckBlueprint") -> "dict[str, Any]":
     has_visual_ratio = sum(
         bool(s.figure_paths or s.table_data or s.visual_element) for s in content_slides
     ) / total
+    located = sum(
+        bool(s.source_ids) and (
+            not s.figure_paths or len(s.figure_paths) == len(s.figure_captions)
+            and all(s.figure_captions)
+        ) for s in content_slides
+    ) / total
+    compatible = sum(
+        len(s.figure_paths) <= SLIDE_TEMPLATES[s.template_id].max_images
+        and (not s.table_data or SLIDE_TEMPLATES[s.template_id].max_tables > 0)
+        for s in content_slides
+    ) / total
     density_ok_ratio = sum(
         len(s.bullets) <= SLIDE_TEMPLATES[s.template_id].max_bullets
         for s in content_slides
@@ -271,9 +324,9 @@ def evaluate_carp_plus(deck: "DeckBlueprint") -> "dict[str, Any]":
 
     scores = {
         "contrast": round(min(1.0, 0.7 + 0.3 * has_visual_ratio), 3),
-        "alignment": round(density_ok_ratio, 3),
-        "repetition": 1.0,
-        "proximity": round(density_ok_ratio, 3),
+        "alignment": round(compatible, 3),
+        "repetition": round(sum(bool(s.title and s.source_ids) for s in slides) / max(1, len(slides)), 3),
+        "proximity": round(located, 3),
         "content_visual_alignment": round(has_visual_ratio, 3),
         "variety": round(
             max(0.0, min(1.0, (unique_templates / min(4, max(1, len(slides)))) - 0.15 * consecutive_same)),
@@ -281,6 +334,16 @@ def evaluate_carp_plus(deck: "DeckBlueprint") -> "dict[str, Any]":
         ),
         "information_design": round(has_visual_ratio, 3),
     }
+    violations = [
+        {"slide": slide.slide_number, "kind": code, "selector": selector}
+        for slide in slides for code, selector in visible_issues(
+            slide.title, slide.takeaway, slide.bullets, slide.visual_items,
+            (slide.table_data or {}).get("display_caption", ""),
+        )
+    ]
+    clean = 1 - len({item["slide"] for item in violations}) / max(1, len(slides))
+    scores["information_design"] = round(scores["information_design"] * clean, 3)
+    scores["content_visual_alignment"] = round(scores["content_visual_alignment"] * clean, 3)
     weights = {
         "contrast": 0.15,
         "alignment": 0.10,
@@ -293,7 +356,28 @@ def evaluate_carp_plus(deck: "DeckBlueprint") -> "dict[str, Any]":
     weighted = round(sum(scores[k] * weights[k] for k in weights), 4)
     return {
         "overall": weighted,
+        "scope": "blueprint_structure_and_visible_copy",
+        "visible_copy_issues": violations,
         "unique_templates": unique_templates,
         "consecutive_duplicates": consecutive_same,
         "principles": scores,
     }
+
+
+
+def apply_rendered_quality(deck, audited_pages):
+    """Reconcile the blueprint score with retained browser observations."""
+    score = evaluate_carp_plus(deck)
+    body = [page for page in audited_pages if not page["path"].endswith("slide_01.html")]
+    coverage = sum(min(1.0, page["scores"]["occupied_area_ratio"] / .40)
+                   for page in body) / len(body) if body else 1.0
+    failed = sum(bool(page["blockers"]) for page in audited_pages)
+    clean = 1 - failed / max(1, len(audited_pages))
+    principles = score["principles"]
+    principles["information_design"] = round(principles["information_design"] * coverage, 4)
+    principles["alignment"] = round(principles["alignment"] * clean, 4)
+    score["overall"] = round(score["overall"] * (.8 + .2 * coverage) * clean, 4)
+    score["scope"] = "blueprint_and_chromium_hard_gates"
+    score["rendered_content_coverage"] = round(coverage, 4)
+    score["rendered_pages_with_blockers"] = failed
+    return deck.model_copy(update={"carp_score": score})

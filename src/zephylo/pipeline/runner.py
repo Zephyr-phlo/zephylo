@@ -14,11 +14,13 @@ from zephylo.contracts.narrative import (
     Mode,
 )
 from zephylo.contracts.design import Palette
-from zephylo.contracts.telemetry import EpisodeTrace
+from zephylo.contracts.telemetry import EpisodeTrace, RepairStep, SpatialReport
 from zephylo.narrative.pdf_extractor import extract_source_pack
+from zephylo.narrative.commitment_builder import build_commitments
 from zephylo.narrative.rst_pruner import prune
 from zephylo.design.program_planner import plan_design, density_for_mode
 from zephylo.spatial.repair_loop import RepairController, AtomicEdit
+from zephylo.spatial.unified_repair import UnifiedRepairController, layout_candidates
 from zephylo.rsi.quiz_judge import build_paper_quiz, evaluate_deliverable
 from zephylo.rsi.gepa_evolver import ZephyloRSI, archetype, save, OBJECTIVES
 from zephylo.rsi.trace_store import TraceStore
@@ -154,6 +156,8 @@ def run_paper_pipeline(
     rsi_store_dir: "str | Path | None" = None,
     progress_cb: "Callable[[dict[str, Any]], None] | None" = None,
     space_context: "dict[str, Any] | None" = None,
+    resume_outline: "str | Path | None" = None,
+    arcdeck_choices: "dict[str, Any] | None" = None,
 ) -> "dict[str, Any]":
     """Run extraction, planning, rendering, measured repair, and credit recording."""
     out = Path(out_dir).resolve()
@@ -161,6 +165,7 @@ def run_paper_pipeline(
     modes = tuple(dict.fromkeys(Mode(match) for match in modalities))
     if not modes:
         raise ValueError("At least one modality required")
+    prior_outline = json.loads(Path(resume_outline).read_text()) if resume_outline is not None else None
 
     def progress(stage: "str", status: "str" = "running", **extra: "Any") -> "None":
         """Persist stage status and notify the optional progress callback."""
@@ -176,9 +181,9 @@ def run_paper_pipeline(
         from zephylo.narrative.section_rst import parse_sections_rst
         from zephylo.narrative.deck_refiner import plan_and_refine_deck
         from zephylo.library import build_deck_blueprint
+        from zephylo.library.arcdeck_themes import discipline_genes, normalize_arcdeck_fields, validated_genes
         from zephylo.library.visual_primitives import (
             render_native_table,
-            render_svg_bar_chart,
         )
         from zephylo.renderers.deck_html import render_deck
         from zephylo.renderers.pptx_exporter import export_deck_pptx
@@ -226,15 +231,15 @@ def run_paper_pipeline(
                 )
         ir = make_narrative(pack, client, directives)
         save(out / "narrative/rst_tree.json", ir.model_dump(mode="json"))
-        (out / "narrative/commitments.md").write_text(
-            "# Snapshot\n"
-            + pack.title
-            + "\n\n# Must-Include\n"
-            + ", ".join(ir.commitments.must_include)
-            + "\n\n# Must-Avoid\nUnreported metrics and unsupported causal claims."
-            "\n\n# Narrative Spine\nSource excerpts → evidence → limitations.\n\nExtraction: "
-            + client.last_status
+        progress("commitments")
+        talk_preferences = (space_context or {}).get("slide", {}).get("preferences", {})
+        talk_target = int(talk_preferences.get("slide_target_count", 10))
+        commitments = build_commitments(
+            pack, extracted_sections, extracted_tables, out / "narrative", client,
+            target=talk_target, audience=talk_preferences.get("target_audience", "researchers"),
+            duration=int(talk_preferences.get("duration_minutes", 10)),
         )
+        source_text = "\n".join(source.excerpt for source in pack.sources)
         save(out / "active_policy.json", policy.model_dump(mode="json"))
         quiz = build_paper_quiz(ir, client=client)
         save(out / "quiz.json", [quiz_item.model_dump() for quiz_item in quiz])
@@ -256,6 +261,9 @@ def run_paper_pipeline(
             rule="#D1D5DB",
         )
         reports = []
+        unified_reports = []
+        unified_trace = []
+        narrative_passed = True
         repairs = []
         episodes = []
         outputs = {}
@@ -416,58 +424,43 @@ def run_paper_pipeline(
                 )
             metadata = json.loads((out / "narrative/metadata.json").read_text())
 
-            def clean_caption(text: "str", limit: "int" = 150) -> "str":
-                first_sent = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))[0]
-                if len(first_sent) <= limit:
-                    return first_sent
-                return first_sent[:limit].rsplit(" ", 1)[0] + "."
-
-            if mode == Mode.POSTER and metadata.get("figures"):
-                lead_fig = metadata["figures"][0]
-                fig_card = (
-                    '<section class="card fig-hero" data-spatial="block"><h2>Core Architecture & Mechanism</h2>'
-                    '<figure><img src="../'
-                    + escape(lead_fig["path"], quote=True)
-                    + '" alt="'
-                    + escape(clean_caption(lead_fig["caption"]), quote=True)
-                    + '"><figcaption>'
-                    + escape(clean_caption(lead_fig["caption"]))
-                    + "</figcaption></figure></section>"
-                )
-                marker = '<div class="column" data-column="1">'
-                if marker in html:
-                    html = html.replace(marker, marker + fig_card, 1)
-                if len(metadata["figures"]) > 1:
-                    second_fig = metadata["figures"][1]
-                    fig2_card = (
-                        '<section class="card fig-secondary" data-spatial="block"><h2>Empirical Results</h2>'
-                        '<figure><img src="../'
-                        + escape(second_fig["path"], quote=True)
-                        + '" alt="'
-                        + escape(clean_caption(second_fig["caption"]), quote=True)
-                        + '"><figcaption>'
-                        + escape(clean_caption(second_fig["caption"]))
-                        + "</figcaption></figure></section>"
+            if mode == Mode.POSTER:
+                poster_assets = []
+                for role, kinds in (
+                    ("Method", {"method"}),
+                    ("Experimental evidence", {"experiments", "ablation"}),
+                ):
+                    relevant = [
+                        fig for match in matched_assets if match["section_kind"] in kinds
+                        for fig in match["matched_figures"]
+                    ]
+                    poster_assets.append((
+                        role, max(relevant, key=lambda item: item["match_score"], default=None)
+                    ))
+                for column, (role, figure) in enumerate(poster_assets, start=1):
+                    if figure is None:
+                        continue
+                    variant = "fig-hero" if column == 1 else "fig-secondary"
+                    caption = f"{figure['caption']} ({figure['source_id'].replace('page_', 'p. ')})"
+                    card = (
+                        f'<section class="card {variant}" data-spatial="block"><h2>{role}</h2>'
+                        f'<figure><img src="../{escape(figure["path"], quote=True)}" '
+                        f'alt="{escape(caption, quote=True)}"><figcaption>{escape(caption)}'
+                        '</figcaption></figure></section>'
                     )
-                    marker2 = '<div class="column" data-column="2">'
-                    if marker2 in html:
-                        html = html.replace(marker2, marker2 + fig2_card, 1)
-                elif extracted_tables:
-                    tbl_html = render_native_table(extracted_tables[0])
-                    chart_html = render_svg_bar_chart(
-                        extracted_tables[0], accent=scoped_colors.accent
-                    )
-                    if tbl_html or chart_html:
-                        tbl_card = (
+                    marker = f'<div class="column" data-column="{column}">'
+                    html = html.replace(marker, marker + card, 1)
+                if not poster_assets[1][1] and extracted_tables:
+                    table = next((tables_by_id[ref["id"]]
+                                  for match in matched_assets if match["section_kind"] == "experiments"
+                                  for ref in match["matched_tables"]), None)
+                    if table:
+                        marker = '<div class="column" data-column="2">'
+                        card = (
                             '<section class="card fig-secondary" data-spatial="block">'
-                            "<h2>Quantitative Results</h2>"
-                            + tbl_html
-                            + chart_html
-                            + "</section>"
+                            '<h2>Experimental evidence</h2>' + render_native_table(table) + '</section>'
                         )
-                        marker2 = '<div class="column" data-column="2">'
-                        if marker2 in html:
-                            html = html.replace(marker2, marker2 + tbl_card, 1)
+                        html = html.replace(marker, marker + card, 1)
             if mode == Mode.SLIDE:
                 section_rst = parse_sections_rst(
                     extracted_sections,
@@ -475,20 +468,38 @@ def run_paper_pipeline(
                     out_path=out / "narrative/section_rst.json",
                 )
                 target_slide_count = int(preferences.get("slide_target_count", 10))
+                progress("narrative_review", modality=mode.value)
                 deck_outline = plan_and_refine_deck(
                     title=pack.title,
                     rst_trees=section_rst,
                     matched_assets=matched_assets,
                     target_slides=target_slide_count,
+                    commitments=commitments,
+                    commitment_path=out / "narrative/commitments.md",
+                    source_sections=extracted_sections,
+                    tables_by_id=tables_by_id,
+                    resume_outline=prior_outline,
                     client=client,
                     out_path=out / "narrative/deck_outline.json",
                 )
+                narrative_passed = deck_outline["passed"]
+                from zephylo.narrative.editorial import editorial_repair_trace
+                unified_trace.extend(editorial_repair_trace(deck_outline))
+                appearance = (discipline_genes(kind)
+                              | validated_genes(scoped_priors.get("v2_genes", {}))
+                              | validated_genes(scoped_priors)
+                              | validated_genes(arcdeck_choices or {}))
+                if arcdeck_choices and normalize_arcdeck_fields(arcdeck_choices) != validated_genes(arcdeck_choices):
+                    raise ValueError("Invalid ArcDeck appearance")
+                from zephylo.contracts.blueprint import PresentationIntent
+
                 deck_blueprint = build_deck_blueprint(
                     deck_outline,
+                    intent=PresentationIntent(target_slides=target_slide_count),
                     tables_by_id=tables_by_id,
-                    rsi_priors=scoped_priors,
+                    rsi_priors=scoped_priors | appearance,
                 )
-                render_deck(deck_blueprint, directory, palette=scoped_colors)
+                deck_files = render_deck(deck_blueprint, directory, palette=scoped_colors)
                 pptx_path = export_deck_pptx(
                     deck_blueprint,
                     directory / "presentation.pptx",
@@ -496,8 +507,7 @@ def run_paper_pipeline(
                     accent_hex=scoped_colors.accent,
                 )
                 pptx_output = str(pptx_path)
-                # Keep slide_01.html validated through the spatial repair gate
-                html = path.read_text(encoding="utf-8")
+
             if mode == Mode.WEB and metadata["figures"]:
                 gallery = (
                     '<section class="card"><h2>Source figures</h2>'
@@ -514,58 +524,134 @@ def run_paper_pipeline(
                     + "</section>"
                 )
                 html = html.replace("</main>", gallery + "</main>")
-            path.write_text(html)
+            if mode != Mode.SLIDE:
+                path.write_text(html)
             progress("spatial", modality=mode.value)
-            controller = RepairController(path, mode)
-            if controller.report.blockers and not client.offline:
-                shot_path = directory / f"{mode.value}_audit.png"
-                try:
+            audited_paths = [path]
+            if mode in (Mode.SLIDE, Mode.POSTER):
+                audited = (
+                    [(directory / file, blueprint)
+                     for file, blueprint in zip(deck_files["slides"], deck_blueprint.slides)]
+                    if mode == Mode.SLIDE else [(path, None)]
+                )
+                audited_paths = [artifact for artifact, _ in audited]
+                mode_spatial = []
+                steps = []
+                for artifact, blueprint in audited:
+                    controller = UnifiedRepairController(
+                        artifact, mode, source_text=source_text, quiz=quiz, slide_blueprint=blueprint,
+                    )
+                    location = artifact.relative_to(out).as_posix()
+                    initial = controller.diagnostic()
+                    unified_trace.append({
+                        "event": "probe", "artifact": artifact.name, "path": location, "before": initial,
+                    })
+                    for description, css in layout_candidates(controller.report, mode):
+                        if not controller.report.blockers:
+                            break
+                        decision = controller.step(AtomicEdit(
+                            old="</head>", new=f"<style>{css}</style></head>", description=description
+                        ))
+                        unified_trace.append({
+                            "event": "repair", "artifact": artifact.name, "path": location, **decision
+                        })
+                        steps.append(RepairStep(
+                            edit=description, before=decision["blockers_before"], after=decision["blockers_after"],
+                            delta_viol=decision["blockers_after"] - decision["blockers_before"],
+                            accepted=decision["accepted"], rolled_back=decision["rolled_back"],
+                        ))
+                    final = controller.diagnostic()
+                    mode_spatial.append(controller.spatial_report)
+                    unified_reports.append({
+                        **final, "path": location, "mode": mode.value,
+                        "probe_modes": {
+                            "spatial": "chromium_geometry", "visual": "chromium_asset_and_coverage",
+                            "content": "source_metric_and_quiz_evidence", "coherence": "rendered_structure",
+                        },
+                    })
+                    unified_trace.append({
+                        "event": "decision", "artifact": artifact.name, "path": location,
+                        "decision": "needs_repair" if final["blockers"] else "accepted",
+                        "before": initial, "after": final,
+                    })
+                save(out / "spatial/issues_report.json", unified_reports)
+                ordered_trace = sorted(unified_trace, key=lambda event: event["event"] == "editorial_repair")
+                save(out / "spatial/repair_trace.json", ordered_trace)
+                if mode == Mode.SLIDE:
+                    from zephylo.library.slide_templates import apply_rendered_quality
+                    final_quality = [item for item in unified_reports if item["mode"] == "slide"]
+                    deck_blueprint = apply_rendered_quality(deck_blueprint, final_quality)
+                    save(directory / "deck_blueprint.json", deck_blueprint.model_dump(mode="json"))
+                    screenshot_dir = directory / "png"
+                    screenshot_dir.mkdir(exist_ok=True)
                     with sync_playwright() as playwright:
                         browser = playwright.chromium.launch()
-                        vp = (
-                            {"width": 2000, "height": 1415}
-                            if mode == Mode.POSTER
-                            else {"width": 1440, "height": 900}
-                            if mode == Mode.WEB
-                            else {"width": 1280, "height": 720}
-                        )
-                        page = browser.new_page(viewport=vp)
-                        page.goto(path.as_uri())
-                        page.screenshot(path=str(shot_path))
+                        page = browser.new_page(viewport={"width": 1280, "height": 720})
+                        for artifact in audited_paths:
+                            page.goto(artifact.as_uri(), wait_until="load")
+                            page.evaluate("document.fonts.ready")
+                            page.screenshot(path=str(screenshot_dir / f"{artifact.stem}.png"))
                         browser.close()
-                except Exception:
-                    shot_path = None
-                for visual_edit in propose_visual_repairs(
-                    path.read_text(), controller.report, shot_path, mode, client
-                ):
+                spatial = SpatialReport(
+                    mode=mode, observations=sum(report.observations for report in mode_spatial),
+                    violations=[issue for report in mode_spatial for issue in report.violations],
+                    measurements={f"{artifact.name}:{key}": value
+                                  for artifact, report in zip(audited_paths, mode_spatial)
+                                  for key, value in report.measurements.items()}
+                    if len(mode_spatial) > 1 else mode_spatial[0].measurements,
+                )
+            else:
+                controller = RepairController(path, mode)
+                if controller.report.blockers and not client.offline:
+                    shot_path = directory / f"{mode.value}_audit.png"
+                    try:
+                        with sync_playwright() as playwright:
+                            browser = playwright.chromium.launch()
+                            vp = (
+                                {"width": 2000, "height": 1415}
+                                if mode == Mode.POSTER
+                                else {"width": 1440, "height": 900}
+                                if mode == Mode.WEB
+                                else {"width": 1280, "height": 720}
+                            )
+                            page = browser.new_page(viewport=vp)
+                            page.goto(path.as_uri())
+                            page.screenshot(path=str(shot_path))
+                            browser.close()
+                    except Exception:
+                        shot_path = None
+                    for visual_edit in propose_visual_repairs(
+                        path.read_text(), controller.report, shot_path, mode, client
+                    ):
+                        if not controller.report.blockers:
+                            break
+                        if path.read_text().count(visual_edit.old) == 1:
+                            controller.step(visual_edit)
+                edits = [
+                    (
+                        "header h1{font-size:",
+                        "header h1{overflow-wrap:anywhere;font-size:",
+                        "Wrap long scientific titles",
+                    ),
+                    (
+                        "main{display:grid;",
+                        "main{display:grid;align-content:start;",
+                        "Align grid content",
+                    ),
+                    ("footer{", "footer{overflow-wrap:anywhere;", "Wrap source locators"),
+                ]
+                for old, new, description in edits:
                     if not controller.report.blockers:
                         break
-                    if path.read_text().count(visual_edit.old) == 1:
-                        controller.step(visual_edit)
-            edits = [
-                (
-                    "header h1{font-size:",
-                    "header h1{overflow-wrap:anywhere;font-size:",
-                    "Wrap long scientific titles",
-                ),
-                (
-                    "main{display:grid;",
-                    "main{display:grid;align-content:start;",
-                    "Align grid content",
-                ),
-                ("footer{", "footer{overflow-wrap:anywhere;", "Wrap source locators"),
-            ]
-            for old, new, description in edits:
-                if not controller.report.blockers:
-                    break
-                if path.read_text().count(old) == 1:
-                    controller.step(
-                        AtomicEdit(old=old, new=new, description=description)
-                    )
-            reports.append(controller.report)
-            repairs.extend(controller.steps)
+                    if path.read_text().count(old) == 1:
+                        controller.step(
+                            AtomicEdit(old=old, new=new, description=description)
+                        )
+                spatial, steps = controller.report, controller.steps
+            reports.append(spatial)
+            repairs.extend(steps)
             save(
-                out / f"{mode.value}_spatial_metrics.json", controller.report.as_dict()
+                out / f"{mode.value}_spatial_metrics.json", spatial.as_dict()
             )
             save(
                 out / "spatial_metrics.json",
@@ -596,10 +682,10 @@ def run_paper_pipeline(
                     )
                     browser.close()
             credit = evaluate_deliverable(
-                path.read_text(),
+                "\n".join(artifact.read_text() for artifact in audited_paths),
                 quiz,
-                controller.report,
-                controller.steps,
+                spatial,
+                steps,
                 source_text=" ".join(source.excerpt for source in pack.sources),
                 client=client,
             )
@@ -615,16 +701,16 @@ def run_paper_pipeline(
                 episode_id=uuid.uuid4().hex,
                 paper_id=out.name,
                 mode=mode,
-                spatial_blockers=controller.report.blockers,
+                spatial_blockers=spatial.blockers,
                 quiz_score=credit.quiz_retention,
                 fidelity=credit.scientific_rigor,
-                cost=float(len(controller.steps)),
+                cost=float(len(steps)),
                 failure_stage=failure,
                 evidence=[
                     str(path),
                     "Deterministic lexical quiz proxy; not human validation",
                 ],
-                repairs=controller.steps,
+                repairs=steps,
                 scores={key: getattr(credit, key) for key in OBJECTIVES},
                 stage_gradients=credit.stage_gradients,
                 policy_id=context.get("policy_id", policy.policy_id),
@@ -651,7 +737,8 @@ def run_paper_pipeline(
         )
         status = (
             "complete"
-            if all(report.blockers == 0 for report in reports)
+            if narrative_passed and all(report.blockers == 0 for report in reports)
+            and all(report["blockers"] == 0 for report in unified_reports)
             else "needs_repair"
         )
         progress("finished", status, outputs=outputs)

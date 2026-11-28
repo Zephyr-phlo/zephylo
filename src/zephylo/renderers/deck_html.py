@@ -1,6 +1,8 @@
 """Multi-slide HTML deck renderer supporting all 14 ArcDeck templates & 18 primitives."""
 
 from html import escape
+from zephylo.library.arcdeck_themes import ornaments, resolve_appearance
+from zephylo.narrative.slide_quality import bullet_parts, visible_copy
 import json
 from pathlib import Path
 from typing import Any
@@ -10,7 +12,6 @@ from zephylo.contracts.design import Palette
 from zephylo.library.slide_templates import DIALECTS, SLIDE_TEMPLATES
 from zephylo.library.visual_primitives import (
     render_native_table,
-    render_svg_bar_chart,
     render_visual_element,
 )
 
@@ -28,10 +29,10 @@ header h1{font-size:28px;line-height:1.18;margin:0;color:#0F172A;letter-spacing:
 .cover-bar{width:84px;height:5px;background:var(--accent);border-radius:3px}
 main{min-height:0;display:grid;gap:26px;align-items:stretch}
 .tpl-t1 main{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-.tpl-t14 main{grid-template-columns:1fr 1fr}
+.tpl-t14 main{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}.tpl-t14 .ve-box{grid-column:1/-1}
 .tpl-t2 main{grid-template-columns:0.86fr 1.14fr}
 .tpl-t3 main{grid-template-columns:1.14fr 0.86fr}
-.tpl-t4 main{grid-template-columns:1fr;grid-template-rows:1.18fr 0.82fr}
+.tpl-t4 main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;gap:13px}
 .tpl-t5 main,.tpl-t6 main,.tpl-t7 main,.tpl-t8 main{grid-template-columns:1fr 1fr;grid-template-rows:1.15fr 0.85fr}
 .tpl-t11 main{grid-template-columns:0.9fr 1.1fr}
 .tpl-t12 main{grid-template-columns:1.1fr 0.9fr}
@@ -76,32 +77,111 @@ figcaption{font-size:13px;color:#475569;text-align:center;line-height:1.35}
 .tbl-caption{font-size:13px;font-weight:600;color:#475569;margin-bottom:6px}
 .academic-table{width:100%;border-collapse:collapse;font-size:14px}
 .academic-table th{border-top:2px solid #0F172A;border-bottom:1.5px solid #0F172A;padding:7px 10px;text-align:left;color:#0F172A;font-weight:700}
-.academic-table td{padding:7px 10px;border-bottom:1px solid #E2E8F0;color:#334155}
+.academic-table td{padding:5px 8px;color:#334155}.academic-table tbody tr:last-child td{border-bottom:2px solid #0F172A}
 .academic-table tr.best-row td{font-weight:700;color:var(--accent);background:#F8FAFC;border-bottom:2px solid #0F172A}
 .svg-chart-wrap{width:100%;max-height:220px}
 footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569;border-top:1px solid #E2E8F0;padding-top:6px}
+
+.canvas{background:#f5f7fb;border-top:6px solid var(--accent);padding-top:24px;padding-bottom:22px}
+.canvas.tpl-t19{background:linear-gradient(135deg,#f8faff,#edf1fb)}
+header{border-bottom:1px solid #dbe2ee}
+header h1{font-size:33px;line-height:1.12}
+.text-pane{padding:19px 22px;background:#fff;border:1px solid #e1e7f0;border-radius:14px;align-self:start}
+.takeaway{font-size:21px;color:#202e49;margin-bottom:13px}
+.bullets{font-size:18px;gap:11px}.bullets strong{color:var(--accent)}
+.tpl-t2 .img-pane,.tpl-t3 .img-pane,.tpl-t2 .text-pane,.tpl-t3 .text-pane{align-self:center}
+figure.img-pane{margin:0;background:#fff;border:1px solid #e0e7f1;border-radius:12px;padding:10px}
+.img-pane img{min-height:0;flex:0 1 auto}
+.tpl-t4 .img-pane img{max-height:255px}
+.tpl-t5 .img-pane img,.tpl-t6 .img-pane img,.tpl-t7 .img-pane img,.tpl-t8 .img-pane img,.tpl-t10 .img-pane img{max-height:207px}
+.tpl-t14 main{grid-template-rows:auto auto;align-content:center}
+.tpl-t1 main{grid-template-rows:auto auto;align-content:center;gap:28px}
+.ve-box{align-self:center}.ve-stat,.ve-card,.ve-step,.ve-pane{box-shadow:0 4px 13px #172c5414}
+.ve-stat{padding:25px 24px;background:#eaf0fb;border:1px solid #d9e3f2;border-top:5px solid var(--accent);border-radius:12px}
+.ve-stat strong{font-size:36px;line-height:1.12;color:#172d58}
+.ve-stat span{font-size:16px;line-height:1.35}
+.ve-card,.ve-pane,.ve-step{background:#fff;padding:19px}
+.ve-card strong,.ve-pane strong,.ve-step strong{font-size:19px;color:#182f55}
+.ve-card small,.ve-pane small,.ve-step small{font-size:16px}
+.ve-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.native-table-wrap{background:#fff;padding:9px 14px;border:1px solid #e1e7f0;border-radius:10px}
+.tbl-caption{text-align:left;font-size:15px}
+.academic-table tbody tr.best-row td{background:#edf2fc;color:#182e59}
 """
 
 
 def _render_figure(path: "str", caption: "str", asset_prefix: "str" = "../") -> "str":
     """Render one bound paper figure with clean caption."""
     src = path if path.startswith(("http", "/", "..")) else asset_prefix + path
-    cap = f"<figcaption>{escape(caption[:130])}</figcaption>" if caption else ""
+    cap = f"<figcaption>{escape(visible_copy(caption))}</figcaption>" if caption else ""
     return f'<figure class="img-pane" data-spatial="block"><img src="{escape(src, quote=True)}" alt="{escape(caption[:80], quote=True)}">{cap}</figure>'
+
+
+def _styled_bullet(text):
+    anchor, speech = bullet_parts(text)
+    return (f"<strong>{escape(anchor)}</strong> " if anchor else "") + escape(speech)
 
 
 def _render_text_pane(slide: "SlideBlueprint", bullets: "list[str] | None" = None) -> "str":
     """Render takeaway + bullets cleanly."""
     items = bullets if bullets is not None else slide.bullets
     takeaway = f'<p class="takeaway">{escape(slide.takeaway)}</p>' if slide.takeaway else ""
+    if not items and not takeaway:
+        return "<div></div>"
     ul = (
         '<ul class="bullets">'
-        + "".join(f"<li>{escape(b)}</li>" for b in items[:4])
+        + "".join(f"<li>{_styled_bullet(b)}</li>" for b in items[:4])
         + "</ul>"
         if items
         else ""
     )
     return f'<div class="text-pane" data-spatial="block">{takeaway}{ul}</div>'
+
+
+ARC_CSS = """
+.canvas.arcdeck{position:relative;isolation:isolate;border:0;background:var(--arc-canvas);
+color:var(--arc-ink);font-family:var(--arc-body),Arial,sans-serif}
+.canvas.arcdeck.tpl-t19{background-color:var(--arc-canvas);background-image:linear-gradient(135deg,var(--arc-canvas),var(--arc-cover_end))}
+.arcdeck .arc-ornaments{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.arcdeck .arc-ornament{position:absolute}
+.arcdeck header{border-color:var(--arc-rule)}
+.arcdeck header h1,.arcdeck .cover-box h1{font-family:var(--arc-head),Georgia,serif;color:var(--arc-ink)}
+:where(.arcdeck) .cover-box h1{max-width:1040px;font-size:52px}
+.arcdeck .takeaway,.arcdeck .bullets,.arcdeck .academic-table th,.arcdeck .academic-table td{color:var(--arc-ink)}
+.arcdeck .cover-box p,.arcdeck footer,.arcdeck .tbl-caption{color:var(--arc-muted)}
+.arcdeck .text-pane,.arcdeck .native-table-wrap{background:var(--arc-card);border-color:var(--arc-rule)}
+.arcdeck .academic-table th,.arcdeck .academic-table tbody tr:last-child td{border-color:var(--arc-muted)}
+.arcdeck .academic-table tbody tr.best-row td{background:var(--arc-table_highlight);color:var(--arc-ink)}
+.arcdeck .ve-box strong,.arcdeck .ve-box small,.arcdeck .ve-stat span,.arcdeck .ve-num{color:var(--arc-primitive_ink)}
+.arcdeck .ve-idx{background:var(--arc-primitive_ink);color:var(--arc-primitive_card)}
+.arcdeck .ve-stat,.arcdeck .ve-step,.arcdeck .ve-card,.arcdeck .ve-pane,.arcdeck .ve-row,
+.arcdeck .ve-tier,.arcdeck .ve-banner,.arcdeck .ve-equation{background:var(--arc-primitive_card);border-color:var(--arc-primitive_edge)}
+.arcdeck[data-decoration="5"] .text-pane{background:var(--arc-card-glass);box-shadow:0 7px 22px #1820431a}
+.arcdeck .eyebrow,.arcdeck .bullets strong{color:var(--arc-accent)}
+"""
+
+
+def _arc_html(appearance, slide_number, cover):
+    """Render the shared corner/edge ornaments behind the content grid."""
+    tokens = resolve_appearance(appearance, slide_number, cover)
+    styles = []
+    for key, value in tokens.items():
+        if key != "palette":
+            value = f'"{value}"' if key.endswith("_font") else f"#{value}"
+            styles.append(f"--arc-{key.removesuffix('_font')}:{value}")
+    styles.extend((f"--accent:#{tokens['accent']}", f"--arc-card-glass:#{tokens['card']}EB"))
+    shapes = []
+    for o in ornaments(appearance.arcdeck_design, tokens, cover):
+        color = f"#{o.color}"
+        fill = f"linear-gradient(90deg,{color},#{o.second})" if o.second else color
+        paint = f"border:2px solid {color}" if o.outline else f"background:{fill}"
+        radius = "50%" if o.shape == "ellipse" else "0"
+        shapes.append(
+            f'<i class="arc-ornament" style="left:{o.x}px;top:{o.y}px;width:{o.width}px;'
+            f'height:{o.height}px;opacity:{o.opacity/100};border-radius:{radius};{paint}"></i>'
+        )
+    metrics = f'data-decoration="{appearance.arcdeck_design}" data-master="{appearance.arcdeck_pptx_template}" data-arc-palette="{tokens["palette"]}"'
+    return ":root{" + ";".join(styles) + "}", metrics, '<div class="arc-ornaments" aria-hidden="true">' + "".join(shapes) + '</div>'
 
 
 def render_single_slide(
@@ -111,6 +191,7 @@ def render_single_slide(
     accent: "str" = "#4338CA",
     dialect_name: "str" = "apple_keynote",
     asset_prefix: "str" = "../",
+    appearance=None,
 ) -> "str":
     """Render one SlideBlueprint using its exact ArcDeck template ID & ReDeck Dialect."""
     dialect = DIALECTS.get(dialect_name, DIALECTS["apple_keynote"])
@@ -121,16 +202,21 @@ def render_single_slide(
         f"--card-bg:{dialect['card_bg']};--border:{dialect['border']};"
         f"--header-rule:{dialect['header_rule']}}}"
     )
+    style_class, style_data, decorations = "", "", ""
+    if appearance:
+        arc_vars, style_data, decorations = _arc_html(appearance, slide.slide_number, tpl == "T19_TitleSection")
+        vars_css += arc_vars
+        style_class = " arcdeck"
     sources_str = " · ".join(s.replace("page_", "p.") for s in slide.source_ids[:5]) or "Source grounded"
     footer = (
         f'<footer data-spatial="block"><span>Sources: {escape(sources_str)}</span>'
-        f'<span>{slide.slide_number} / {total_slides} · {escape(tpl)}</span></footer>'
+        f'<span>{slide.slide_number} / {total_slides}</span></footer>'
     )
 
     if tpl == "T19_TitleSection":
         body = (
-            f'<div class="canvas {spec.css_class}" data-canvas="slide">'
-            f'<div class="cover-box" data-spatial="block"><span class="eyebrow">ZEPHYLO v2.0 · SCIENTIFIC DECK</span>'
+            f'<div class="canvas {spec.css_class}{style_class}" data-canvas="slide" {style_data}>{decorations}'
+            f'<div class="cover-box" data-spatial="block"><span class="eyebrow">RESEARCH PRESENTATION</span>'
             f'<div class="cover-bar"></div><h1>{escape(slide.title)}</h1>'
             f'<p>{escape(slide.takeaway)}</p></div>{footer}</div>'
         )
@@ -148,7 +234,6 @@ def render_single_slide(
             for i, path in enumerate(slide.figure_paths)
         ]
         table_html = render_native_table(slide.table_data) if slide.table_data else ""
-        chart_html = render_svg_bar_chart(slide.table_data, accent=accent) if slide.table_data else ""
         ve_html = (
             render_visual_element(
                 slide.visual_element or "callout_cards",
@@ -163,19 +248,27 @@ def render_single_slide(
             mid = max(1, len(slide.bullets) // 2)
             inner = _render_text_pane(slide, slide.bullets[:mid]) + _render_text_pane(
                 slide.model_copy(update={"takeaway": ""}), slide.bullets[mid:]
-            )
+            ) + ve_html
         elif tpl == "T2_ImageRight" and figs:
             inner = _render_text_pane(slide) + figs[0]
         elif tpl == "T3_ImageLeft" and figs:
             inner = figs[0] + _render_text_pane(slide)
         elif tpl == "T4_ImageTop":
-            top = (table_html + chart_html) if table_html else (figs[0] if figs else ve_html)
+            top = table_html if table_html else (figs[0] if figs else ve_html)
             inner = f"<div>{top}</div>" + _render_text_pane(slide)
-        elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage"):
-            top_imgs = "".join(figs[:2]) if figs else ve_html
-            inner = f'<div class="img-row" style="grid-column:1/-1">{top_imgs}</div>' + (
-                f'<div style="grid-column:1/-1">{_render_text_pane(slide)}</div>'
-            )
+        elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage", "T7_2x2_BottomImage"):
+            graphic = '<div class="img-row" style="grid-column:1/-1">' + "".join(figs[:2]) + '</div>'
+            if tpl == "T5_TwoImages2":
+                text = '<div style="grid-column:1/-1">' + _render_text_pane(slide) + '</div>'
+            else:
+                text = _render_text_pane(slide, slide.bullets[:1]) + _render_text_pane(
+                    slide.model_copy(update={"takeaway": ""}), slide.bullets[1:]
+                )
+            inner = text + graphic if tpl == "T7_2x2_BottomImage" else graphic + text
+        elif tpl == "T8_2x2_AltTextImg":
+            first = _render_text_pane(slide, slide.bullets[:1])
+            other = _render_text_pane(slide.model_copy(update={"takeaway": ""}), slide.bullets[1:])
+            inner = first + (figs[0] if figs else "") + (figs[1] if len(figs) > 1 else "") + other
         elif tpl in ("T11_ImageRight2", "T12_ImageLeft2"):
             stack = f'<div class="img-stack">{"".join(figs[:2])}</div>'
             inner = (_render_text_pane(slide) + stack) if tpl == "T11_ImageRight2" else (stack + _render_text_pane(slide))
@@ -187,13 +280,13 @@ def render_single_slide(
             inner = _render_text_pane(slide) + (ve_html or table_html or (figs[0] if figs else ""))
 
         body = (
-            f'<div class="canvas {spec.css_class}" data-canvas="slide">'
+            f'<div class="canvas {spec.css_class}{style_class}" data-canvas="slide" {style_data}>{decorations}'
             f"{header}<main>{inner}</main>{footer}</div>"
         )
 
     return (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        f"<title>{escape(slide.title)}</title><style>{vars_css}{DECK_CSS}</style></head>"
+        f"<title>{escape(slide.title)}</title><style>{vars_css}{DECK_CSS}{ARC_CSS if appearance else ""}</style></head>"
         f"<body>{body}</body></html>"
     )
 
@@ -219,6 +312,7 @@ def render_deck(
             accent=accent,
             dialect_name=deck.intent.dialect,
             asset_prefix="../",
+            appearance=deck.intent.appearance,
         )
         (out / filename).write_text(html, encoding="utf-8")
         slide_files.append(filename)

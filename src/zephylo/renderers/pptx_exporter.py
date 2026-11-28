@@ -14,9 +14,17 @@ from typing import Any
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Inches, Pt
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.oxml.ns import qn
+from zephylo.library.arcdeck_themes import ASSETS, CATALOG, ornaments, resolve_appearance
+from PIL import Image
+from zephylo.narrative.slide_quality import bullet_parts, visible_copy
+from zephylo.library.visual_primitives import table_caption
 
 from zephylo.contracts.blueprint import DeckBlueprint, SlideBlueprint
+from zephylo.library.visual_primitives import table_excerpt
 
 
 def _rgb(hex_color: "str", fallback: "tuple[int, int, int]" = (67, 56, 202)) -> "RGBColor":
@@ -32,33 +40,19 @@ def _rgb(hex_color: "str", fallback: "tuple[int, int, int]" = (67, 56, 202)) -> 
 
 def _add_picture_fit(
     slide: "Any", img_path: "Path", left: "float", top: "float", max_w: "float", max_h: "float"
-) -> "None":
+) -> "Any":
     """Insert an image into a bounding box while preserving its exact aspect ratio."""
-    if not img_path.is_file():
-        return
-    try:
-        from PIL import Image
-
-        with Image.open(img_path) as im:
-            w_px, h_px = im.size
-        ratio = w_px / max(1, h_px)
-        if max_w / max(0.1, max_h) > ratio:
-            draw_h = max_h
-            draw_w = max_h * ratio
-        else:
-            draw_w = max_w
-            draw_h = max_w / max(0.1, ratio)
-        offset_x = left + (max_w - draw_w) / 2
-        offset_y = top + (max_h - draw_h) / 2
-        slide.shapes.add_picture(
-            str(img_path),
-            Inches(offset_x),
-            Inches(offset_y),
-            width=Inches(draw_w),
-            height=Inches(draw_h),
-        )
-    except Exception:
-        slide.shapes.add_picture(str(img_path), Inches(left), Inches(top), width=Inches(max_w))
+    with Image.open(img_path) as im:
+        width, height = im.size
+    scale = min(max_w / width, max_h / height)
+    draw_w, draw_h = width * scale, height * scale
+    return slide.shapes.add_picture(
+        str(img_path),
+        Inches(left + (max_w - draw_w) / 2),
+        Inches(top + (max_h - draw_h) / 2),
+        width=Inches(draw_w),
+        height=Inches(draw_h),
+    )
 
 
 def _add_bullets(
@@ -70,11 +64,15 @@ def _add_bullets(
     width: "float",
     height: "float",
     accent: "RGBColor",
+    *,
+    centered=False,
 ) -> "None":
     """Add an editable native textbox with takeaway header and bullet points."""
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = box.text_frame
     tf.word_wrap = True
+    if centered:
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     first = True
     if takeaway:
         p = tf.paragraphs[0]
@@ -87,7 +85,14 @@ def _add_bullets(
     for bullet in bullets[:4]:
         p = tf.paragraphs[0] if first else tf.add_paragraph()
         first = False
-        p.text = "• " + bullet
+        anchor, speech = bullet_parts(bullet)
+        p.add_run().text = "• "
+        if anchor:
+            lead = p.add_run()
+            lead.text = anchor + " "
+            lead.font.bold = True
+            lead.font.color.rgb = accent
+        p.add_run().text = speech
         p.font.size = Pt(14)
         p.font.color.rgb = RGBColor(30, 41, 59)
         p.space_after = Pt(7)
@@ -103,30 +108,39 @@ def _add_native_table(
     accent: "RGBColor",
 ) -> "None":
     """Render an editable native PowerPoint Table shape."""
-    headers = table_data.get("headers", [])[:6]
-    rows = table_data.get("rows", [])[:5]
+    headers, rows = table_excerpt(table_data)
     if not headers or not rows:
         return
     shape = slide.shapes.add_table(
         len(rows) + 1, len(headers), Inches(left), Inches(top), Inches(width), Inches(height)
     )
-    tbl = shape.table
-    for c_idx, head in enumerate(headers):
-        cell = tbl.cell(0, c_idx)
-        cell.text = str(head)[:40]
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = accent
-        for p in cell.text_frame.paragraphs:
-            p.font.size = Pt(11)
-            p.font.bold = True
-            p.font.color.rgb = RGBColor(255, 255, 255)
-    for r_idx, row in enumerate(rows, start=1):
-        for c_idx, val in enumerate(row[: len(headers)]):
-            cell = tbl.cell(r_idx, c_idx)
-            cell.text = str(val)[:40]
-            for p in cell.text_frame.paragraphs:
-                p.font.size = Pt(10.5)
-                p.font.color.rgb = RGBColor(15, 23, 42)
+    table = shape.table
+    table.first_row = False
+    table.horz_banding = False
+    for row_index, row in enumerate([headers, *rows]):
+        for col_index, value in enumerate(row):
+            cell = table.cell(row_index, col_index)
+            cell.text = visible_copy(str(value))
+            cell.fill.solid()
+            featured = row[0].casefold().startswith(("ours", "flashattention"))
+            cell.fill.fore_color.rgb = RGBColor(235, 242, 254) if featured else RGBColor(255, 255, 255)
+            props = cell._tc.get_or_add_tcPr()
+            for edge in ("lnL", "lnR", "lnT", "lnB"):
+                line = OxmlElement(f"a:{edge}")
+                if (edge == "lnT" and row_index == 0) or (edge == "lnB" and row_index in (0, len(rows))):
+                    line.set("w", "19050" if edge == "lnT" or row_index == len(rows) else "12700")
+                    fill = OxmlElement("a:solidFill")
+                    ink = OxmlElement("a:srgbClr")
+                    ink.set("val", "0F172A")
+                    fill.append(ink)
+                    line.append(fill)
+                else:
+                    line.append(OxmlElement("a:noFill"))
+                props.insert(len(props) - 1, line)
+            for paragraph in cell.text_frame.paragraphs:
+                paragraph.font.size = Pt(11 if row_index == 0 else 10.5)
+                paragraph.font.bold = row_index == 0
+                paragraph.font.color.rgb = RGBColor(15, 23, 42)
 
 
 def _add_visual_cards(
@@ -137,31 +151,159 @@ def _add_visual_cards(
     width: "float",
     height: "float",
     accent: "RGBColor",
+    tokens=None,
 ) -> "None":
     """Draw editable rounded-rectangle visual cards for programmatic visual elements."""
-    items = bp.visual_items[:4] if bp.visual_items else [{"label": bp.archetype.title(), "sublabel": bp.takeaway[:80]}]
+    kind = bp.visual_element
+    items = bp.visual_items[:1] if kind in ("banner_quote", "equation_highlight") else bp.visual_items[:4]
     count = len(items)
-    gap = 0.2
-    card_w = (width - gap * (count - 1)) / max(1, count)
+    gap = .16
+    stacked = kind in ("hierarchy", "stacked_list", "pyramid", "funnel")
+    process = kind in ("process_flow", "timeline", "cycle")
+    matrix = kind in ("matrix", "radial") and count > 2
     for idx, item in enumerate(items):
-        x = left + idx * (card_w + gap)
+        x, y = left, top
+        w, h = width, height
+        if stacked:
+            h = (height - gap * (count - 1)) / count
+            if kind in ("pyramid", "funnel"):
+                level = idx if kind == "pyramid" else count - 1 - idx
+                w = width * (.58 + .42 * level / max(1, count - 1))
+                x += (width - w) / 2
+            y += idx * (h + gap)
+        elif matrix:
+            w, h = (width - gap) / 2, (height - gap) / 2
+            x += idx % 2 * (w + gap)
+            y += idx // 2 * (h + gap)
+        else:
+            separator = .32 if process else gap
+            w = (width - separator * (count - 1)) / count
+            x += idx * (w + separator)
+            if process and idx < count - 1:
+                arrow = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(x + w + .055),
+                                               Inches(top + height / 2 - .09), Inches(.19), Inches(.18))
+                arrow.fill.solid()
+                arrow.fill.fore_color.rgb = _rgb(tokens["primitive_edge"]) if tokens else accent
+                arrow.line.fill.background()
         rect = slide.shapes.add_shape(
-            MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(top), Inches(card_w), Inches(height)
+            MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h)
         )
+        rect.name = "ArcDeck primitive card"
         rect.fill.solid()
-        rect.fill.fore_color.rgb = RGBColor(248, 250, 252)
-        rect.line.color.rgb = accent if idx == count - 1 or item.get("tone") == "positive" else RGBColor(203, 213, 225)
+        rect.fill.fore_color.rgb = _rgb(tokens["primitive_card"]) if tokens else RGBColor(248, 250, 252)
+        rect.line.color.rgb = _rgb(tokens["primitive_edge"]) if tokens else (
+            accent if idx == count - 1 or item.get("tone") == "positive" else RGBColor(203, 213, 225)
+        )
         tf = rect.text_frame
         tf.word_wrap = True
         p0 = tf.paragraphs[0]
-        p0.text = str(item.get("label", ""))[:36]
-        p0.font.size = Pt(13)
+        metric = bp.visual_element == "stats_callout"
+        p0.text = str(item.get("sublabel" if metric else "label", ""))
+        p0.font.size = Pt(25 if metric else 12 if stacked or matrix else 17)
         p0.font.bold = True
-        p0.font.color.rgb = accent
+        p0.font.color.rgb = _rgb(tokens["primitive_ink"]) if tokens else accent
+        subtitle = str(item.get("label" if metric else "sublabel", ""))
+        if stacked:
+            p0.add_run().text = "   " + subtitle
+            continue
         p1 = tf.add_paragraph()
-        p1.text = str(item.get("sublabel", ""))[:85]
-        p1.font.size = Pt(11)
-        p1.font.color.rgb = RGBColor(51, 65, 85)
+        p1.text = subtitle
+        p1.font.size = Pt(11 if matrix else 13)
+        p1.font.color.rgb = _rgb(tokens["primitive_ink"]) if tokens else RGBColor(51, 65, 85)
+
+
+def _paint_gradient(parent, start, end, opacity=100, angle=0):
+    """Apply an editable DrawingML gradient."""
+    for child in list(parent):
+        if child.tag in (qn("a:solidFill"), qn("a:noFill"), qn("a:gradFill")):
+            parent.remove(child)
+    gradient = OxmlElement("a:gradFill")
+    stops = OxmlElement("a:gsLst")
+    for position, color in ((0, start), (100000, end)):
+        stop = OxmlElement("a:gs")
+        stop.set("pos", str(position))
+        pigment = OxmlElement("a:srgbClr")
+        pigment.set("val", color.upper())
+        alpha = OxmlElement("a:alpha")
+        alpha.set("val", str(opacity * 1000))
+        pigment.append(alpha)
+        stop.append(pigment)
+        stops.append(stop)
+    gradient.append(stops)
+    line = OxmlElement("a:lin")
+    line.set("ang", str(angle))
+    line.set("scaled", "1")
+    gradient.append(line)
+    parent.insert(0, gradient)
+
+
+def _arc_presentation(appearance):
+    """Open the original master package and isolate inherited layout ornamentation."""
+    asset = CATALOG["masters"][str(appearance.arcdeck_pptx_template)]
+    prs = Presentation(ASSETS / asset["file"])
+    for layout in prs.slide_layouts:
+        layout._element.set("showMasterSp", "0")
+        for shape in list(layout.shapes):
+            if not shape.is_placeholder:
+                shape._element.getparent().remove(shape._element)
+    return prs
+
+
+def _arc_chrome(slide, appearance, tokens, cover):
+    """Draw native shapes using the same protected margin model as HTML."""
+    for placeholder in list(slide.placeholders):
+        placeholder._element.getparent().remove(placeholder._element)
+    slide._element.set("showMasterSp", "0")
+    slide.background.fill.solid()
+    slide.background.fill.fore_color.rgb = _rgb(tokens["canvas"])
+    if cover:
+        props = slide._element.cSld.bg.bgPr
+        _paint_gradient(props, tokens["canvas"], tokens["cover_end"], angle=2700000)
+    for o in ornaments(appearance.arcdeck_design, tokens, cover):
+        shape = slide.shapes.add_shape(MSO_SHAPE.OVAL if o.shape == "ellipse" else MSO_SHAPE.RECTANGLE,
+                                      Inches(o.x / 96), Inches(o.y / 96),
+                                      Inches(o.width / 96), Inches(o.height / 96))
+        shape.name = "ArcDeck perimeter ornament"
+        if o.outline:
+            shape.fill.background()
+            shape.line.color.rgb = _rgb(o.color)
+            shape.line.width = Pt(1.5)
+            pigment = shape._element.xpath(".//a:ln/a:solidFill/a:srgbClr")[0]
+            alpha = OxmlElement("a:alpha")
+            alpha.set("val", str(o.opacity * 1000))
+            pigment.append(alpha)
+        else:
+            shape.line.fill.background()
+            _paint_gradient(shape._element.spPr, o.color, o.second or o.color, o.opacity)
+
+
+def _arc_text_style(slide, tokens, first_content, cover):
+    """Apply the catalog's text roles to native text and table cells."""
+    content = list(slide.shapes)[first_content:]
+    for shape in content:
+        if shape.has_table:
+            for row in shape.table.rows:
+                for cell in row.cells:
+                    featured = str(cell.fill.fore_color.rgb) != "FFFFFF"
+                    cell.fill.fore_color.rgb = _rgb(tokens["table_highlight"] if featured else tokens["card"])
+                    for paragraph in cell.text_frame.paragraphs:
+                        paragraph.font.name = tokens["body_font"]
+                        paragraph.font.color.rgb = _rgb(tokens["ink"])
+                    for edge in cell._tc.xpath("./a:tcPr/a:lnT/a:solidFill/a:srgbClr | ./a:tcPr/a:lnB/a:solidFill/a:srgbClr"):
+                        edge.set("val", tokens["muted"])
+        if not shape.has_text_frame:
+            continue
+        primitive = shape.name.startswith("ArcDeck primitive")
+        for paragraph in shape.text_frame.paragraphs:
+            large = paragraph.font.size is not None and paragraph.font.size.pt >= 24
+            paragraph.font.name = tokens["head_font"] if large and not primitive else tokens["body_font"]
+            if primitive:
+                continue
+            paragraph.font.color.rgb = _rgb(tokens["muted"] if (cover and not large) or
+                                            (paragraph.font.size is not None and paragraph.font.size.pt <= 11)
+                                            else tokens["ink"])
+            for run in paragraph.runs:
+                run.font.name = paragraph.font.name
 
 
 def export_deck_pptx(
@@ -170,17 +312,39 @@ def export_deck_pptx(
     *,
     assets_root: "Path",
     accent_hex: "str" = "#4338CA",
+    pptx_template: int | None = None,
 ) -> "Path":
     """Export a validated DeckBlueprint to a native editable 16:9 .pptx file."""
-    prs = Presentation()
-    prs.slide_width = Inches(13.333)
+    appearance = deck.intent.appearance
+    if pptx_template is not None:
+        from zephylo.contracts.blueprint import ArcDeckAppearance
+
+        choices = appearance.model_dump() if appearance else {}
+        appearance = ArcDeckAppearance.model_validate(choices | {"arcdeck_pptx_template": pptx_template})
+    prs = _arc_presentation(appearance) if appearance else Presentation()
+    prs.slide_width = Inches(40 / 3)
     prs.slide_height = Inches(7.5)
-    blank = prs.slide_layouts[6]
+    layouts = {layout.name: layout for layout in prs.slide_layouts}
+    blank = layouts["Blank"]
     accent = _rgb(accent_hex)
     total = len(deck.slides)
 
     for bp in deck.slides:
-        slide = prs.slides.add_slide(blank)
+        cover = bp.template_id == "T19_TitleSection"
+        tokens = resolve_appearance(appearance, bp.slide_number, cover) if appearance else None
+        layout_name = "Title Slide" if cover else bp.template_id
+        slide = prs.slides.add_slide(layouts[layout_name] if appearance else blank)
+        if tokens:
+            _arc_chrome(slide, appearance, tokens, cover)
+            accent = _rgb(tokens["accent"])
+        else:
+            slide.background.fill.solid()
+            slide.background.fill.fore_color.rgb = RGBColor(246, 248, 252)
+            topbar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, Inches(.06))
+            topbar.fill.solid()
+            topbar.fill.fore_color.rgb = accent
+            topbar.line.fill.background()
+        first_content = len(slide.shapes)
         if bp.template_id == "T19_TitleSection":
             bar = slide.shapes.add_shape(
                 MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(2.2), Inches(1.1), Inches(0.08)
@@ -218,49 +382,111 @@ def export_deck_pptx(
             rule.line.fill.background()
 
             fig_files = [assets_root / rel for rel in bp.figure_paths]
+            captions = dict(zip(fig_files, bp.figure_captions))
+
+            def place_picture(image, left, top, width, height):
+                """Preserve the figure and its editable caption in the same slot."""
+                caption = visible_copy(captions.get(image, ""))
+                extra = .48 if caption and tokens else 0
+                picture = _add_picture_fit(slide, image, left, top, width, height - extra)
+                if extra:
+                    box = slide.shapes.add_textbox(Inches(left), picture.top + picture.height + Inches(.02),
+                                                   Inches(width), Inches(extra))
+                    box.text_frame.word_wrap = True
+                    paragraph = box.text_frame.paragraphs[0]
+                    paragraph.text = caption
+                    paragraph.font.size = Pt(10)
+                    paragraph.font.color.rgb = _rgb(tokens["muted"])
+
             tpl = bp.template_id
             if tpl == "T2_ImageRight" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 5.5, 5.1, accent)
-                _add_picture_fit(slide, fig_files[0], 6.45, 1.45, 6.2, 5.1)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 5.5, 5.1, accent, centered=bool(tokens))
+                place_picture(fig_files[0], 6.45, 1.45, 6.2, 5.1)
             elif tpl == "T3_ImageLeft" and fig_files:
-                _add_picture_fit(slide, fig_files[0], 0.65, 1.45, 6.2, 5.1)
-                _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.45, 5.55, 5.1, accent)
+                place_picture(fig_files[0], 0.65, 1.45, 6.2, 5.1)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.45, 5.55, 5.1, accent, centered=bool(tokens))
             elif tpl == "T4_ImageTop":
+                text_top = 4.65
                 if bp.table_data:
-                    _add_native_table(slide, bp.table_data, 0.65, 1.45, 12.0, 2.7, accent)
+                    caption = slide.shapes.add_textbox(Inches(.65), Inches(1.35), Inches(12), Inches(.43))
+                    caption.text_frame.word_wrap = True
+                    paragraph = caption.text_frame.paragraphs[0]
+                    paragraph.text = table_caption(bp.table_data)
+                    paragraph.font.size = Pt(11)
+                    paragraph.font.color.rgb = RGBColor(49, 66, 95)
+                    rows = table_excerpt(bp.table_data)[1]
+                    table_height = min(2.45, .37 * (len(rows) + 1)) if tokens else 2.45
+                    _add_native_table(slide, bp.table_data, .65, 1.8, 12, table_height, accent)
+                    if tokens:
+                        text_top = 1.8 + table_height + .23
                 elif fig_files:
-                    _add_picture_fit(slide, fig_files[0], 0.65, 1.45, 12.0, 3.0)
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 4.65, 12.0, 2.0, accent)
-            elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage") and fig_files:
-                _add_picture_fit(slide, fig_files[0], 0.65, 1.45, 5.8, 3.0)
+                    place_picture(fig_files[0], 0.65, 1.45, 12.0, 3.0)
+                _add_bullets(slide, bp.takeaway, bp.bullets, .65, text_top, 12, 6.65 - text_top, accent)
+            elif tpl == "T7_2x2_BottomImage" and fig_files:
+                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.45, 5.75, 2.25, accent)
+                _add_bullets(slide, "", bp.bullets[1:], 6.85, 1.45, 5.8, 2.25, accent)
+                for idx, image in enumerate(fig_files[:2]):
+                    place_picture(image, .65 + idx * 6.2, 3.8, 5.8, 2.8)
+            elif tpl == "T8_2x2_AltTextImg" and fig_files:
+                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.45, 5.75, 2.4, accent)
+                place_picture(fig_files[0], 6.85, 1.45, 5.8, 2.4)
                 if len(fig_files) > 1:
-                    _add_picture_fit(slide, fig_files[1], 6.85, 1.45, 5.8, 3.0)
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 4.65, 12.0, 2.0, accent)
+                    place_picture(fig_files[1], .65, 4.0, 5.8, 2.55)
+                _add_bullets(slide, "", bp.bullets[1:], 6.85, 4.0, 5.75, 2.55, accent)
+            elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage", "T7_2x2_BottomImage", "T8_2x2_AltTextImg") and fig_files:
+                place_picture(fig_files[0], 0.65, 1.45, 5.8, 3.0)
+                if len(fig_files) > 1:
+                    place_picture(fig_files[1], 6.85, 1.45, 5.8, 3.0)
+                if tpl == "T6_2x2_TopImage":
+                    _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 4.65, 5.75, 2.0, accent)
+                    _add_bullets(slide, "", bp.bullets[1:], 6.85, 4.65, 5.8, 2.0, accent)
+                else:
+                    _add_bullets(slide, bp.takeaway, bp.bullets, .65, 4.65, 12, 2.0, accent)
+            elif tpl in ("T11_ImageRight2", "T12_ImageLeft2") and fig_files:
+                picture_x, text_x = (6.6, 0.65) if tpl == "T11_ImageRight2" else (0.65, 6.6)
+                _add_bullets(slide, bp.takeaway, bp.bullets, text_x, 1.45, 5.8, 5.1, accent)
+                for index, image in enumerate(fig_files):
+                    place_picture(image, picture_x, 1.45 + 2.6 * index, 6.05, 2.45)
+            elif tpl == "T10_3Img_BottomTextTop" and fig_files:
+                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 12, 2.5, accent)
+                for index, image in enumerate(fig_files):
+                    place_picture(image, 0.65 + 4.05 * index, 4.0, 3.85, 2.65)
+            elif tpl == "T9_4Img_2x2Grid" and fig_files:
+                for index, image in enumerate(fig_files):
+                    place_picture(image, 0.65 + 6.1 * (index % 2),
+                                     1.45 + 2.6 * (index // 2), 5.8, 2.45)
             elif tpl == "T14_2Text":
                 mid = max(1, len(bp.bullets) // 2)
                 _add_bullets(slide, bp.takeaway, bp.bullets[:mid], 0.65, 1.45, 5.75, 3.1, accent)
                 _add_bullets(slide, "", bp.bullets[mid:], 6.85, 1.45, 5.8, 3.1, accent)
-                _add_visual_cards(slide, bp, 0.65, 4.8, 12.0, 1.85, accent)
+                _add_visual_cards(slide, bp, 0.65, 4.8, 12.0, 1.85, accent, tokens)
             else:
                 _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 12.0, 2.85, accent)
                 if bp.table_data:
                     _add_native_table(slide, bp.table_data, 0.65, 4.45, 12.0, 2.2, accent)
                 elif fig_files:
-                    _add_picture_fit(slide, fig_files[0], 0.65, 4.45, 12.0, 2.2)
+                    place_picture(fig_files[0], 0.65, 4.45, 12.0, 2.2)
                 else:
-                    _add_visual_cards(slide, bp, 0.65, 4.55, 12.0, 2.1, accent)
+                    _add_visual_cards(slide, bp, 0.65, 4.55, 12.0, 2.1, accent, tokens)
 
         # Crisp footer + native editable Speaker Notes
         fbox = slide.shapes.add_textbox(Inches(0.65), Inches(6.92), Inches(12.0), Inches(0.35))
         fp = fbox.text_frame.paragraphs[0]
         src_txt = " · ".join(s.replace("page_", "p.") for s in bp.source_ids[:5])
-        fp.text = f"Sources: {src_txt}    |    {bp.slide_number} / {total} · {bp.template_id}"
+        fp.text = f"Sources: {src_txt}    |    {bp.slide_number} / {total}"
+        if not tokens:
+            fp.text += f" · {bp.template_id}"
         fp.font.size = Pt(10)
         fp.font.color.rgb = RGBColor(100, 116, 139)
 
+        if tokens:
+            _arc_text_style(slide, tokens, first_content, cover)
+
         if bp.speaker_notes:
             notes_slide = slide.notes_slide
-            notes_slide.notes_text_frame.text = bp.speaker_notes
+            caption = bp.table_data.get("caption", "") if bp.table_data else ""
+            evidence = [label for label in [caption, *bp.figure_captions] if label]
+            notes_slide.notes_text_frame.text = "\n\n".join([bp.speaker_notes, *evidence])
 
     out_path = Path(out_pptx)
     out_path.parent.mkdir(parents=True, exist_ok=True)

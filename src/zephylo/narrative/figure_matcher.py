@@ -51,24 +51,21 @@ def filter_assets(
     figures: "list[dict[str, Any]]", tables: "list[dict[str, Any]]"
 ) -> "dict[str, list[dict[str, Any]]]":
     """Filter low-quality figure crops and malformed tables before matching."""
-    good_figures: list[dict[str, Any]] = []
-    seen_captions: set[str] = set()
+    by_caption = {}
     for fig in figures:
         width = int(fig.get("width", 0))
         height = int(fig.get("height", 0))
         if not fig.get("quality_ok", width >= 140 and height >= 90):
             continue
         aspect = float(fig.get("aspect_ratio", width / max(1, height)))
-        if aspect > 7.5 or aspect < 0.18:
+        caption = str(fig.get("clean_caption") or fig.get("caption", "")).strip()
+        if not 0.18 <= aspect <= 7.5 or not caption or caption.casefold() == "caption not identified":
             continue
-        cap_key = (
-            fig.get("page"),
-            str(fig.get("clean_caption") or fig.get("caption", "")).strip().casefold()[:80],
-        )
-        if cap_key[1] != "caption not identified" and cap_key in seen_captions:
-            continue
-        seen_captions.add(cap_key)
-        good_figures.append(fig)
+        key = (fig.get("page"), caption.casefold())
+        prior = by_caption.get(key)
+        if prior is None or width * height > prior["width"] * prior["height"]:
+            by_caption[key] = fig
+    good_figures = list(by_caption.values())
 
     good_tables = [
         tbl
@@ -109,31 +106,35 @@ def recommend_visual_element(section: "dict[str, Any]") -> "str":
 
 def _score_asset(section: "dict[str, Any]", asset: "dict[str, Any]") -> "float":
     """Compute relevance score combining section affinity, page proximity, and lexical overlap."""
-    score = 0.0
-    if asset.get("section_id") == section.get("id"):
-        score += 3.0
-    sec_pages = set(section.get("pages", []))
-    asset_page = asset.get("page")
-    if asset_page in sec_pages:
-        score += 1.5
-    elif sec_pages and asset_page is not None:
-        distance = min(abs(asset_page - p) for p in sec_pages)
-        if distance == 1:
-            score += 0.6
-
-    sec_tokens = _tokens(section.get("title", "") + " " + section.get("text", "")[:1200])
-    asset_text = " ".join(
-        [
-            str(asset.get("clean_caption") or asset.get("caption", "")),
-            " ".join(asset.get("headers", [])),
-        ]
-    )
-    asset_tokens = _tokens(asset_text)
-    if sec_tokens and asset_tokens:
-        overlap = len(sec_tokens & asset_tokens)
-        score += min(4.0, overlap * 0.65)
-    if str(asset.get("caption", "")).strip().lower() != "caption not identified":
-        score += 0.4
+    score = 1.2 if asset.get("section_id") == section.get("id") else 0.0
+    pages = section.get("pages", [])
+    page = asset.get("page")
+    if pages and page is not None:
+        distance = min(abs(page - item) for item in pages)
+        score += {0: 1.2, 1: 0.65, 2: 0.25}.get(distance, 0)
+    caption = str(asset.get("clean_caption") or asset.get("caption", ""))
+    body = section.get("text", "")
+    title = re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", section.get("title", ""))
+    asset_tokens = _tokens(caption + " " + " ".join(asset.get("headers", [])))
+    title_tokens = _tokens(title) - {"experiments", "abstract", "method", "limitations", "overview"}
+    score += 4.0 * len(title_tokens & asset_tokens) / max(1, len(title_tokens))
+    score += min(1.8, 2.5 * len(_tokens(body) & asset_tokens) / max(1, len(asset_tokens)))
+    reference = re.match(r"(?i)(Figure|Table)\s+(\d+)", caption)
+    ref_kind = r"fig(?:ure)?\.?" if reference and reference[1].casefold() == "figure" else "table"
+    if reference and re.search(rf"\b{ref_kind}\s+{reference[2]}\b(?!:)", body, re.I):
+        score += 3.5
+    if "ablation" in caption.casefold():
+        score += 3 if section.get("kind") == "ablation" else -3
+    if int(section.get("word_count", 100)) < 35 and not reference:
+        score -= 1.5
+    if re.search(r"qualitative comparison|novel view synthesis|visualizations of .*estimation", caption, re.I):
+        score += 1.5 if section.get("kind") == "experiments" else -1.5
+    if "dynamic point tracking" in caption.casefold() and not {"tracking", "dynamic"} & title_tokens:
+        score -= 1.5
+    if asset.get("headers"):
+        score += 2.0 if section.get("kind") in ("experiments", "ablation", "limitations") else -3.0
+    if re.search(r"architecture|workflow|tiling", caption, re.I) and section.get("kind") == "method":
+        score += 1.0
     return round(score, 3)
 
 
@@ -149,37 +150,36 @@ def match_assets_to_sections(
     filtered = filter_assets(figures, tables)
     good_figs = filtered["figures"]
     good_tables = filtered["tables"]
-    used_figs: set[str] = set()
-    used_tables: set[str] = set()
+    eligible = [section for section in sections if section.get("title") != "Abstract & Overview"]
+    intro_present = any(section.get("kind") == "intro" for section in eligible)
     assignments: list[dict[str, Any]] = []
 
+    def allocate(assets, capacity):
+        pairs = [
+            (_score_asset(section, asset) + (
+                1.0 if intro_present and section.get("kind") == "intro"
+                and re.match(r"(?i)^figure\s+1[.:]", str(asset.get("caption", ""))) else 0.0
+            ), section["id"], asset["id"], asset)
+            for section in eligible for asset in assets
+        ]
+        chosen = {}
+        used = set()
+        for score, section_id, asset_id, asset in sorted(pairs, key=lambda pair: pair[:3], reverse=True):
+            if score < 2.0 or asset_id in used:
+                continue
+            bucket = chosen.setdefault(section_id, [])
+            if len(bucket) < capacity:
+                bucket.append({**asset, "match_score": score})
+                used.add(asset_id)
+        return chosen
+
+    figures_by_section = allocate(good_figs, 2)
+    tables_by_section = allocate(good_tables, 1)
     for section in sections:
-        ranked_figs = sorted(
-            (
-                (_score_asset(section, fig), fig)
-                for fig in good_figs
-                if fig["id"] not in used_figs
-            ),
-            key=lambda item: item[0],
-            reverse=True,
-        )
-        ranked_tables = sorted(
-            (
-                (_score_asset(section, tbl), tbl)
-                for tbl in good_tables
-                if tbl["id"] not in used_tables
-            ),
-            key=lambda item: item[0],
-            reverse=True,
-        )
-
-        chosen_figs = [fig for score, fig in ranked_figs[:2] if score >= 2.2]
-        chosen_tables = [tbl for score, tbl in ranked_tables[:1] if score >= 2.0]
-        for fig in chosen_figs:
-            used_figs.add(fig["id"])
-        for tbl in chosen_tables:
-            used_tables.add(tbl["id"])
-
+        chosen_figs = figures_by_section.get(section["id"], [])
+        if len(chosen_figs) > 1 and chosen_figs[1]["match_score"] < chosen_figs[0]["match_score"] * 0.60:
+            chosen_figs = chosen_figs[:1]
+        chosen_tables = tables_by_section.get(section["id"], [])
         has_visual = bool(chosen_figs or chosen_tables)
         recommended = None if has_visual else recommend_visual_element(section)
         assignments.append(
@@ -190,6 +190,8 @@ def match_assets_to_sections(
                 "matched_figures": [
                     {
                         "id": fig["id"],
+                        "match_score": fig["match_score"],
+                        "source_id": f"page_{fig['page']}",
                         "path": fig["path"],
                         "orientation": fig.get("orientation", "square"),
                         "aspect_ratio": fig.get("aspect_ratio", 1.0),
@@ -200,6 +202,8 @@ def match_assets_to_sections(
                 "matched_tables": [
                     {
                         "id": tbl["id"],
+                        "match_score": tbl["match_score"],
+                        "source_id": f"page_{tbl['page']}",
                         "caption": tbl["caption"],
                         "row_count": tbl["row_count"],
                         "col_count": tbl["col_count"],

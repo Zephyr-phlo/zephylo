@@ -6,6 +6,8 @@ preserving section boundaries, quantitative claims, and failure boundaries.
 
 import json
 import re
+
+from zephylo.narrative.commitment_builder import source_sentences
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -16,11 +18,32 @@ if TYPE_CHECKING:
 def _deterministic_section_tree(section: "dict[str, Any]") -> "dict[str, Any]":
     """Build a clean deterministic Nucleus/Satellite RST tree for one section."""
     text = " ".join(str(section.get("text", "")).split())
+    paragraphs = section.get("paragraphs") or [text]
     sentences = [
-        s.strip()
-        for s in re.split(r"(?<=[.!?])\s+", text)
-        if len(s.split()) >= 7
+        sentence for paragraph in paragraphs for sentence in source_sentences(paragraph)
+        if sentence.endswith((".", "!", "?"))
+        and sentence[0].isalpha()
+        and not any(ord(char) < 32 for char in sentence)
+        and not re.search(r"^(?:Table|Fig(?:ure)?\.?)\s+\d+\s*[:.]|^(?:Ours|Input)\s+(?:Input|Single view)",
+                          sentence, re.I)
     ]
+    kind = section.get("kind")
+    kind_signal = {
+        "abstract": r"We (present|propose|introduce|develop)",
+        "experiments": r"compar|outperform|improv|benchmark|results|speedup",
+        "ablation": r"ablation|variants|alternating|compared",
+        "limitations": r"limitation|fail|future|cannot|does not|limited",
+        "method": r"we (use|introduce|apply|define)|input|algorithm",
+    }.get(kind)
+    if len(sentences) < 2:
+        sentences.extend(sentence for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+                         if 3 <= len(sentence.split()) <= 12
+                         and sentence.endswith((".", "!", "?")) and sentence not in sentences)
+    sentences.sort(key=lambda sentence: (
+        len(sentence) > 220,
+        bool(re.match(r"^(?:For instance|For example|Furthermore|However|This)\b", sentence)),
+        not bool(kind_signal and re.search(kind_signal, sentence, re.I)),
+    ))
     nucleus = sentences[0] if sentences else text[:220]
     satellites: list[dict[str, Any]] = []
     for idx, sent in enumerate(sentences[1:6], start=1):
@@ -38,7 +61,7 @@ def _deterministic_section_tree(section: "dict[str, Any]") -> "dict[str, Any]":
                 "id": f"{section['id']}_sat_{idx}",
                 "role": "satellite",
                 "relation": relation,
-                "text": " ".join(sent.split()[:42]),
+                "text": sent,
                 "source_ids": list(section.get("source_ids", []))[:2],
             }
         )
@@ -47,7 +70,7 @@ def _deterministic_section_tree(section: "dict[str, Any]") -> "dict[str, Any]":
         "section_title": section["title"],
         "section_kind": section.get("kind", "other"),
         "source_ids": list(section.get("source_ids", [])),
-        "nucleus": " ".join(nucleus.split()[:45]),
+        "nucleus": nucleus,
         "satellites": satellites,
     }
 
@@ -59,76 +82,55 @@ def parse_sections_rst(
     out_path: "Path | None" = None,
 ) -> "list[dict[str, Any]]":
     """Parse major academic sections into per-section RST discourse trees."""
-    major = [s for s in sections if int(s.get("word_count", 0)) >= 35][:10]
-    if not major:
-        major = sections[:6]
+    from zephylo.narrative.rst_hierarchy import MULTINUC, RST, deterministic_tree, paragraphs_for, validate_tree
 
-    baseline = [_deterministic_section_tree(sec) for sec in major]
-    result = baseline
-
-    if client is not None and not client.offline and major:
-        compact_sections = [
-            {
-                "section_id": sec["id"],
-                "title": sec["title"],
-                "kind": sec.get("kind", "other"),
-                "source_ids": sec.get("source_ids", [])[:3],
-                "excerpt": str(sec.get("text", ""))[:900],
-            }
-            for sec in major[:8]
-        ]
-        prompt = (
-            "You are ArcDeck's Section Discourse Parser (A4). "
-            "For each academic section below, extract ONE crisp nucleus claim (<=35 words) "
-            "and 2 to 4 satellites with relation in ['evidence', 'elaboration', 'contrast', 'limitation']. "
-            "Preserve exact numbers from the excerpt; never fabricate metrics. "
-            'Return JSON: {"trees": [{"section_id": "...", "section_title": "...", '
-            '"section_kind": "...", "source_ids": ["page_1"], "nucleus": "...", '
-            '"satellites": [{"id": "...", "role": "satellite", "relation": "evidence", '
-            '"text": "...", "source_ids": ["page_1"]}]}]}.\n'
-            + json.dumps(compact_sections, ensure_ascii=False)
-        )
-        raw = client.complete_json(
-            prompt, lambda: {"trees": baseline}, role="narrative", timeout=75
-        )
-        trees = raw.get("trees") if isinstance(raw, dict) else None
-        if isinstance(trees, list) and len(trees) >= max(2, len(compact_sections) // 2):
-            by_id = {sec["id"]: sec for sec in major}
-            validated: list[dict[str, Any]] = []
-            for item in trees:
-                if not isinstance(item, dict):
-                    continue
-                sid = str(item.get("section_id", ""))
-                if sid not in by_id or not str(item.get("nucleus", "")).strip():
-                    continue
-                sec = by_id[sid]
-                sats = []
-                for idx, sat in enumerate(item.get("satellites", [])[:4], start=1):
-                    if isinstance(sat, dict) and str(sat.get("text", "")).strip():
-                        rel = str(sat.get("relation", "elaboration")).lower()
-                        if rel not in ("evidence", "elaboration", "contrast", "limitation"):
-                            rel = "elaboration"
-                        sats.append(
-                            {
-                                "id": str(sat.get("id") or f"{sid}_sat_{idx}"),
-                                "role": "satellite",
-                                "relation": rel,
-                                "text": str(sat["text"]).strip()[:280],
-                                "source_ids": list(sec.get("source_ids", []))[:2],
-                            }
-                        )
-                validated.append(
-                    {
-                        "section_id": sid,
-                        "section_title": sec["title"],
-                        "section_kind": sec.get("kind", "other"),
-                        "source_ids": list(sec.get("source_ids", [])),
-                        "nucleus": str(item["nucleus"]).strip()[:280],
-                        "satellites": sats,
-                    }
-                )
-            if validated:
-                result = validated
+    result = []
+    for section in sections:
+        tree = _deterministic_section_tree(section)
+        paragraphs, locators = paragraphs_for(section)
+        root, groups = deterministic_tree(paragraphs)
+        tree.update(paragraphs=paragraphs, paragraph_sources=locators, root=root, groups=groups, parse_status="deterministic")
+        result.append(tree)
+    if client is not None and not client.offline:
+        # Trees are batched by EDU count, never by clipped section text.
+        batches = []
+        for tree in result:
+            if len(tree["paragraphs"]) < 2:
+                continue
+            if not batches or sum(len(t["paragraphs"]) for t in batches[-1]) + len(tree["paragraphs"]) > 65:
+                batches.append([])
+            batches[-1].append(tree)
+        for batch in batches:
+            raw = client.complete_json(
+                "A4 RST discourse parser. Parse each section into a rooted binary tree with every EDU "
+                "exactly once, nearby composition first. Return JSON keyed by section_id. Each value has "
+                "root and nodes, an array ordered children first. Node i is implicitly g{i+1}. Each row "
+                "is [relation,child1,child2]. In asymmetric relations child1 is nucleus and child2 satellite. "
+                f"Asymmetric: {sorted(RST)}. Multinuclear: {sorted(MULTINUC)}. Preserve EDU ids exactly.\n"
+                + json.dumps([{"section_id": t["section_id"], "title": t["section_title"],
+                               "paragraphs": t["paragraphs"]} for t in batch], ensure_ascii=False),
+                dict, role="narrative", timeout=150,
+            )
+            for tree in batch:
+                row = raw.get(tree["section_id"], {}) if isinstance(raw, dict) else {}
+                nodes = row.get("nodes", []) if isinstance(row, dict) else []
+                groups = {}
+                for index, item in enumerate(nodes if isinstance(nodes, list) else []):
+                    if not isinstance(item, list) or len(item) != 3 or not all(isinstance(v, str) for v in item):
+                        break
+                    relation, left, right = item
+                    groups[f"g{index + 1}"] = (
+                        {"type": "rst", "relation": relation, "nucleus": left, "satellite": right}
+                        if relation in RST else
+                        {"type": "multinuc", "relation": relation, "left": left, "right": right}
+                    )
+                root = row.get("root") if isinstance(row, dict) else None
+                if validate_tree(root, groups, tree["paragraphs"]):
+                    tree.update(root=root, groups=groups, parse_status="online")
+                else:
+                    tree["parse_status"] = (
+                        "invalid_tree_fallback" if client.last_status == "online" else client.last_status
+                    )
 
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)

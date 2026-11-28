@@ -13,13 +13,33 @@ INSPECT = r"""({width,height,mode}) => {
  const add=(kind,el,message)=>violations.push({kind,selector:label(el),message});
  const label=e=>{if(e.id)return '#'+CSS.escape(e.id);const path=[];while(e&&e!==document.body){let i=1,p=e.previousElementSibling;while(p){if(p.tagName===e.tagName)i++;p=p.previousElementSibling;}path.unshift(e.tagName.toLowerCase()+':nth-of-type('+i+')');e=e.parentElement;}return 'body'+(path.length?' > '+path.join(' > '):'');};
  const visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.width>0&&r.height>0&&(!e.closest('details:not([open])')||e.tagName==='DETAILS'||e.tagName==='SUMMARY');};
- const els=[...document.body.querySelectorAll('*')].filter(e=>!e.closest('svg')&&visible(e));
+ const els=[...document.body.querySelectorAll('*')].filter(e=>!e.closest('svg,.arc-ornaments')&&visible(e));
  const canvas=document.querySelector('[data-canvas]')||document.body;
  const box=canvas.getBoundingClientRect();
  if(mode!=='web' && (Math.abs(box.width-width)>1||Math.abs(box.height-height)>1))add('canvas',canvas,`Expected ${width}x${height}, got ${box.width}x${box.height}`);
  if(document.documentElement.scrollWidth>width+1)add('overflow',document.documentElement,'Document exceeds viewport width');
  const semantic=els.filter(e=>e.matches('[data-spatial="block"],section,article,header,footer,details')||['absolute','fixed'].includes(getComputedStyle(e).position));
  const texts=[];
+ const images=els.filter(e=>e.tagName==='IMG');
+ const graphics=els.filter(e=>e.matches('table,.ve-box,svg'));
+ measurements.visible_images=images.filter(e=>e.complete&&e.naturalWidth>0).length;
+ measurements.visible_graphics=graphics.length+measurements.visible_images;
+ measurements.decoded_image_ratio=images.length?measurements.visible_images/images.length:1;
+ measurements.source_locators=els.filter(e=>e.matches('footer,.cite')&&e.innerText.trim()).length;
+ const main=document.querySelector('main')||canvas;
+ measurements.content_height_ratio=main.getBoundingClientRect().height/height;
+ const area=els.filter(e=>e.matches('img,table,.ve-box,h1,p,li')).reduce((sum,e)=>{
+   const r=e.getBoundingClientRect();return sum+Math.max(0,Math.min(width,r.right)-Math.max(0,r.left))*Math.max(0,Math.min(height,r.bottom)-Math.max(0,r.top));
+ },0);
+ measurements.occupied_area_ratio=Math.min(1,area/(width*height));
+ const visualCards=[...document.querySelectorAll('.ve-stat,.ve-card,.ve-step,.ve-pane,.ve-banner')].filter(visible);
+ const cardCoverage=visualCards.map(e=>{
+   const items=[...e.querySelectorAll('strong,small,span')];
+   const textRects=items.flatMap(n=>{const range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()];});
+   const r=e.getBoundingClientRect();
+   return textRects.reduce((n,t)=>n+t.width*t.height,0)/Math.max(1,r.width*r.height);
+ });
+ if(cardCoverage.length)measurements.visual_card_ink_ratio=Math.min(...cardCoverage);
  function rgb(s){const m=s.match(/[\d.]+/g);return m?m.slice(0,3).map(Number):[0,0,0]}
  function lum(c){return c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
  for(const e of els){
@@ -46,6 +66,12 @@ INSPECT = r"""({width,height,mode}) => {
  const intersects=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
  const overlaps=new Set();
  function overlap(a,b,ra,rb){if(a===b||a.contains(b)||b.contains(a)||!intersects(ra,rb))return;const key=[label(a),label(b)].sort().join('|');if(!overlaps.has(key)){overlaps.add(key);add('overlap',a,'Intersects '+label(b));}}
+ for(const ornament of document.querySelectorAll('.arc-ornament')){
+  const r=ornament.getBoundingClientRect();
+  if(r.left<0||r.top<0||r.right>width||r.bottom>height)add('overflow',ornament,'ArcDeck ornament outside canvas');
+  if(texts.some(t=>intersects(t.r,r))||els.some(e=>e.matches('img,table')&&intersects(e.getBoundingClientRect(),r)))
+    add('overlap',ornament,'ArcDeck ornament intersects protected content');
+ }
  for(let i=0;i<semantic.length;i++)for(let j=i+1;j<semantic.length;j++)overlap(semantic[i],semantic[j],semantic[i].getBoundingClientRect(),semantic[j].getBoundingClientRect());
  for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++)overlap(texts[i].el,texts[j].el,texts[i].r,texts[j].r);
  if(mode==='poster'){

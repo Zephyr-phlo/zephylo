@@ -8,7 +8,9 @@ import uuid
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
+from zephylo.contracts.blueprint import ARCDECK_ALIASES, ArcDeckAppearance, normalize_arcdeck_fields
+from zephylo.library.arcdeck_themes import ASSETS, CATALOG, GENES, resolve_appearance, validated_genes
 from . import registry
 from zephylo.pipeline.llm_client import (
     LLMClient,
@@ -19,6 +21,24 @@ from zephylo.spaces import SPACE_CONFIGS, SpaceManager
 
 # === Studio assets ===
 STATIC = Path(__file__).parent / "static"
+
+
+def _arcdeck_options(get):
+    """Parse Studio selectors, including requests from earlier clients."""
+    values = {}
+    for key in (*GENES, *ARCDECK_ALIASES):
+        value = get(key)
+        if value is None:
+            continue
+        canonical = ARCDECK_ALIASES.get(key, key)
+        if canonical == "arcdeck_pptx_theme" and value in ("0", "1", "2", "3"):
+            values[key] = int(value)
+        else:
+            values[key] = type(GENES[canonical][0])(value)
+    normalized = normalize_arcdeck_fields(values)
+    if normalized != validated_genes(normalized):
+        raise ValueError("Invalid ArcDeck appearance")
+    return normalized
 
 
 # === HTTP routes and byte-range transport ===
@@ -45,6 +65,37 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> "None":
         """Serve API records or bounded static file ranges."""
         path = unquote(urlsplit(self.path).path)
+        if path == "/api/arcdeck":
+            return self.json(CATALOG)
+        preview = re.fullmatch(r"/api/runs/([^/]+)/arcdeck-preview", path)
+        if preview:
+            from zephylo.contracts.blueprint import DeckBlueprint
+            from zephylo.renderers.deck_html import render_single_slide
+
+            run = registry.runs().get(preview[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            root = run["roots"]["run"]
+            blueprint = registry.read(root / "slides/deck_blueprint.json")
+            if not blueprint:
+                return self.json({"error": "Slide blueprint unavailable"}, 404)
+            try:
+                query = parse_qs(urlsplit(self.path).query)
+                choices = _arcdeck_options(lambda key: query.get(key, [None])[0])
+                deck = DeckBlueprint.model_validate(blueprint)
+                number = int(query.get("page", ["2" if len(deck.slides) > 1 else "1"])[0])
+                if not 1 <= number <= len(deck.slides):
+                    raise ValueError("Slide outside deck")
+                intent = (deck.intent.appearance or ArcDeckAppearance()).model_dump()
+                appearance = ArcDeckAppearance(**(intent | choices))
+                html = render_single_slide(
+                    deck.slides[number - 1], len(deck.slides), appearance=appearance,
+                    asset_prefix=registry.url(run, "run", root / "figures") + "/../",
+                )
+                colors = resolve_appearance(appearance, number, deck.slides[number - 1].archetype == "title")
+                return self.json({"html": html, "appearance": appearance.model_dump(), "colors": colors})
+            except (ValueError, TypeError) as exc:
+                return self.json({"error": str(exc)}, 400)
         if path == "/api/brain/settings":
             return self.json(load_brain_settings(registry.ROOT))
         if path == "/api/spaces":
@@ -78,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
             if not root:
                 return self.json({"error": "Root not found"}, 404)
             target = (root / parts[4]).resolve()
+        elif re.fullmatch(r"/arcdeck-assets/template[1-8]\.png", path):
+            root = ASSETS
+            target = root / Path(path).name
         else:
             root = STATIC
             target = (
@@ -219,13 +273,6 @@ class Handler(BaseHTTPRequestHandler):
             (root / "narrative").mkdir(parents=True)
             (root / "source.pdf").write_bytes(data)
             (root / "narrative/paper_full.md").write_text(text)
-            (root / "narrative/commitments.md").write_text(
-                f"# Snapshot\n{title}\n{pages} pages. Extracted from uploaded PDF.\n\n"
-                "# Talk Contract\nPending evidence review.\n\n"
-                "# Must-Avoid\nNo automatic scientific claims before source review.\n\n"
-                "# Narrative Spine\nReview extracted source → author grounded NarrativeIR "
-                "→ plan → render → spatial audit."
-            )
             (root / "starter.json").write_text(
                 json.dumps(
                     {
@@ -318,6 +365,10 @@ class Handler(BaseHTTPRequestHandler):
                 "slate",
             ):
                 return self.json({"error": "Invalid modality or palette"}, 400)
+            try:
+                appearance = _arcdeck_options(lambda key: self.headers.get(key.replace("_", "-")))
+            except (TypeError, ValueError) as exc:
+                return self.json({"error": str(exc)}, 400)
             manager = SpaceManager()
             scoped_modes = tuple(SPACE_CONFIGS) if mode == "all" else (mode,)
             space_context = {key: manager.runtime_policy(key) for key in scoped_modes}
@@ -331,6 +382,8 @@ class Handler(BaseHTTPRequestHandler):
                 space_context[mode]["layer2_design_priors"]["template_id"] = template
             save(root / "space_context.json", space_context)
             save(root / "status.json", {"status": "queued", "stage": "extract"})
+
+            offline = self.headers.get("X-Brain-Mode", "").lower() == "offline"
 
             def execute() -> "None":
                 """Run the queued pipeline and retain its persisted failure status."""
@@ -346,8 +399,10 @@ class Handler(BaseHTTPRequestHandler):
                             else (mode,)
                         ),
                         palette=palette,
+                        offline=offline,
                         rsi_store_dir=registry.ROOT / "data/rsi",
                         space_context=space_context,
+                        arcdeck_choices=appearance,
                     )
                 except Exception:
                     pass  # runner persists actionable failure status

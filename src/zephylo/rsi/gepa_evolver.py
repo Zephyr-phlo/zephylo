@@ -47,7 +47,7 @@ def archetype(text: "str") -> "str":
         else (
             "cv_3d"
             if any(key in text for key in ("vggt", "geometry", "3d", "vision"))
-            else "llm_systems" if "language model" in text else "general"
+            else "llm_systems" if any(key in text for key in ("language model", "flashattention", "attention kernel")) else "general"
         )
     )
 

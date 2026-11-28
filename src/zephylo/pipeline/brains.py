@@ -275,7 +275,11 @@ def reflect_space_evolution(
     carp_score: "dict[str, Any] | None" = None,
 ) -> "dict[str, Any]":
     """Ask Brain 5 (RSI v2.0) to evolve structured v2_genes, rules, and prompt patches."""
+    from zephylo.library.arcdeck_themes import GENES, discipline_genes, validated_genes
+
     default_genes: dict[str, Any] = {
+        **discipline_genes(preferences.get("discipline", "general")),
+        **validated_genes(preferences),
         "dialect": "apple_keynote" if modality == "slide" else "swiss_editorial",
         "avoid_consecutive_same": True,
         "preferred_templates": ["T2_ImageRight", "T3_ImageLeft", "T4_ImageTop"],
@@ -316,6 +320,7 @@ def reflect_space_evolution(
         "    'avoid_consecutive_same': true/false,\n"
         "    'preferred_templates': subset of ['T1_TextOnly','T2_ImageRight','T3_ImageLeft','T4_ImageTop','T5_TwoImages2','T6_2x2_TopImage','T14_2Text'],\n"
         "    'visual_element_overrides': map of archetype ('method'|'problem'|'results'|'ablation'|'limitations') to one of ['process_flow','comparison','stats_callout','split_panel','before_after','callout_cards','timeline','equation_highlight','stacked_list'],\n"
+        f"    ArcDeck finite genes: {json.dumps(GENES)},\n"
         "    'poster_chart_preference': one of ['table_and_svg', 'figure_first', 'kpi_focus']\n"
         "  }.\n"
         "Never fabricate performance scores.\n"
@@ -360,7 +365,7 @@ def reflect_space_evolution(
     from zephylo.library import DIALECTS, SLIDE_TEMPLATES, VISUAL_PRIMITIVE_TYPES
 
     raw_genes = raw.get("v2_genes") if isinstance(raw.get("v2_genes"), dict) else {}
-    genes = dict(default_genes)
+    genes = dict(default_genes) | validated_genes(raw_genes)
     if raw_genes.get("dialect") in DIALECTS:
         genes["dialect"] = raw_genes["dialect"]
     if isinstance(raw_genes.get("avoid_consecutive_same"), bool):

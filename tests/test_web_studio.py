@@ -62,7 +62,10 @@ class StudioTests(unittest.TestCase):
 
     def test_live_chromium_views(self):
         from playwright.sync_api import sync_playwright
-        output=registry.ROOT/'verification/studio_previews';output.mkdir(parents=True,exist_ok=True)
+        from tempfile import TemporaryDirectory
+        previews = TemporaryDirectory()
+        self.addCleanup(previews.cleanup)
+        output = Path(previews.name)
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True)
             page=browser.new_page(viewport={'width':1440,'height':1000},device_scale_factor=1)

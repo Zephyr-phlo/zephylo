@@ -47,6 +47,14 @@ def main(argv: "list[str] | None" = None) -> int:
     run.add_argument(
         "--palette", choices=["auto", "bio-teal", "crimson", "indigo", "slate"], default="auto"
     )
+    from zephylo.library.arcdeck_themes import GENES
+    for key, choices in GENES.items():
+        flag = "--" + key.replace("_", "-")
+        flags = {
+            "arcdeck_design": ("--arcdeck-decoration",),
+            "arcdeck_pptx_template": ("--pptx-template", "--arcdeck-master"),
+        }
+        run.add_argument(flag, *flags.get(key, ()), type=type(choices[0]), choices=choices)
     run.add_argument("--offline", action="store_true")
     evolve = commands.add_parser("rsi-evolve")
     evolve.add_argument("--store", type=Path, default=Path("data/rsi"))
@@ -99,6 +107,8 @@ def main(argv: "list[str] | None" = None) -> int:
                 ),
                 palette=args.palette,
                 offline=args.offline,
+                arcdeck_choices={key: getattr(args, key) for key in GENES
+                                 if getattr(args, key) is not None},
             )
             print(json.dumps(result, indent=2))
             return 0 if result["status"] == "complete" else 1

@@ -450,6 +450,8 @@ class LLMClient:
                 "-s",
                 "read-only",
                 "--skip-git-repo-check",
+                "-c",
+                'model_reasoning_effort="low"',
                 "-o",
                 str(out_file),
             ]

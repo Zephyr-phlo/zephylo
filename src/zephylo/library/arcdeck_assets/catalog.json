@@ -1,0 +1,285 @@
+{
+  "styles": {
+    "ocean": {
+      "name": "Ocean Gradient",
+      "head_font": "Georgia",
+      "body_font": "Calibri",
+      "colors": {
+        "navy": "0D1B2A",
+        "deep": "1B2A4A",
+        "pri": "065A82",
+        "teal": "1C7293",
+        "mid": "21295C",
+        "acc": "0891B2",
+        "accLt": "67E8F9",
+        "wh": "FFFFFF",
+        "bg": "F0F4F8",
+        "card": "FFFFFF",
+        "tx": "1E293B",
+        "txM": "475569",
+        "txL": "94A3B8",
+        "red": "DC2626",
+        "grn": "059669",
+        "div": "CBD5E1"
+      }
+    },
+    "minimal": {
+      "name": "Clean Minimal",
+      "head_font": "Calibri Light",
+      "body_font": "Calibri",
+      "colors": {
+        "navy": "2B2D42",
+        "deep": "3D3F5C",
+        "pri": "E63946",
+        "teal": "457B9D",
+        "mid": "1D3557",
+        "acc": "E63946",
+        "accLt": "F4A261",
+        "wh": "FFFFFF",
+        "bg": "FFFFFF",
+        "card": "FFFFFF",
+        "tx": "2B2D42",
+        "txM": "555770",
+        "txL": "8D99AE",
+        "red": "E63946",
+        "grn": "2A9D8F",
+        "div": "D6D8E7"
+      }
+    },
+    "dark": {
+      "name": "Dark Mode",
+      "head_font": "Trebuchet MS",
+      "body_font": "Calibri",
+      "colors": {
+        "navy": "16161A",
+        "deep": "1A1A2E",
+        "pri": "7F5AF0",
+        "teal": "2CB67D",
+        "mid": "3A3A5C",
+        "acc": "7F5AF0",
+        "accLt": "B8A9FF",
+        "wh": "FFFFFE",
+        "bg": "242629",
+        "card": "2C2C34",
+        "tx": "FFFFFE",
+        "txM": "94A1B2",
+        "txL": "72757E",
+        "red": "EF4444",
+        "grn": "2CB67D",
+        "div": "3A3A5C"
+      }
+    },
+    "warm": {
+      "name": "Warm Academic",
+      "head_font": "Georgia",
+      "body_font": "Calibri",
+      "colors": {
+        "navy": "3C2415",
+        "deep": "4A3228",
+        "pri": "C45B3E",
+        "teal": "5B8A72",
+        "mid": "2C5F2D",
+        "acc": "C45B3E",
+        "accLt": "E8B4A0",
+        "wh": "FFFFFF",
+        "bg": "FAF6F0",
+        "card": "FFFFFF",
+        "tx": "3C2415",
+        "txM": "6B5B4E",
+        "txL": "A09080",
+        "red": "C45B3E",
+        "grn": "5B8A72",
+        "div": "D4C8B8"
+      }
+    }
+  },
+  "pptx_themes": {
+    "blue_pro": {
+      "name": "Blue Professional",
+      "colors": {
+        "primary": "2e5f8c",
+        "primaryDk": "1a3c5e",
+        "accent": "2e86ab",
+        "accentLight": "a8d8f0",
+        "accentMist": "cce8f5",
+        "panelBg": "f2f5f9",
+        "panelBorder": "dce2ea",
+        "white": "FFFFFF",
+        "offWhite": "f8f9fb",
+        "textDark": "1e293b",
+        "textMid": "475569",
+        "textLight": "94a3b8"
+      }
+    },
+    "charcoal_teal": {
+      "name": "Dark Charcoal + Teal",
+      "colors": {
+        "primary": "2e2e48",
+        "primaryDk": "1e1e2e",
+        "accent": "4ecdc4",
+        "accentLight": "a0e8e2",
+        "accentMist": "caf2ee",
+        "panelBg": "f0f5f4",
+        "panelBorder": "d0dedd",
+        "white": "FFFFFF",
+        "offWhite": "f5f7f7",
+        "textDark": "1e293b",
+        "textMid": "475569",
+        "textLight": "94a3b8"
+      }
+    },
+    "crimson": {
+      "name": "Crimson Red",
+      "colors": {
+        "primary": "8c2a42",
+        "primaryDk": "5e1a2a",
+        "accent": "c0392b",
+        "accentLight": "e8a8a2",
+        "accentMist": "f0ceca",
+        "panelBg": "fdf2f1",
+        "panelBorder": "e8d0ce",
+        "white": "FFFFFF",
+        "offWhite": "fdf8f8",
+        "textDark": "1e293b",
+        "textMid": "475569",
+        "textLight": "94a3b8"
+      }
+    },
+    "slate_rose": {
+      "name": "Slate Rose",
+      "colors": {
+        "primary": "5e4278",
+        "primaryDk": "3c2a4d",
+        "accent": "e84393",
+        "accentLight": "f4a8cc",
+        "accentMist": "f8d2e8",
+        "panelBg": "fdf2f7",
+        "panelBorder": "eacfdd",
+        "white": "FFFFFF",
+        "offWhite": "fef8fb",
+        "textDark": "1e293b",
+        "textMid": "475569",
+        "textLight": "94a3b8"
+      }
+    }
+  },
+  "palettes": {
+    "blue": {
+      "primary": "1A56DB",
+      "secondary": "3B82F6",
+      "light": "93BBFD",
+      "bg": "EFF6FF",
+      "dark": "1E3A5F"
+    },
+    "teal": {
+      "primary": "0D9488",
+      "secondary": "14B8A6",
+      "light": "5EEAD4",
+      "bg": "F0FDFA",
+      "dark": "134E4A"
+    },
+    "purple": {
+      "primary": "7C3AED",
+      "secondary": "A78BFA",
+      "light": "C4B5FD",
+      "bg": "F5F3FF",
+      "dark": "4C1D95"
+    },
+    "amber": {
+      "primary": "D97706",
+      "secondary": "F59E0B",
+      "light": "FDE68A",
+      "bg": "FFFBEB",
+      "dark": "92400E"
+    },
+    "rose": {
+      "primary": "E11D48",
+      "secondary": "FB7285",
+      "light": "FDA4AF",
+      "bg": "FFF1F2",
+      "dark": "9F1239"
+    }
+  },
+  "masters": {
+    "1": {
+      "file": "slides3_template_new1.pptx",
+      "preview": "template1.png",
+      "accent": "F89D86",
+      "source_theme_accent": "4874CB"
+    },
+    "2": {
+      "file": "slides3_template_new2.pptx",
+      "preview": "template2.png",
+      "accent": "D2D592",
+      "source_theme_accent": "4874CB"
+    },
+    "3": {
+      "file": "slides3_template_new3.pptx",
+      "preview": "template3.png",
+      "accent": "F59838",
+      "source_theme_accent": "4874CB"
+    },
+    "4": {
+      "file": "slides3_template_new4.pptx",
+      "preview": "template4.png",
+      "accent": "B3DAD7",
+      "source_theme_accent": "4874CB"
+    },
+    "5": {
+      "file": "slides3_template_new5.pptx",
+      "preview": "template5.png",
+      "accent": "0068FF",
+      "source_theme_accent": "4874CB"
+    },
+    "6": {
+      "file": "slides3_template_new6.pptx",
+      "preview": "template6.png",
+      "accent": "4E90F0",
+      "source_theme_accent": "4874CB"
+    },
+    "7": {
+      "file": "slides3_template_new7.pptx",
+      "preview": "template7.png",
+      "accent": "FDE869",
+      "source_theme_accent": "4874CB"
+    },
+    "8": {
+      "file": "slides3_template_new8.pptx",
+      "preview": "template8.png",
+      "accent": "C38D81",
+      "source_theme_accent": "4874CB"
+    }
+  },
+  "decorations": [
+    {
+      "id": "design_0",
+      "value": 0,
+      "name": "Circles & Bokeh"
+    },
+    {
+      "id": "design_1",
+      "value": 1,
+      "name": "Geometric Angular"
+    },
+    {
+      "id": "design_2",
+      "value": 2,
+      "name": "Sunset Gradient"
+    },
+    {
+      "id": "design_3",
+      "value": 3,
+      "name": "Aurora Neon"
+    },
+    {
+      "id": "design_4",
+      "value": 4,
+      "name": "Teal Minimalist"
+    },
+    {
+      "id": "design_5",
+      "value": 5,
+      "name": "Glassmorphism"
+    }
+  ]
+}

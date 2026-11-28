@@ -76,6 +76,20 @@ def should_promote(
     return no_major_drop and no_spatial_drop and strictly_better
 
 
+def _deck_contact_sheet(screenshots: "list[Path]", target: "Path") -> "Path":
+    """Sample cover and body pages so slide evolution observes more than the cover."""
+    from PIL import Image
+
+    indices = sorted({0, min(1, len(screenshots) - 1), len(screenshots) // 2, len(screenshots) - 1})
+    board = Image.new("RGB", (1280, 360 * ((len(indices) + 1) // 2)), "white")
+    for position, index in enumerate(indices):
+        with Image.open(screenshots[index]) as page:
+            page.thumbnail((640, 360))
+            board.paste(page.convert("RGB"), (640 * (position % 2), 360 * (position // 2)))
+    board.save(target)
+    return target
+
+
 def evaluate_policy_on_papers(
     *,
     modality: "str",
@@ -104,7 +118,10 @@ def evaluate_policy_on_papers(
         )
         episode = result["episodes"][0] if result.get("episodes") else {}
         output_file = Path(result["outputs"][modality])
-        if modality == "poster" and (run_dir / "poster/poster_4k.png").is_file():
+        screenshots = sorted((run_dir / "slides/png").glob("slide_*.png"))
+        if modality == "slide" and screenshots:
+            preview_png = _deck_contact_sheet(screenshots, run_dir / "slide_preview.png")
+        elif modality == "poster" and (run_dir / "poster/poster_4k.png").is_file():
             preview_png: Path | None = run_dir / "poster/poster_4k.png"
         elif output_file.suffix == ".html":
             preview_png = capture_modality_screenshot(

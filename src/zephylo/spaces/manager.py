@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
+from zephylo.contracts.blueprint import normalize_arcdeck_fields
 from zephylo.contracts.telemetry import EpisodeTrace
 from zephylo.pipeline.brains import reflect_space_evolution
 from zephylo.rsi.gepa_evolver import OBJECTIVES, dominates, save
@@ -127,6 +128,12 @@ SPACE_CONFIGS = {
 }
 
 
+ARCDECK_AUTO = {
+    "arcdeck_theme": "auto", "arcdeck_pptx_theme": "auto", "arcdeck_design": -1,
+    "arcdeck_pptx_template": 0, "arcdeck_palette": "auto",
+}
+
+
 class SpaceManager:
     """Persist each registered space independently of the global RSI archive."""
 
@@ -171,19 +178,25 @@ class SpaceManager:
 
     def read(self, modality: str, name: str) -> Any:
         """Read a persisted space record after initializing its defaults."""
-        return registry.read(self.directory(modality) / f"{name}.json")
+        record = registry.read(self.directory(modality) / f"{name}.json")
+        return ARCDECK_AUTO | normalize_arcdeck_fields(record) if name == "preferences" else record
 
     def save_preferences(self, modality: str, values: dict[str, Any]) -> dict[str, Any]:
         """Validate a partial preference update and publish it atomically."""
         config = self.config(modality)
         if not isinstance(values, dict):
             raise ValueError("Preferences must be an object")
+        from zephylo.library.arcdeck_themes import GENES
+
+        values = normalize_arcdeck_fields(values)
+
         with LOCK:
             current = self.read(modality, "preferences")
             if values.keys() - current.keys():
                 raise ValueError("Unknown preference field")
             updated = current | values
             choices = {
+                **{key: (ARCDECK_AUTO[key], *allowed) for key, allowed in GENES.items()},
                 "preferred_palette": ("auto", "bio-teal", "crimson", "indigo", "slate"),
                 "density_style": ("compact", "balanced", "evidence_rich"),
                 "active_template": tuple(
@@ -334,6 +347,7 @@ class SpaceManager:
                 "poster_chart_preference": "table_and_svg",
             },
         )
+        v2_genes = normalize_arcdeck_fields(v2_genes)
         return {
             "modality": modality,
             "policy_id": latest.get("policy_id", f"{modality}-baseline"),

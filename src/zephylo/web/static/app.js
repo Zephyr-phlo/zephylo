@@ -76,6 +76,80 @@ function nav(view) {
     return button.classList.toggle("active", button.dataset.view === view);
   });
 }
+const arcLabels = {
+  arcdeck_theme: "整体风格", arcdeck_pptx_theme: "PptxGenJS 主题",
+  arcdeck_design: "装饰风格", arcdeck_pptx_template: "原生母版", arcdeck_palette: "图元色板",
+};
+let arcCatalog;
+function arcControls(catalog, values = {}, automatic = true) {
+  const options = {
+    arcdeck_theme: Object.entries(catalog.styles).map(([id, x]) => [id, x.name]),
+    arcdeck_pptx_theme: Object.entries(catalog.pptx_themes).map(([id, x]) => [id, x.name]),
+    arcdeck_design: catalog.decorations.map(({value, name}) => [value, name]),
+    arcdeck_pptx_template: Object.keys(catalog.masters).map(id => [id, `母版 ${id}`]),
+    arcdeck_palette: [["rotate", "逐页轮换"], ...Object.keys(catalog.palettes).map(id => [id, id])],
+  };
+  return Object.entries(options).map(([key, entries]) => `<label>${arcLabels[key]}
+    <select aria-label="${arcLabels[key]}" data-arc-key="${key}">${(automatic ? [["", "随学科与空间设置"], ...entries] : entries)
+      .map(([id, label]) => `<option value="${esc(id)}" ${String(values[key] ?? "") === String(id) ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>`).join("");
+}
+async function loadArcControls(container, values, automatic) {
+  if (!container || staticMode) return;
+  arcCatalog ||= await api("/api/arcdeck");
+  if (!container.isConnected) return;
+  container.innerHTML = arcControls(arcCatalog, values, automatic);
+  if (automatic) {
+    const master = container.querySelector('[data-arc-key="arcdeck_pptx_template"]');
+    const preview = document.createElement("img");
+    preview.className = "arc-master-preview";
+    preview.alt = "原始母版缩略图";
+    master.closest("label").append(preview);
+    const updatePreview = () => {
+      const asset = arcCatalog.masters[master.value];
+      preview.hidden = !asset;
+      if (asset) preview.src = "/arcdeck-assets/" + encodeURIComponent(asset.preview);
+    };
+    master.addEventListener("change", updatePreview);
+    updatePreview();
+  }
+}
+function arcHeaders(container = document) {
+  return Object.fromEntries([...container.querySelectorAll("[data-arc-key]")]
+    .filter(select => select.value !== "").map(select => [select.dataset.arcKey.replaceAll("_", "-"), select.value]));
+}
+async function mountArcPreview(container, blueprint) {
+  if (!container || staticMode) return;
+  const fields = container.querySelector(".arc-fields");
+  await loadArcControls(fields, blueprint.intent?.appearance || {}, false);
+  if (!container.isConnected) return;
+  let previewRequest = 0;
+  const update = async () => {
+    const request = ++previewRequest;
+    const query = new URLSearchParams([...fields.querySelectorAll("[data-arc-key]")]
+      .map(select => [select.dataset.arcKey, select.value]));
+    query.set("page", container.querySelector("[data-arc-page]").value);
+    const master = query.get("arcdeck_pptx_template");
+    container.querySelector(".arc-master-preview").src = "/arcdeck-assets/template" + encodeURIComponent(master) + ".png";
+    try {
+      const response = await api(`/api/runs/${encodeURIComponent(data.run.id)}/arcdeck-preview?${query}`);
+      if (request !== previewRequest || !container.isConnected) return;
+      container.querySelector(".arc-preview-status").textContent = "切换预览组合。上传时可应用到下一次导出。";
+      container.querySelector("iframe").srcdoc = response.html;
+      container.querySelector(".arc-swatches").innerHTML = [
+        ["画布", "canvas"], ["文字", "ink"], ["装饰", "rail"], ["母版边色", "rail_secondary"], ["图元", "primitive_card"],
+      ].map(([label, key]) => {
+        const color = response.colors?.[key] || "";
+        return `<span><i style="background:${/^[0-9a-f]{6}$/i.test(color) ? "#" + color : "#fff"}"></i>${label}</span>`;
+      }).join("");
+    } catch {
+      if (request === previewRequest && container.isConnected) {
+        container.querySelector(".arc-preview-status").textContent = "预览暂不可用";
+      }
+    }
+  };
+  container.addEventListener("change", update);
+  await update();
+}
 // === Home and upload ===
 function home() {
   mode = "all";
@@ -89,8 +163,9 @@ function home() {
       })
       .join(
         "",
-      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
+      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><details class="arc-upload"><summary>ArcDeck 演示设置</summary><div class="arc-fields" id="arc-upload-fields"></div></details><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
   installSpaceEntries();
+  loadArcControls($("#arc-upload-fields"), {}, true).catch(() => {});
   if (staticMode) { $("#message").textContent = staticNotice; $("#pdf").disabled = true; $('label[for="pdf"]').onclick = () => alert(staticNotice); }
   $("#pdf").onchange = () => {
     return ($("#filename").textContent =
@@ -114,6 +189,7 @@ function home() {
         headers: {
           "Content-Type": "application/pdf",
           "X-Palette": encodeURIComponent($("#palette").value),
+          ...arcHeaders($("#arc-upload-fields")),
           "X-Modality": encodeURIComponent(mode),
         },
         body: file,
@@ -275,6 +351,75 @@ function rst() {
   }
   $("#tree").innerHTML = normalized ? tree(normalized) : "<p>尚未建立 RST</p>";
 }
+function auditCard(title, html) {
+  return `<article class="card audit-card"><h3>${esc(title)}</h3>${html}</article>`;
+}
+function auditScores(scores) {
+  return `<dl class="audit-scores">${Object.entries(scores || {}).map(([key, value]) =>
+    `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+}
+function evidenceEntries(entries) {
+  if (!entries?.length) return '<p class="muted">提取结果暂缺对应证据</p>';
+  return entries.map(entry => {
+    const rows = entry.comparison_rows || [];
+    const table = rows.length ? `<div class="audit-table"><table><thead><tr>${entry.headers.map(cell => `<th>${esc(cell)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+    return `<div class="audit-entry">${entry.stage ? `<strong>${esc(entry.stage)}</strong>` : ""}
+      <p>${esc(entry.text || "未识别到对应章节")}</p>
+      ${entry.handoff ? `<p class="muted">${esc(entry.handoff)}</p>` : ""}
+      <small>${esc(entry.source_ids?.join(" · ") || "缺少页码")}</small>${table}</div>`;
+  }).join("");
+}
+function auditDiff(before, after) {
+  return `<div class="audit-diff"><div><strong>修改前</strong>${before}</div><div><strong>候选修改后</strong>${after}</div></div>`;
+}
+function narrativeReview(outline) {
+  return (outline?.refinement_rounds || []).map(round => {
+    const issues = (round.priority_fixes || round.critique || []).map(item =>
+      `<li>${esc(item.operation || item.kind)} · ${esc((item.targets || [item.slide]).join(", "))} · ${esc(item.issue || item.message)}
+      <small>${esc(item.details || "")}</small></li>`).join("");
+    const changes = round.revisions_applied.map(change => `<details><summary>第 ${esc(change.slide)} 页 · ${esc(change.operation || change.field)}</summary>
+      ${auditDiff(`<pre>${esc(fmt(change.before))}</pre>`, `<pre>${esc(fmt(change.after))}</pre>`)}</details>`).join("");
+    const rejected = (round.revisions_rejected || []).map(change =>
+      `<li>${esc(change.operation)} · ${esc(change.reason)}</li>`).join("");
+    const judge = round.judge || {};
+    const flags = [...(judge.must_fix || []).map(fix => `${fix.severity} · ${fix.issue}`), ...(judge.green_flags || [])];
+    return auditCard(`第 ${round.round} 轮 · ${round.passed ? "已放行" : "未放行"}`,
+      `<h4>A6 Critic · ${esc(round.critic_status)}</h4><p>${esc(round.critic?.assessment || "")}</p>
+      ${auditScores(round.critic?.dimension_scores || {})}<ul>${issues || "<li>未报告具体问题</li>"}</ul>
+      <h4>A7 Reviser · ${esc(round.reviser_status)}</h4>${changes || "<p>无改动</p>"}${rejected ? `<details><summary>未采纳的修订</summary><ul>${rejected}</ul></details>` : ""}
+      <h4>A8 Judge · ${esc(round.judge_status)}${judge.score == null ? "" : ` · ${esc(judge.score)}/10 · ${esc(judge.decision)}`}</h4>
+      ${auditScores(judge.dimension_scores || judge.scores || {})}<p>${esc(judge.summary || judge.model_review?.rationale || "")}</p>
+      <ul>${flags.map(flag => `<li>${esc(flag)}</li>`).join("")}</ul>`);
+  }).join("");
+}
+function rstBranch(section, id, depth = 0) {
+  const group = section.groups?.[id];
+  if (!group || depth > 40) return `<li><strong>${esc(id)}</strong> · ${esc(section.paragraphs?.[id] || "")}</li>`;
+  const children = group.type === "rst" ? [["核心", group.nucleus], ["卫星", group.satellite]] :
+    [["左支", group.left], ["右支", group.right]];
+  return `<li><details ${depth === 0 ? "open" : ""}><summary>${esc(group.relation)} · ${esc(group.type)}</summary>
+    <ul>${children.map(([label, child]) => `<li>${label}<ul>${rstBranch(section, child, depth + 1)}</ul></li>`).join("")}</ul>
+  </details></li>`;
+}
+function unifiedDiagnostics(reports, trace) {
+  const labels = { spatial: "空间", visual: "视觉", content: "内容", coherence: "连贯性" };
+  return reports.map(report => {
+    const events = trace.filter(item => item.path === report.path && item.event === "repair");
+    const initial = trace.find(item => item.path === report.path && item.event === "probe")?.before;
+    const probes = Object.entries(labels).map(([key, label]) => {
+      const found = report.issues.filter(issue => issue.probe === key);
+      return `<li>${label} · ${found.length} 项 <small>${esc(report.probe_modes[key])}</small></li>`;
+    }).join("");
+    const edits = events.map(event => auditCard(event.edit, `<p>${event.rolled_back ? "回滚" : "保留"} · 阻断项 ${esc(event.blockers_before)} → ${esc(event.blockers_after)}</p>
+      ${auditDiff(auditScores({...event.before.scores, ...event.before.measurements}), auditScores({...event.candidate.scores, ...event.candidate.measurements}))}
+      <p>解决 · ${esc(event.resolved_issue_ids.join(" · ") || "无")}</p><p>新增 · ${esc(event.introduced_issue_ids.join(" · ") || "无")}</p>`)).join("");
+    return `<details class="audit-page"><summary><strong>${esc(report.artifact)}</strong> · ${esc(initial?.blockers ?? report.blockers)} → ${esc(report.blockers)} 阻断项</summary>
+      <ul class="audit-probes">${probes}</ul>${auditScores(report.scores)}
+      ${report.issues.map(issue => `<p><code>${esc(issue.issue_id)}</code> ${esc(issue.message)}</p>`).join("")}
+      ${edits || "<p>未执行候选编辑，查看实测诊断及剩余问题。</p>"}</details>`;
+  }).join("");
+}
 // === Node panels ===
 function renderNode() {
   const container = $("#nodebody");
@@ -295,9 +440,36 @@ function renderNode() {
   }
   // === Node 2: Global commitments ===
   if (node === 2) {
+    const contract = data.commitment_contract?.content;
+    if (contract) {
+      const snapshot = contract.snapshot;
+      const talk = contract.talk_contract;
+      const core = contract.core_content;
+      const plan = contract.section_plan || [];
+      const contractHeader = snapshot && talk ? auditCard("论文概览与演讲契约",
+        `<p>${esc(snapshot.title)} · ${esc(snapshot.paper_type)}</p>${evidenceEntries([snapshot.one_line_gist])}
+         <p>${esc(talk.target_audience)} · ${esc(talk.duration_minutes)} 分钟 · ${esc(talk.target_slides)} 页</p>`) : "";
+      const budget = plan.length ? auditCard("章节目的与页数配额", `<div class="audit-table"><table><thead><tr>
+        <th>章节</th><th>目的</th><th>优先级</th><th>建议页数</th></tr></thead><tbody>
+        ${plan.map(row => `<tr><td>${esc(row.section)}</td><td>${esc(row.purpose)}</td>
+        <td>${esc(row.priority)}</td><td>${esc(row.suggested_slides)}</td></tr>`).join("")}</tbody></table></div>`) : "";
+      container.innerHTML = `<p class="muted">定锚方式 · ${esc(contract.mode)} · ${esc(contract.selection_status)}</p>
+      ${contractHeader}<div class="cards audit-grid">${[
+        ["核心主张", [contract.core_claim]],
+        ["必须讲到", talk?.must_include || []],
+        ["三条核心收获", core?.key_takeaways || []],
+        ["核心贡献", core?.core_contributions || []],
+        ["量化锚点与对比基线", contract.quantitative_anchors],
+        ["方法关键假设", contract.method_assumptions],
+        ["防幻觉红线", talk?.must_avoid || contract.must_avoid],
+        ["论文局限", core?.limitations || []],
+        ["叙事脊柱", contract.narrative_spine],
+      ].map(([label, entries]) => auditCard(label, evidenceEntries(entries))).join("")}</div>${budget}${record(data.commitments)}`;
+      return;
+    }
     const text = data.commitments?.content || "# Snapshot\n正在整理本论文的核心事实与边界约定…";
     const headingMap = { snapshot: "论文概览", "must-include": "必保核心证据", "must-avoid": "防幻觉红线", "narrative spine": "叙事主线", "talk contract": "演讲契约" };
-    container.innerHTML = `<p class="muted">这一步会锁死整篇论文最核心的事实与防幻觉边界，确保后续 Slide、海报、网页和视频绝不编造数字。</p><div class="cards">${String(
+    container.innerHTML = `<p class="muted">查看论文的核心事实、定锚证据和适用边界。</p><div class="cards">${String(
       text,
     )
       .split(/^#{1,3} /m)
@@ -327,6 +499,22 @@ function renderNode() {
         return evidenceRecord.path.includes("section_tree.json");
       }),
     )}`;
+    const sectionTrees = data.section_rst?.content;
+    const outline = data.deck_outline?.content;
+    const planning = outline?.planning;
+    const planSummary = planning ? `<p class="muted">${esc(planning.status)} ·
+      ${esc(planning.covered_paragraphs)} 个段落已分组 · ${esc(planning.omitted_paragraph_ids.length)} 个未选</p>` : "";
+    const rationale = (outline?.slides || []).filter(slide => slide.rationale).map(slide =>
+      `<details class="audit-page"><summary>${esc(slide.slide_number)} · ${esc(slide.title)}</summary>
+        <p>${esc(slide.rationale)}</p><small>${esc(slide.paragraph_ids.join(", "))}</small></details>`).join("");
+    if (Array.isArray(sectionTrees)) {
+      container.insertAdjacentHTML("afterbegin", `<h3>全篇章节 RST</h3>${sectionTrees.map(section =>
+        `<details class="audit-page"><summary>${esc(section.section_title)} · ${esc(section.section_kind)} · ${esc(section.parse_status || "")}</summary>
+          ${evidenceEntries([{text: section.nucleus, source_ids: section.source_ids}, ...section.satellites.map(s => ({...s, stage: s.relation}))])}
+          ${section.root ? `<ul>${rstBranch(section, section.root)}</ul>` : ""}
+        </details>`).join("")}${rationale ? `<h3>A5 逐页分组与衔接</h3>${planSummary}${rationale}` : ""}
+        <h3>叙事评审与修订</h3>${narrativeReview(outline)}`);
+    }
     rst();
     document.querySelectorAll("[data-prune]").forEach((item) => {
       return (item.onclick = () => {
@@ -342,7 +530,39 @@ function renderNode() {
     const colors = [["画布底色", palette.canvas || palette.paper || "#FFFFFF"], ["内容表面", palette.surface || "#F9FAFB"], ["正文墨色", palette.ink || "#18181B"], ["主强调色", palette.accent || data.run.accent], ["柔和高亮", palette.highlight || "#F0F4F3"]];
     container.innerHTML = `<div class="design-colors"><h3>色彩方案</h3><p class="muted">源文件色板 · 未指定的角色使用 Studio 展示默认值</p><div class="color-grid">${colors.map(([label, color]) => `<div class="color-chip"><i style="background:${/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#FFFFFF"}"></i><strong>${label}</strong><small>${esc(color)}</small></div>`).join("")}</div></div><div class="cards"><article class="card"><h3>版面与留白比例尺</h3><p class="muted">建议比例 · 非成品实测覆盖率</p><div class="proportion" aria-label="核心内容 62%，呼吸留白 26%，标题与出处 12%"><span style="flex:62"></span><span style="flex:26"></span><span style="flex:12"></span></div><div class="proportion-labels"><span>核心内容 <b>62%</b></span><span>呼吸留白 <b>26%</b></span><span>标题与出处 <b>12%</b></span></div></article><article class="card"><h3>排版铁律清单</h3><ul class="rules"><li>去多余边框卡片，让结论自然呼吸</li><li>密集数据表用原生 HTML 三线表</li><li>消融趋势用零基线矢量图</li><li>统一字体与对齐网格，保留证据出处</li></ul></article></div><details><summary>查看底层配置 JSON · design_program.json</summary>${records(data.design)}</details>`;
   }
+  if (node === 4 && data.deck_blueprint?.content) {
+    const blueprint = data.deck_blueprint.content;
+    const counts = Object.fromEntries([
+      "T1_TextOnly", "T2_ImageRight", "T3_ImageLeft", "T4_ImageTop", "T5_TwoImages2",
+      "T6_2x2_TopImage", "T7_2x2_BottomImage", "T8_2x2_AltTextImg", "T9_4Img_2x2Grid",
+      "T10_3Img_BottomTextTop", "T11_ImageRight2", "T12_ImageLeft2", "T14_2Text", "T19_TitleSection",
+    ].map(key => [key, 0]));
+    for (const slide of blueprint.slides) counts[slide.template_id]++;
+    const assignments = blueprint.slides.map(slide => `<li>第 ${esc(slide.slide_number)} 页 · ${esc(slide.title)}
+      <small>${esc(slide.visual_element || slide.table_data?.caption || slide.figure_paths.join(" · ") || "封面")}</small></li>`).join("");
+    const selected = blueprint.intent?.appearance;
+    if (selected) container.querySelector(".design-colors")?.remove();
+    container.insertAdjacentHTML("afterbegin", `<section class="card arc-studio"><h3>ArcDeck 设计预览</h3>
+      ${selected ? `<p class="muted">已导出的组合 · ${Object.entries(selected).map(([key, value]) => `${esc(arcLabels[key])} ${esc(value)}`).join(" · ")}</p>` : ""}
+      <div class="arc-fields"></div><label>预览页面 <select data-arc-page>${blueprint.slides.map(slide =>
+        `<option value="${slide.slide_number}" ${slide.slide_number===2 ? "selected" : ""}>${slide.slide_number}</option>`).join("")}</select></label>
+      <p class="muted arc-preview-status">切换预览组合。上传时可应用到下一次导出。</p>
+      <div class="arc-swatches" aria-label="当前预览配色"></div><img class="arc-master-preview" alt="原始母版缩略图"><div class="arc-preview-frame"><iframe title="ArcDeck 幻灯片预览" sandbox></iframe></div>
+    </section>`);
+    mountArcPreview(container.querySelector(".arc-studio"), blueprint).catch(() => {});
+    container.insertAdjacentHTML("afterbegin", `<div class="cards audit-grid">
+      ${auditCard("14 种模板使用分布", auditScores(counts))}
+      ${auditCard("CARP+ 七项设计评分", `<p>蓝图结构评分 · 加权分 ${esc(blueprint.carp_score.overall)}</p>${auditScores(blueprint.carp_score.principles)}`)}
+      ${auditCard("逐页视觉资产与图元", `<ul class="audit-assets">${assignments}</ul>`)}
+    </div>`);
+  }
   // === Node 5: Spatial audit ===
+  if (node === 5 && data.issues_report?.content) {
+    container.innerHTML = `<h3>全页四路探针与修复轨迹</h3>
+      ${unifiedDiagnostics(data.issues_report.content, data.unified_repairs?.content || [])}
+      ${record(data.issues_report)}${record(data.unified_repairs)}`;
+    return;
+  }
   if (node === 5) {
     container.innerHTML = `<p class="muted">历史浏览器实测 · 每项结果均保留原始证据，不代表当前实时检查。</p>${spatialChecklist()}${spatialCards()}<h3>逐步修复时间线</h3><div class="timeline">${data.repairs.map(r => {
       const edits = Array.isArray(r.content) ? r.content : r.content?.repairs || [];
@@ -621,7 +841,7 @@ async function openSpace(modality, selectedTab = "create") {
       <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
       <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div></section>
       </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例、偏好与你的反馈中，由反思大脑提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}<form id="space-feedback" class="feedback-bar"><input id="space-feedback-note" type="text" maxlength="1000" placeholder="告诉本空间下次怎么做得更好（例如：图表再放大些、结论更直接）…"><button type="submit" class="feedback-submit">记录反馈</button></form>${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => { const providerLabel = {codex:'Codex 反思',openai:'API 反思',antigravity:'反重力反思',offline:'规则提炼'}[round.brain_provider || 'offline'] || '规则提炼'; return `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><span class="space-tag">${esc(providerLabel)}</span><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>${esc(round.reflection || `回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。`)}</p>${jsonDetails('查看本轮详情',round)}</div>`; }).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例与反馈中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
-      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div><label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
+      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div>${modality === "slide" ? '<div id="arc-space-fields" class="arc-fields"></div>' : ""}<label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
     const activateTab = key => {
       document.querySelectorAll('[data-space-tab]').forEach(button => {
         const active = button.dataset.spaceTab === key;
@@ -640,6 +860,7 @@ async function openSpace(modality, selectedTab = "create") {
       };
     });
     activateTab(selectedTab);
+    loadArcControls($("#arc-space-fields"), p, true).catch(() => {});
     const notify = text => { const toast = $('#space-toast'); toast.textContent = text; toast.hidden = false; setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3000); };
     document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 1; load(b.dataset.inspect); });
     document.querySelectorAll('[data-template]').forEach(b => b.onclick = async () => {
@@ -650,6 +871,11 @@ async function openSpace(modality, selectedTab = "create") {
       event.preventDefault();
       const value = $('#pref-parameter').value;
       const updated = {preferred_palette:$('#pref-palette').value,density_style:$('input[name="density"]:checked').value,include_failure_boundaries:$('#pref-boundaries').checked,custom_note:$('#pref-note').value,[c.parameter]:typeof c.parameter_default === 'number' ? Number(value) : value};
+      for (const select of document.querySelectorAll("#arc-space-fields [data-arc-key]")) {
+        const key = select.dataset.arcKey;
+        const auto = {arcdeck_pptx_template: 0, arcdeck_design: -1};
+        updated[key] = key in auto ? (select.value === "" ? auto[key] : Number(select.value)) : select.value || "auto";
+      }
       try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(updated)}); notify('✓ 偏好已保存，下一次创作会记得'); }
       catch(e) { notify(e.message); }
     };

@@ -6,6 +6,8 @@ import struct
 from pathlib import Path
 from urllib.parse import quote
 
+from zephylo.contracts.blueprint import normalize_arcdeck_fields
+
 # === Registered evidence roots ===
 ROOT = Path(__file__).resolve().parents[3]
 EXTERNAL = ROOT.parent / "refs_2026"
@@ -149,6 +151,7 @@ def normalized_rst(run: "dict[str, Any]", raw: "dict[str, Any] | None") -> "dict
 # === Studio evidence projection ===
 def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
     """Collect source, design, spatial, repair, and deliverable records."""
+    status = read(run["roots"]["run"] / "status.json")
     files = inventory(run)
     records = []
     for alias, file_path in files:
@@ -224,8 +227,18 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         )
 
     paper = first(["paper_full.md", "markdown.md"])
+    blueprint = first(["/slides/deck_blueprint.json"])
+    if blueprint and isinstance(blueprint["content"], dict):
+        content = blueprint["content"]
+        intent = content.get("intent")
+        appearance = intent.get("appearance") if isinstance(intent, dict) else None
+        if isinstance(appearance, dict):
+            blueprint = {**blueprint, "content": {
+                **content,
+                "intent": {**intent, "appearance": normalize_arcdeck_fields(appearance)},
+            }}
     return {
-        "status": read(run["roots"]["run"] / "status.json"),
+        "status": status,
         "run": public(run),
         "source": {
             "metadata": metadata,
@@ -243,6 +256,12 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
                 if "table" in record["path"] or "quantitative_anchor" in record["path"]
             ],
         },
+        "commitment_contract": first(["/narrative/commitments.json"]),
+        "section_rst": first(["/narrative/section_rst.json"]),
+        "deck_outline": first(["/narrative/deck_outline.json"]),
+        "deck_blueprint": blueprint,
+        "issues_report": first(["/spatial/issues_report.json"]),
+        "unified_repairs": first(["/spatial/repair_trace.json"]),
         "commitments": first(["commitments.md"]),
         "rst": first(["rst_tree.json", "rst/results.json"]),
         "rst_normalized": normalized_rst(

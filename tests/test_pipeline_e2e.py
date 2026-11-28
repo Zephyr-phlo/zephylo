@@ -74,7 +74,7 @@ class PipelineE2ETests(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as temp:
                 pdf=Path(temp)/'upload.pdf';self.fixture(pdf)
-                with urlopen(Request(base+'/api/runs/create',data=pdf.read_bytes(),headers={'X-Modality':'all','X-Palette':'bio-teal'},method='POST')) as response:
+                with urlopen(Request(base+'/api/runs/create',data=pdf.read_bytes(),headers={'X-Modality':'all','X-Palette':'bio-teal','X-Brain-Mode':'offline'},method='POST')) as response:
                     result=json.load(response)
                 self.assertEqual(result['status'],'queued')
                 run_dir=registry.ROOT/'runs'/result['id']

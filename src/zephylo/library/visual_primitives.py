@@ -6,6 +6,7 @@ designed for high contrast and zero spatial overlap.
 
 from html import escape
 import re
+from zephylo.narrative.slide_quality import visible_copy
 from typing import Any
 
 VISUAL_PRIMITIVE_TYPES: tuple[str, ...] = (
@@ -30,20 +31,49 @@ VISUAL_PRIMITIVE_TYPES: tuple[str, ...] = (
 )
 
 
+def table_excerpt(table, *, column_limit=8, row_limit=6):
+    """Keep both early reference rows and the authors' trailing results."""
+    headers = table.get("headers", [])
+    rows = table.get("rows", [])
+    cols = list(range(len(headers)))
+    if len(cols) > column_limit:
+        cols = cols[:column_limit - 2] + cols[-2:]
+    if len(rows) > row_limit:
+        focus = table.get("display_focus", "").casefold()
+        relevant = [
+            i for i, row in enumerate(rows) if row and len(visible_copy(str(row[0]))) >= 4
+            and visible_copy(str(row[0])).rstrip(" ‡").casefold() in focus
+        ]
+        priority = list(dict.fromkeys([len(rows) - 1, len(rows) - 2, *relevant,
+                                        *range(len(rows) - 3, len(rows) - row_limit + 1, -1), 0, 1]))
+        rows = [rows[i] for i in sorted(priority[:row_limit])]
+    return [headers[i] for i in cols], [[row[i] if i < len(row) else "" for i in cols] for row in rows]
+
+
+def table_caption(table):
+    """Keep the source's first complete caption sentence and its table identifier."""
+    text = visible_copy(str(table.get("caption", "")))
+    match = re.match(r"(?i)^Table\s+\d+[.:]\s*", text)
+    start = match.end() if match else 0
+    return text[:start] + re.split(r"(?<=[.!?])\s+(?=[A-Z])", text[start:], maxsplit=1)[0]
+
+
 def render_native_table(table: "dict[str, Any]") -> "str":
     """Render a clean academic three-line HTML table highlighting best numeric cells."""
-    headers = table.get("headers", [])[:6]
-    rows = table.get("rows", [])[:6]
+    headers, rows = table_excerpt(table)
     if not headers or not rows:
         return ""
-    caption = str(table.get("caption", "")).strip()
+    caption = table_caption(table)
+    source_size = (len(table.get("rows", [])), len(table.get("headers", [])))
+    if (len(rows), len(headers)) != source_size:
+        caption += f" (excerpt: {len(rows)}/{source_size[0]} rows, {len(headers)}/{source_size[1]} columns)"
     head_html = "".join(f"<th>{escape(str(h))}</th>" for h in headers)
     body_rows: list[str] = []
-    for r_idx, row in enumerate(rows):
-        cls = ' class="best-row"' if r_idx == len(rows) - 1 else ""
-        cells = "".join(f"<td>{escape(str(c))}</td>" for c in row[: len(headers)])
+    for row in rows:
+        cls = ' class="best-row"' if re.match(r"^(?:ours|flashattention)\b", str(row[0]), re.I) else ""
+        cells = "".join(f"<td>{escape(visible_copy(str(c)))}</td>" for c in row[: len(headers)])
         body_rows.append(f"<tr{cls}>{cells}</tr>")
-    cap_html = f'<div class="tbl-caption">{escape(caption[:140])}</div>' if caption else ""
+    cap_html = f'<div class="tbl-caption">{escape(caption)}</div>' if caption else ""
     return (
         '<div class="native-table-wrap" data-spatial="block">'
         + cap_html
@@ -114,12 +144,12 @@ def render_visual_element(
 ) -> "str":
     """Render any of the 18 ArcDeck programmatic visual elements as crisp offline HTML."""
     kind = element_type if element_type in VISUAL_PRIMITIVE_TYPES else "callout_cards"
-    safe_items = items[:5] if items else [{"label": "Core Insight", "sublabel": takeaway[:80], "tone": "positive"}]
+    safe_items = items[:5] if items else [{"label": "", "sublabel": "", "tone": "neutral"}]
 
     if kind in ("banner_quote", "equation_highlight"):
-        text = takeaway or safe_items[0].get("sublabel", "")
+        text = safe_items[0].get("sublabel", "")
         cls = "ve-equation" if kind == "equation_highlight" else "ve-banner"
-        return f'<div class="ve-box {cls}" data-spatial="block"><strong>{escape(text[:200])}</strong></div>'
+        return f'<div class="ve-box {cls}" data-spatial="block"><strong>{escape(text)}</strong></div>'
 
     if kind in ("process_flow", "timeline", "cycle", "progress_bar"):
         arrow = "↻" if kind == "cycle" else "→"
