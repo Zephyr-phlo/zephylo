@@ -461,7 +461,7 @@ def export_deck_pptx(
             closing = bp.slide_number == total and bp.archetype in ("conclusion", "limitations")
             composed = bp.layout_params is not None
             if composed or bp.archetype == "problem" or closing:
-                brow = slide.shapes.add_textbox(Inches(52/96 if composed else .65), Inches(15/96),
+                brow = slide.shapes.add_textbox(Inches(52/96 if composed else .65), Inches(20/96 if composed else .15),
                                                 Inches(1176/96 if composed else 12), Inches(.2))
                 brow.text_frame.margin_top = 0
                 if composed:

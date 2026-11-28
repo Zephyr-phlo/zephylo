@@ -197,8 +197,8 @@ COMPOSER_CSS = """
 .canvas.composed{position:relative;border-top:0}
 .canvas.composed:not(.arcdeck){box-shadow:inset 0 6px var(--accent)}
 .canvas.composed main{position:static;display:block;min-height:0}
-.composed header{height:90px;margin-top:-9px;padding:0 0 7px;justify-content:flex-start;gap:4px}
-.composed header .eyebrow{line-height:12px}
+.composed header{height:85px;margin-top:-4px;padding:0 0 5px;justify-content:flex-start;gap:4px}
+.composed header .eyebrow{line-height:11px}
 .composed header h1{font-size:var(--composer-title);line-height:1.06}
 .composed-slot{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);pointer-events:auto;min-width:0;min-height:0}
 .composed .text-pane{width:100%;min-height:0;padding:14px 16px}
