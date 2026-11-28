@@ -65,15 +65,12 @@ def _add_bullets(
     width: "float",
     height: "float",
     accent: "RGBColor",
-    *,
-    centered=False,
 ) -> "None":
     """Add an editable native textbox with takeaway header and bullet points."""
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = box.text_frame
     tf.word_wrap = True
-    if centered:
-        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.vertical_anchor = MSO_ANCHOR.TOP
     first = True
     if takeaway:
         p = tf.paragraphs[0]
@@ -376,7 +373,7 @@ def export_deck_pptx(
                 paragraph.font.bold = True
                 paragraph.font.color.rgb = accent
             # Header title + crisp divider line
-            hbox = slide.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.85))
+            hbox = slide.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.73))
             hbox.text_frame.word_wrap = True
             hp = hbox.text_frame.paragraphs[0]
             hp.text = bp.title
@@ -384,7 +381,7 @@ def export_deck_pptx(
             hp.font.bold = True
             hp.font.color.rgb = RGBColor(15, 23, 42)
             rule = slide.shapes.add_shape(
-                MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(1.22), Inches(12.0), Inches(0.03)
+                MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(1.12), Inches(12.0), Inches(0.03)
             )
             rule.fill.solid()
             rule.fill.fore_color.rgb = accent
@@ -409,15 +406,15 @@ def export_deck_pptx(
 
             tpl = bp.template_id
             if tpl == "T2_ImageRight" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 5.5, 5.1, accent, centered=bool(tokens))
-                place_picture(fig_files[0], 6.45, 1.45, 6.2, 5.1)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.25, 5.5, 5.1, accent)
+                place_picture(fig_files[0], 6.45, 1.25, 6.2, 5.1)
             elif tpl == "T3_ImageLeft" and fig_files:
-                place_picture(fig_files[0], 0.65, 1.45, 6.2, 5.1)
-                _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.45, 5.55, 5.1, accent, centered=bool(tokens))
+                place_picture(fig_files[0], 0.65, 1.25, 6.2, 5.1)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.25, 5.55, 5.1, accent)
             elif tpl == "T4_ImageTop":
                 text_top = 4.65
                 if bp.table_data:
-                    caption = slide.shapes.add_textbox(Inches(.65), Inches(1.35), Inches(12), Inches(.43))
+                    caption = slide.shapes.add_textbox(Inches(.65), Inches(1.25), Inches(12), Inches(.43))
                     caption.text_frame.word_wrap = True
                     paragraph = caption.text_frame.paragraphs[0]
                     paragraph.text = table_caption(bp.table_data)
@@ -429,23 +426,23 @@ def export_deck_pptx(
                     if tokens:
                         text_top = 1.8 + table_height + .23
                 elif fig_files:
-                    place_picture(fig_files[0], 0.65, 1.45, 12.0, 3.0)
+                    place_picture(fig_files[0], 0.65, 1.25, 12.0, 3.0)
                 _add_bullets(slide, bp.takeaway, bp.bullets, .65, text_top, 12, 6.65 - text_top, accent)
             elif tpl == "T7_2x2_BottomImage" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.45, 5.75, 2.25, accent)
-                _add_bullets(slide, "", bp.bullets[1:], 6.85, 1.45, 5.8, 2.25, accent)
+                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.25, 5.75, 2.25, accent)
+                _add_bullets(slide, "", bp.bullets[1:], 6.85, 1.25, 5.8, 2.25, accent)
                 for idx, image in enumerate(fig_files[:2]):
                     place_picture(image, .65 + idx * 6.2, 3.8, 5.8, 2.8)
             elif tpl == "T8_2x2_AltTextImg" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.45, 5.75, 2.4, accent)
-                place_picture(fig_files[0], 6.85, 1.45, 5.8, 2.4)
+                _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.25, 5.75, 2.4, accent)
+                place_picture(fig_files[0], 6.85, 1.25, 5.8, 2.4)
                 if len(fig_files) > 1:
                     place_picture(fig_files[1], .65, 4.0, 5.8, 2.55)
                 _add_bullets(slide, "", bp.bullets[1:], 6.85, 4.0, 5.75, 2.55, accent)
             elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage", "T7_2x2_BottomImage", "T8_2x2_AltTextImg") and fig_files:
-                place_picture(fig_files[0], 0.65, 1.45, 5.8, 3.0)
+                place_picture(fig_files[0], 0.65, 1.25, 5.8, 3.0)
                 if len(fig_files) > 1:
-                    place_picture(fig_files[1], 6.85, 1.45, 5.8, 3.0)
+                    place_picture(fig_files[1], 6.85, 1.25, 5.8, 3.0)
                 if tpl == "T6_2x2_TopImage":
                     _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 4.65, 5.75, 2.0, accent)
                     _add_bullets(slide, "", bp.bullets[1:], 6.85, 4.65, 5.8, 2.0, accent)
@@ -453,24 +450,24 @@ def export_deck_pptx(
                     _add_bullets(slide, bp.takeaway, bp.bullets, .65, 4.65, 12, 2.0, accent)
             elif tpl in ("T11_ImageRight2", "T12_ImageLeft2") and fig_files:
                 picture_x, text_x = (6.6, 0.65) if tpl == "T11_ImageRight2" else (0.65, 6.6)
-                _add_bullets(slide, bp.takeaway, bp.bullets, text_x, 1.45, 5.8, 5.1, accent)
+                _add_bullets(slide, bp.takeaway, bp.bullets, text_x, 1.25, 5.8, 5.1, accent)
                 for index, image in enumerate(fig_files):
-                    place_picture(image, picture_x, 1.45 + 2.6 * index, 6.05, 2.45)
+                    place_picture(image, picture_x, 1.25 + 2.6 * index, 6.05, 2.45)
             elif tpl == "T10_3Img_BottomTextTop" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 12, 2.5, accent)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.25, 12, 2.5, accent)
                 for index, image in enumerate(fig_files):
                     place_picture(image, 0.65 + 4.05 * index, 4.0, 3.85, 2.65)
             elif tpl == "T9_4Img_2x2Grid" and fig_files:
                 for index, image in enumerate(fig_files):
                     place_picture(image, 0.65 + 6.1 * (index % 2),
-                                     1.45 + 2.6 * (index // 2), 5.8, 2.45)
+                                     1.25 + 2.6 * (index // 2), 5.8, 2.45)
             elif tpl == "T14_2Text":
                 mid = max(1, len(bp.bullets) // 2)
-                _add_bullets(slide, bp.takeaway, bp.bullets[:mid], 0.65, 1.45, 5.75, 3.1, accent)
-                _add_bullets(slide, "", bp.bullets[mid:], 6.85, 1.45, 5.8, 3.1, accent)
+                _add_bullets(slide, bp.takeaway, bp.bullets[:mid], 0.65, 1.25, 5.75, 3.1, accent)
+                _add_bullets(slide, "", bp.bullets[mid:], 6.85, 1.25, 5.8, 3.1, accent)
                 _add_visual_cards(slide, bp, 0.65, 4.8, 12.0, 1.85, accent, tokens)
             else:
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.45, 12.0, 2.85, accent)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.25, 12.0, 2.85, accent)
                 if bp.table_data:
                     _add_native_table(slide, bp.table_data, 0.65, 4.45, 12.0, 2.2, accent)
                 elif fig_files:

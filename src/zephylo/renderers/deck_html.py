@@ -19,7 +19,7 @@ from zephylo.library.visual_primitives import (
 DECK_CSS = """
 *{box-sizing:border-box}
 body{margin:0;background:var(--surface,#FFFFFF);color:#0F172A;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
-.canvas{width:1280px;height:720px;padding:34px 52px 24px;display:grid;grid-template-rows:84px 1fr 28px;gap:20px;background:var(--surface,#FFFFFF)}
+.canvas{width:1280px;height:720px;padding:34px 52px 24px;display:grid;grid-template-rows:72px 1fr 28px;gap:12px;background:var(--surface,#FFFFFF)}
 .canvas.tpl-t19{grid-template-rows:1fr 28px;align-items:center}
 header{display:flex;flex-direction:column;justify-content:center;gap:4px;border-bottom:var(--header-rule,1px solid #E2E8F0);padding-bottom:10px}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:0.14em;color:var(--accent);text-transform:uppercase}
@@ -87,23 +87,23 @@ footer{display:flex;justify-content:space-between;align-items:center;font-size:1
 .canvas.tpl-t19{background:linear-gradient(135deg,#f8faff,#edf1fb)}
 header{border-bottom:1px solid #dbe2ee}
 header h1{font-size:33px;line-height:1.12}
-.text-pane{padding:19px 22px;background:#fff;border:1px solid #e1e7f0;border-radius:14px;align-self:start}
+.text-pane{padding:12px 20px;background:#fff;border:1px solid #e1e7f0;border-radius:14px;align-self:start}
 .takeaway{font-size:21px;color:#202e49;margin-bottom:13px}
 .bullets{font-size:18px;gap:11px}.bullets strong{color:var(--accent)}
-.tpl-t2 .img-pane,.tpl-t3 .img-pane,.tpl-t2 .text-pane,.tpl-t3 .text-pane{align-self:center}
+.tpl-t2 .img-pane,.tpl-t3 .img-pane{justify-content:flex-start;align-self:stretch}
 figure.img-pane{margin:0;background:#fff;border:1px solid #e0e7f1;border-radius:12px;padding:10px}
 .img-pane img{min-height:0;flex:0 1 auto}
-.tpl-t4 .img-pane img{max-height:255px}
+.tpl-t4 .img-pane img{max-height:310px}
 .tpl-t5 .img-pane img,.tpl-t6 .img-pane img,.tpl-t7 .img-pane img,.tpl-t8 .img-pane img,.tpl-t10 .img-pane img{max-height:207px}
-.tpl-t14 main{grid-template-rows:auto auto;align-content:center}
-.tpl-t1 main{grid-template-rows:auto auto;align-content:center;gap:28px}
-.ve-box{align-self:center}.ve-stat,.ve-card,.ve-step,.ve-pane{box-shadow:0 4px 13px #172c5414}
+.tpl-t14 main{grid-template-rows:auto auto;align-content:start}
+.tpl-t1 main{grid-template-rows:auto auto;align-content:start;gap:28px}
+.ve-box{align-self:start}.ve-stat,.ve-card,.ve-step,.ve-pane{box-shadow:0 4px 13px #172c5414}
 .ve-stat{padding:25px 24px;background:#eaf0fb;border:1px solid #d9e3f2;border-top:5px solid var(--accent);border-radius:12px}
 .ve-stat strong{font-size:36px;line-height:1.12;color:#172d58}
-.ve-stat span{font-size:16px;line-height:1.35}
+.ve-stat span{font-size:18px;line-height:1.35}
 .ve-card,.ve-pane,.ve-step{background:#fff;padding:19px}
 .ve-card strong,.ve-pane strong,.ve-step strong{font-size:19px;color:#182f55}
-.ve-card small,.ve-pane small,.ve-step small{font-size:16px}
+.ve-box :is(small,span){font-size:18px}
 .ve-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .native-table-wrap{background:#fff;padding:9px 14px;border:1px solid #e1e7f0;border-radius:10px}
 .tbl-caption{text-align:left;font-size:15px}
