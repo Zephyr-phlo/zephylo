@@ -115,7 +115,9 @@ def _evaluate_one(task):
 
         quality = measure_deck(destination)
         save(destination / "rendered_quality.json", quality)
+        style = quality["style_measurements"]
         row.update(score=quality["overall"], dimensions=quality["dimensions"],
+                   style={"body_median_words": style["body_median_words"], "visual_pages": style["visual_pages"]},
                    blockers=quality["blockers"],
                    leading_issues=[f"{kind} ×{count}" for kind, count in Counter(
                        issue["kind"] for issue in quality["issues"]).most_common(4)])
@@ -139,7 +141,12 @@ def write_report(out, report):
     a8_categories = Counter()
     for row in rows:
         a8_categories.update(row.get("narrative", {}).get("must_fix_categories_all_rounds", {}))
+    style_medians = [row["style"]["body_median_words"] for row in scored
+                     if row.get("style") and row["style"]["body_median_words"] is not None]
     report["summary"] = {
+        "style": {"median_body_words_across_decks": median(style_medians) if style_medians else None,
+                  "decks_at_most_45_median_words": sum(value <= 45 for value in style_medians),
+                  "measured_decks": len(style_medians)},
         "a8_must_fix_categories_all_rounds": dict(a8_categories),
         "review_calls": review_counts,
         "talk_delivery": {gate: sum(bool((row.get("talk_delivery") or {}).get(gate)) for row in rows)
@@ -176,7 +183,12 @@ def write_report(out, report):
               f"- Online review routes: {review_counts['online_routes']}",
               f"- Decks within 10–12 pages: {summary['talk_delivery']['page_range_pass']}/{len(rows)}",
               f"- Decks within ±15% of talk duration: {summary['talk_delivery']['duration_pass']}/{len(rows)}"]
-    lines += ["", "## A8 findings across all rounds", ""]
+    style = summary["style"]
+    lines += ["", "## Rendered text density and visual focus", "",
+              f"- Median body words across decks: {style['median_body_words_across_decks']}",
+              f"- Decks at or below 45 median body words: {style['decks_at_most_45_median_words']}/{style['measured_decks']}",
+              "- Per-deck density and main visual share are in report.json. Page details are in rendered_quality.json.",
+              "", "## A8 findings across all rounds", ""]
     lines.extend(f"- {kind}: {count}" for kind, count in sorted(a8_categories.items()))
     for key in ("elapsed_seconds", "calls"):
         lines.append(f"- {key}: {summary.get(key, {})}")

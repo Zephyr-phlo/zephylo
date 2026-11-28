@@ -40,3 +40,51 @@ def test_rendered_measure_penalizes_only_detected_signal(kind, good, bad, extra)
         assert any(issue["kind"] == kind and issue["severity"] == "blocker" for issue in flawed["issues"])
     if kind == "variety":
         assert flawed["dimensions"]["variety"] == .7
+
+
+def test_density_uses_median_visible_words_and_bullet_limits():
+    dense = " ".join(["signal"] * 46)
+    long = " ".join(["signal"] * 16)
+    flawed = score_pages([page(prose=dense, bullets=[element(long)] * 4),
+                          page(2, prose=dense), page(19, prose="ignored cover")])
+    assert flawed["style_measurements"]["body_median_words"] == 46
+    assert flawed["dimensions"]["text_density"] < 1
+    assert {i["signal"] for i in flawed["issues"] if i["kind"] == "text_density"} == {
+        "bullet_count", "bullet_words", "median_words",
+    }
+    clean = score_pages([page(prose=" ".join(["signal"] * 45), bullets=[element("short")] * 3)])
+    assert clean["dimensions"]["text_density"] == 1
+
+
+def test_primary_visual_share_uses_chromium_bounds_and_ignores_hidden_copy():
+    from playwright.sync_api import sync_playwright
+
+    from zephylo.evaluation.rendered_deck import SNAPSHOT
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        tab = browser.new_page(viewport={"width": 1280, "height": 720})
+        tab.set_content("""
+            <article class="tpl-t4" data-canvas style="width:1000px;height:600px">
+                <header><h1>Forecast reduces error</h1></header>
+                <main style="position:relative;width:1000px;height:400px">
+                    <p>Visible takeaway</p>
+                    <p aria-hidden="true">Decorative copy</p>
+                    <div style="opacity:0"><p>Hidden copy</p></div>
+                    <table style="position:absolute;bottom:0;width:200px;height:70px">
+                        <tbody><tr><td>Excluded table copy</td></tr></tbody>
+                    </table>
+                    <svg role="img" width="500" height="400" style="position:absolute;inset:0 auto auto 0"></svg>
+                </main>
+            </article>
+        """)
+        snapshot = tab.evaluate(SNAPSHOT)
+        assert snapshot["prose"].split() == ["Forecast", "reduces", "error", "Visible", "takeaway"]
+        assert snapshot["primary_visual"]["ratio"] == pytest.approx(.5)
+        assert score_pages([snapshot | {"slide": 1}])["dimensions"]["main_visual_share"] == 1
+        tab.locator("svg").evaluate("(e) => e.setAttribute('width','480')")
+        smaller = tab.evaluate(SNAPSHOT)
+        score = score_pages([smaller | {"slide": 1}])
+        assert score["dimensions"]["main_visual_share"] == 0
+        assert any(issue["kind"] == "main_visual_share" and issue["value"] == .48 for issue in score["issues"])
+        browser.close()
