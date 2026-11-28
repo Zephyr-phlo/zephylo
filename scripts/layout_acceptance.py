@@ -75,7 +75,7 @@ def render_native(run, office):
                        check=True, capture_output=True, text=True, timeout=120)
     pdf = pngs / "presentation.pdf"
     presentation = Presentation(src)
-    images = []
+    images, heading_collisions = [], []
     with pymupdf.open(pdf) as document:
         assert len(document) == len(presentation.slides)
         for index, page in enumerate(document, 1):
@@ -83,6 +83,13 @@ def render_native(run, office):
             page.get_pixmap(matrix=pymupdf.Matrix(1280/page.rect.width, 720/page.rect.height),
                             alpha=False).save(png)
             images.append(png)
+            native = presentation.slides[index - 1]
+            divider = next((shape for shape in native.shapes if shape.name == "LayoutComposer header divider"), None)
+            if divider:
+                fence = (divider.top / presentation.slide_height) * page.rect.height
+                header = [block for block in page.get_text("blocks") if block[1] < fence and block[6] == 0]
+                if any(block[3] > fence for block in header):
+                    heading_collisions.append(index)
     shapes = [shape for slide in presentation.slides for shape in slide.shapes]
     delivery = {
         "file": str(src), "sheet": contact_sheet(images, run / "pptx_contact.png"), "pdf": str(pdf),
@@ -91,7 +98,7 @@ def render_native(run, office):
         "editable_charts": sum(shape.has_chart for shape in shapes),
         "editable_tables": sum(shape.has_table for shape in shapes),
         "pictures": sum(shape.shape_type == MSO_SHAPE_TYPE.PICTURE for shape in shapes),
-        "native_geometry_max_delta_px": 0.,
+        "native_geometry_max_delta_px": 0., "heading_collisions": heading_collisions,
     }
     deck = read(run / "slides/deck_blueprint.json")
     for native, blueprint in zip(presentation.slides, deck["slides"]):
@@ -143,7 +150,8 @@ def markdown(rows, baseline, current, report):
         lines.append(f"- 蓝图与 PPTX 原生文字和节点形状的最大坐标偏差 "
                      f"{native['native_geometry_max_delta_px']:.4f} px。可编辑节点 {native['editable_nodes']} 个，"
                      f"表格 {native['editable_tables']} 个，图表 {native['editable_charts']} 个，"
-                     f"图片 {native['pictures']} 张，带备注 {native['notes_pages']} 页。")
+                     f"图片 {native['pictures']} 张，带备注 {native['notes_pages']} 页。"
+                     f" LibreOffice 标题分隔线碰撞页 {native['heading_collisions']}。")
         lines.append(f"- [PPTX]({native['file']}) · [PPTX 联系表]({native['sheet']}) · [HTML 联系表]({row['html']})")
         lines.append(f"- 端到端耗时 {row['elapsed_seconds']:.1f} 秒，模型调用 {row['calls']} 次，"
                      f"传输或解析回退 {row['fallbacks']} 次，checkpoint provenance {'有' if row['checkpoint'] else '无'}。")

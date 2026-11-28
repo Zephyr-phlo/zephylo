@@ -351,6 +351,11 @@ def node_segments(kind, text):
     return parts + [(text[cursor:], False)]
 
 
+def title_font_px(title):
+    """Keep two assertion-title lines above the fixed content band."""
+    return max(24, min(32, 34 - max(0, len(title) - 65) * .10))
+
+
 BODY = (52., 126., 1176., 530.)
 GAP = 20.
 

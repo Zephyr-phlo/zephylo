@@ -16,7 +16,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import qn
@@ -320,7 +320,7 @@ def _arc_text_style(slide, tokens, first_content, cover):
             continue
         primitive = shape.name.startswith("ArcDeck primitive")
         for paragraph in shape.text_frame.paragraphs:
-            large = paragraph.font.size is not None and paragraph.font.size.pt >= 24
+            large = shape.name == "LayoutComposer title" or (paragraph.font.size is not None and paragraph.font.size.pt >= 24)
             paragraph.font.name = tokens["head_font"] if large and not primitive else tokens["body_font"]
             if primitive:
                 continue
@@ -381,6 +381,7 @@ def _add_composed_body(slide, blueprint, images, chart, accent, tokens, place_pi
                 paragraph.text = item[key]
             paragraph.font.size = Pt(13.5 if index else 15.75)
             paragraph.font.bold = not index
+            paragraph.alignment = PP_ALIGN.LEFT
             paragraph.font.color.rgb = ink
             if not index:
                 paragraph.space_after = Pt(6)
@@ -458,16 +459,27 @@ def export_deck_pptx(
                 p2.space_before = Pt(14)
         else:
             closing = bp.slide_number == total and bp.archetype in ("conclusion", "limitations")
-            if bp.archetype == "problem" or closing:
-                brow = slide.shapes.add_textbox(Inches(0.65), Inches(0.15), Inches(12.0), Inches(0.20))
+            composed = bp.layout_params is not None
+            if composed or bp.archetype == "problem" or closing:
+                brow = slide.shapes.add_textbox(Inches(52/96 if composed else .65), Inches(15/96),
+                                                Inches(1176/96 if composed else 12), Inches(.2))
                 brow.text_frame.margin_top = 0
+                if composed:
+                    brow.text_frame.margin_left = 0
                 paragraph = brow.text_frame.paragraphs[0]
-                paragraph.text = "TAKE-HOME MESSAGES" if closing else BACKGROUND_LABEL.upper()
+                paragraph.text = ("TAKE-HOME MESSAGES" if closing else BACKGROUND_LABEL.upper()
+                                  if bp.archetype == "problem" else bp.archetype.upper())
                 paragraph.font.size = Pt(10)
                 paragraph.font.bold = True
                 paragraph.font.color.rgb = accent
             # Header title + crisp divider line
-            hbox = slide.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.73))
+            title_bounds = (52/96, 30/96, 1176/96, 72/96) if composed else (.65, .35, 12, .73)
+            hbox = slide.shapes.add_textbox(*(Inches(value) for value in title_bounds))
+            if composed:
+                from zephylo.library.layout_composer import title_font_px
+
+                hbox.name = "LayoutComposer title"
+                hbox.text_frame.margin_left = hbox.text_frame.margin_right = hbox.text_frame.margin_top = 0
             hbox.text_frame.word_wrap = True
             hp = hbox.text_frame.paragraphs[0]
             cursor = 0
@@ -479,12 +491,16 @@ def export_deck_pptx(
                 run.font.color.rgb = accent
                 cursor = match.end()
             hp.add_run().text = bp.title[cursor:]
-            hp.font.size = Pt(24)
+            hp.font.size = Pt(title_font_px(bp.title) * .75 if composed else 24)
+            if composed:
+                hp.line_spacing = Pt(hp.font.size.pt * 1.06)
+                hp.space_before = hp.space_after = Pt(0)
             hp.font.bold = True
             hp.font.color.rgb = RGBColor(15, 23, 42)
-            rule = slide.shapes.add_shape(
-                MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(1.12), Inches(12.0), Inches(0.03)
-            )
+            rule_bounds = (52/96, 104/96, 1176/96, 1.6/96) if composed else (.65, 1.12, 12, .03)
+            rule = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, *(Inches(value) for value in rule_bounds))
+            if composed:
+                rule.name = "LayoutComposer header divider"
             rule.fill.solid()
             rule.fill.fore_color.rgb = accent
             rule.line.fill.background()

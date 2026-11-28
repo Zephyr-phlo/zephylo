@@ -103,7 +103,9 @@ def test_geometry_accounts_for_aspect_and_text_lines():
 def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
     tree = local_tree("sequence")
     deck = build_deck_blueprint({"title": "Test", "slides": [
-        slide("Example report", archetype="title"), slide(paragraph_ids=list(tree["paragraphs"])),
+        slide("Example report", archetype="title"),
+        slide("An attention architecture preserves locality while allowing independent encoding of dense, "
+              "overlapping image regions across several scales", paragraph_ids=list(tree["paragraphs"])),
     ]}, rst_trees=[tree])
     render_deck(deck, tmp_path)
     deck, report = refine_rendered_layout(deck, tmp_path, SimpleNamespace(accent="#4338CA"))
@@ -116,6 +118,8 @@ def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
         boxes = page.locator("[data-layout-node]").evaluate_all(
             "nodes => nodes.map(el => {const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})")
         assert measure_layout(page) == report["slides"][1]["after"]
+        title, header = (page.locator(selector).bounding_box() for selector in ("header h1", "header"))
+        assert title["y"] + title["height"] <= header["y"] + header["height"] - 4
         browser.close()
     nodes = [shape for shape in native if shape.name.endswith("LayoutComposer node")]
     assert len(nodes) == len(boxes) == 3
@@ -125,3 +129,6 @@ def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
         assert pptx_box == pytest.approx(planned, abs=.02)
         assert shape.has_text_frame
     assert len([shape for shape in native if shape.name == "LayoutComposer connector"]) == 2
+    title = next(shape for shape in native if shape.name == "LayoutComposer title")
+    divider = next(shape for shape in native if shape.name == "LayoutComposer header divider")
+    assert title.top + title.height < divider.top
