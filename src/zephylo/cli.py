@@ -64,6 +64,20 @@ def main(argv: "list[str] | None" = None) -> int:
     benchmark.add_argument("--jobs", type=int, default=1)
     benchmark.add_argument("--offline", action="store_true")
 
+    arc = commands.add_parser("arcbench", help="Evaluate against frozen official ArcBench data")
+    arc.add_argument("--split", choices=["dev", "test"], required=True)
+    arc.add_argument("--systems", default="zephylo,author,arcdeck")
+    arc.add_argument("--out", type=Path, required=True)
+    arc.add_argument("--limit", type=int)
+    arc.add_argument("--jobs", type=int, default=1)
+    arc.add_argument("--repeats", type=int, default=3)
+    arc.add_argument("--stability", action="store_true")
+    arc.add_argument("--generator", default="codex:gpt-6.1-sol")
+    arc.add_argument("--quiz-writer", default="codex:gpt-6.1-sol")
+    arc.add_argument("--judge", default="codex:gpt-6.2-sol")
+    arc.add_argument("--arcdeck-repo", type=Path)
+    arc.add_argument("--arcdeck-python", type=Path)
+
     evolve = commands.add_parser("rsi-evolve")
     evolve.add_argument("--store", type=Path, default=Path("data/rsi"))
     pre = commands.add_parser(
@@ -104,6 +118,27 @@ def main(argv: "list[str] | None" = None) -> int:
 
             print(ZephyloRSI(args.store).evolve_once().model_dump_json(indent=2))
             return 0
+        if args.command == "arcbench":
+            from zephylo.evaluation.arcbench import SYSTEMS, run as run_arcbench
+
+            project = Path(__file__).resolve().parents[2]
+            systems = list(dict.fromkeys(item.strip() for item in args.systems.split(",")))
+            if not set(systems) <= set(SYSTEMS) or args.repeats < 3 or args.repeats % 2 == 0:
+                raise ValueError("Use valid systems and an odd repeat count of at least 3")
+            config = {"systems": systems, "repeats": args.repeats, "stability": args.stability,
+                      "arcdeck_repo": str((args.arcdeck_repo or project.parent / "refs_2026/ArcDeck").resolve()),
+                      "arcdeck_python": str(args.arcdeck_python.resolve()) if args.arcdeck_python else None}
+            for key, value in (("generator", args.generator), ("writer", args.quiz_writer), ("judge", args.judge)):
+                provider, separator, model = value.partition(":")
+                if not separator or not model or provider not in ("codex", "openai"):
+                    raise ValueError("Model configuration must be codex:model or openai:model")
+                config[key] = (provider, model)
+            report = run_arcbench(project / "benchmarks/arcbench", args.out, args.split, config, args.jobs, args.limit)
+            return int(any(len(row["systems"]) != len(systems) or row["issues"]
+                           or any(item["status"] != "complete" or item.get("stable") is False
+                                  for item in row["systems"].values())
+                           or any("error" in item for item in row["pairwise"].values())
+                           for row in report["papers"]))
         if args.command == "eval":
             from zephylo.evaluation.benchmark import evaluate
 
