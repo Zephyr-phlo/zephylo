@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
+import subprocess
 from time import monotonic
 
 from PIL import Image, ImageDraw
@@ -34,7 +35,7 @@ def select_papers(root, split, names=None, limit=None):
     splits = ("train", "val") if split == "all" else (split,)
     papers = [(group, path) for group in splits for path in sorted((root / group).glob("*.pdf"))]
     if names:
-        wanted = set(names.split(","))
+        wanted = {name.strip() for name in names.split(",") if name.strip()}
         papers = [(group, path) for group, path in papers if {path.stem, path.name} & wanted]
         missing = wanted - {name for _, path in papers for name in (path.stem, path.name)}
         if missing:
@@ -63,6 +64,16 @@ def _evaluate_one(task):
     if (destination / "checkpoint_provenance.json").exists():
         row["failure_reason"] = "Checkpoint provenance present in fresh evaluation"
     summary = read(destination / "run_summary.json") or {}
+    outline = read(destination / "narrative/deck_outline.json") or {}
+    rounds = outline.get("refinement_rounds") or []
+    if rounds:
+        judge = rounds[-1].get("judge") or {}
+        row["narrative"] = {"passed": outline.get("passed"), "rounds": len(rounds), "score": judge.get("score"),
+                            "must_fix": judge.get("must_fix", [])}
+        if row.get("failure_reason") and not outline.get("passed"):
+            issues = [item["issue"] for item in judge.get("must_fix", []) if item.get("severity") == "high"]
+            if issues:
+                row["failure_reason"] += " | A8: " + " / ".join(issues)
     row.update(elapsed_seconds=round(monotonic() - started, 3), calls=summary.get("calls", 0),
                fallbacks=summary.get("fallbacks", 0), fallback_reasons=summary.get("fallback_reasons", {}))
     try:
@@ -130,8 +141,13 @@ def evaluate(root, out, split, names=None, limit=None, jobs=1, offline=False):
         raise ValueError("Evaluation output must be empty")
     out.mkdir(parents=True, exist_ok=True)
     tasks = [(group, pdf, out / group / pdf.stem, offline) for group, pdf in papers]
+    revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=False)
     report = {"split": split, "selected": len(tasks), "cache": "disabled",
-              "mode": "offline" if offline else "configured online", "papers": []}
+              "mode": "offline" if offline else "configured online", "papers": [],
+              "dataset": dict(Counter(group for group, _ in papers)),
+              "source_revision": revision.stdout.strip() if revision.returncode == 0 else None,
+              "workers": jobs}
+    write_report(out, report)
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         from concurrent.futures import as_completed
 
