@@ -4,6 +4,8 @@ from typing import Any, Callable, TYPE_CHECKING
 import json
 import re
 import uuid
+from collections import Counter
+from time import monotonic
 from html import escape
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -167,8 +169,19 @@ def run_paper_pipeline(
         raise ValueError("At least one modality required")
     prior_outline = json.loads(Path(resume_outline).read_text()) if resume_outline is not None else None
 
+    started = last_transition = monotonic()
+    durations = Counter()
+    active_stage = None
+    client = None
+
     def progress(stage: "str", status: "str" = "running", **extra: "Any") -> "None":
         """Persist stage status and notify the optional progress callback."""
+        nonlocal last_transition, active_stage
+        now = monotonic()
+        if active_stage:
+            durations[active_stage] += now - last_transition
+        active_stage = "/".join(filter(None, (stage, extra.get("modality"))))
+        last_transition = now
         state = dict(stage=stage, status=status, **extra)
         save(out / "status.json", state)
         if progress_cb:
@@ -207,6 +220,8 @@ def run_paper_pipeline(
         rsi = ZephyloRSI(store)
         policy = rsi.resolve_policy(kind)
         client = LLMClient(offline=offline)
+        client.telemetry_sink = lambda calls: save(out / "brain_calls.json", {"provider": client.provider, "calls": calls})
+        client.telemetry_sink([])
         directives = (
             []
             if space_context
@@ -752,3 +767,13 @@ def run_paper_pipeline(
     except Exception as exc:
         progress("failed", "failed", error=type(exc).__name__ + ": " + str(exc))
         raise
+    finally:
+        calls = client.call_log if client else []
+        save(out / "run_summary.json", {
+            "elapsed_seconds": round(monotonic() - started, 3),
+            "stage_seconds": {key: round(value, 3) for key, value in durations.items()},
+            "calls": len(calls),
+            "fallbacks": sum(row["status"] == "fallback" for row in calls),
+            "errors": sum(row["status"] == "error" for row in calls),
+            "fallback_reasons": dict(Counter(row["fallback_reason"] for row in calls if row["status"] == "fallback")),
+        })

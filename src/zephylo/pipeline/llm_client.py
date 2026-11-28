@@ -362,30 +362,6 @@ class LLMClient:
             return self.rsi_model
         return self.model
 
-    def _record_call(
-        self,
-        *,
-        role: "str",
-        status: "str",
-        used_vision: "bool",
-        started_at: "float",
-        summary: "str" = "",
-    ) -> "None":
-        """Append one telemetry record for Studio brain visibility."""
-        active_provider = self.provider_for_role(role)
-        self.last_status = status
-        self.call_log.append(
-            {
-                "role": role,
-                "provider": active_provider,
-                "model": self.model_for_role(role) or f"{active_provider}-default",
-                "status": status,
-                "used_vision": used_vision,
-                "latency_ms": int((time.monotonic() - started_at) * 1000),
-                "summary": summary[:240],
-            }
-        )
-
     def _complete_openai(
         self,
         prompt: "str",
@@ -427,7 +403,7 @@ class LLMClient:
         with urlopen(request, timeout=timeout) as response:
             result = json.loads(response.read(8 * 1024 * 1024))
         text = result["choices"][0]["message"]["content"]
-        return json.loads(_strip_json_fences(text))
+        return self._parse_response(text)
 
     def _complete_codex(
         self,
@@ -476,7 +452,7 @@ class LLMClient:
             )
             if completed.returncode != 0 or not out_file.is_file():
                 raise RuntimeError(completed.stderr.strip() or "codex exec failed")
-            return json.loads(_strip_json_fences(out_file.read_text(encoding="utf-8")))
+            return self._parse_response(out_file.read_text(encoding="utf-8"))
 
     def _complete_antigravity(
         self,
@@ -526,7 +502,7 @@ class LLMClient:
                     return "".join(chunks)
 
             text = asyncio.run(asyncio.wait_for(run_sdk(), timeout=timeout))
-            return json.loads(_strip_json_fences(text))
+            return self._parse_response(text)
 
         if shutil.which("agy"):
             completed = subprocess.run(
@@ -538,9 +514,13 @@ class LLMClient:
             )
             if completed.returncode != 0:
                 raise RuntimeError(completed.stderr.strip() or "agy CLI failed")
-            return json.loads(_strip_json_fences(completed.stdout))
+            return self._parse_response(completed.stdout)
 
         raise RuntimeError("Neither google-antigravity SDK nor agy CLI is installed")
+
+    def _parse_response(self, text):
+        self._response_chars = len(text)
+        return json.loads(_strip_json_fences(text))
 
     def complete_json(
         self,
@@ -554,50 +534,43 @@ class LLMClient:
     ) -> "Any":
         """Return parsed JSON from the configured brain or invoke fallback safely."""
         started_at = time.monotonic()
-        valid_images = [
-            Path(image) for image in (images or []) if image and Path(image).is_file()
-        ]
-        active_provider = self.provider_for_role(role)
-        if active_provider == "offline":
-            self._record_call(
-                role=role,
-                status="offline_fallback",
-                used_vision=False,
-                started_at=started_at,
-                summary="Offline deterministic fallback",
-            )
-            return fallback()
+        provider = self.provider_for_role(role)
+        images = [path for path in images or [] if Path(path).is_file()]
+        match = re.match(r"(?:You are )?(?:ArcDeck's )?(A[3-8])\b", prompt)
+        stage = match[1] if match else "A7" if prompt.startswith("Reviser editorial") else role
+        status, reason, response_chars = "online", None, 0
+        self._response_chars = 0
         try:
-            if active_provider == "openai":
-                answer = self._complete_openai(
-                    prompt, role=role, images=valid_images, timeout=timeout
-                )
-            elif active_provider == "codex":
-                answer = self._complete_codex(
-                    prompt,
-                    role=role,
-                    images=valid_images,
-                    schema=schema,
-                    timeout=timeout,
-                )
-            elif active_provider == "antigravity":
-                answer = self._complete_antigravity(prompt, timeout=timeout)
-            else:
-                raise RuntimeError(f"Unsupported provider: {active_provider}")
-            self._record_call(
-                role=role,
-                status="online",
-                used_vision=bool(valid_images),
-                started_at=started_at,
-                summary=f"Completed via {active_provider}",
-            )
-            return answer
-        except Exception as exc:
-            self._record_call(
-                role=role,
-                status="transport_or_json_failure_fallback",
-                used_vision=bool(valid_images),
-                started_at=started_at,
-                summary=str(exc),
-            )
+            try:
+                if provider == "offline":
+                    status, reason = "fallback", "offline provider"
+                elif provider == "openai":
+                    answer = self._complete_openai(prompt, role=role, images=images, timeout=timeout)
+                elif provider == "codex":
+                    answer = self._complete_codex(prompt, role=role, images=images, schema=schema, timeout=timeout)
+                elif provider == "antigravity":
+                    answer = self._complete_antigravity(prompt, timeout=timeout)
+                else:
+                    raise RuntimeError("Unsupported provider")
+            except Exception as exc:
+                status, reason = "fallback", type(exc).__name__
+            if status == "online":
+                response_chars = self._response_chars or len(json.dumps(answer, ensure_ascii=False))
+                return answer
             return fallback()
+        except Exception as exc:
+            status, reason = "error", type(exc).__name__
+            raise
+        finally:
+            self.last_status = ("offline_fallback" if provider == "offline" else
+                                "transport_or_json_failure_fallback") if status == "fallback" else status
+            record = {
+                "role": role, "stage": stage, "provider": provider,
+                "model": self.model_for_role(role) or f"{provider}-default",
+                "latency_ms": round((time.monotonic() - started_at) * 1000),
+                "prompt_chars": len(prompt), "response_chars": response_chars or self._response_chars,
+                "status": status, "fallback_reason": reason, "used_vision": bool(images),
+            }
+            self.call_log.append(record)
+            if sink := getattr(self, "telemetry_sink", None):
+                sink(self.call_log)
