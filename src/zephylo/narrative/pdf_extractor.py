@@ -20,7 +20,7 @@ from zephylo.contracts.narrative import SourcePack, Source
 
 SECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("abstract", re.compile(r"^(?:0\.?\s*)?abstract\b", re.I)),
-    ("intro", re.compile(r"^(?:\d+(?:\.\d+)?\.?\s+)?introduction\b", re.I)),
+    ("intro", re.compile(r"^(?:\d+(?:\.\d+)?\.?\s+)?(?:introduction|problem statement)\b", re.I)),
     (
         "related",
         re.compile(
@@ -31,7 +31,7 @@ SECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "method",
         re.compile(
-            r"^(?:\d+(?:\.\d+)?\.?\s+)?(?:methods?|methodology|approach|architecture|model|algorithm|framework|design)\b",
+            r"^(?:\d+(?:\.\d+)?\.?\s+)?(?:(?:our|proposed) )?(?:methods?|methodology|approach|architecture|model|algorithm|framework|design)\b",
             re.I,
         ),
     ),
@@ -170,8 +170,11 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
     known_headings = {" ".join(title.casefold().split()) for title in headings or ()}
 
     def known_heading(title):
-        return (" ".join(title.casefold().split()) in known_headings
-                or bool(CANONICAL_HEADING_RE.fullmatch(title) and (title.isupper() or title[:1].isdigit())))
+        supported_heading = " ".join(title.casefold().split()) in known_headings
+        generic_heading = bool(CANONICAL_HEADING_RE.fullmatch(title) and (title.isupper() or title[:1].isdigit()))
+        numbered_small_caps = (title.isupper() and bool(re.fullmatch(r"\d+(?:\.\d+)*\.?\s+[A-Z].{2,100}", title))
+                               and not re.search(r"\b(?:FIGURE|TABLE)\s+\d+\b", title))
+        return supported_heading or generic_heading or numbered_small_caps
 
     last_top_num = 0
     parent_kind = "other"
