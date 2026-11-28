@@ -329,7 +329,7 @@ def evaluate_carp_plus(deck: "DeckBlueprint") -> "dict[str, Any]":
         "proximity": round(located, 3),
         "content_visual_alignment": round(has_visual_ratio, 3),
         "variety": round(
-            max(0.0, min(1.0, (unique_templates / min(4, max(1, len(slides)))) - 0.15 * consecutive_same)),
+            max(0.0, min(1.0, min(1.0, unique_templates / min(4, max(1, len(slides)))) - 0.15 * consecutive_same)),
             3,
         ),
         "information_design": round(has_visual_ratio, 3),

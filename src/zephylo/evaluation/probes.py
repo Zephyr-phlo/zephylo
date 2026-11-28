@@ -174,3 +174,6 @@ def run_all_probes(
             add("visual", "visual", "aesthetic_critique", "canvas", message, identity=message)
 
     return ProbeReport(artifact=artifact, issues=list(issues.values()), scores=scores)
+
+
+from zephylo.evaluation.rendered_deck import measure_deck

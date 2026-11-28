@@ -1,5 +1,6 @@
 """Fresh, isolated paper benchmark runs and report generation."""
 
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -69,7 +70,21 @@ def _evaluate_one(task):
                                              destination / "contact.png")
     except Exception as exc:
         row.setdefault("failure_reason", f"Contact sheet: {type(exc).__name__}: {exc}")
-    row["score"] = (read(destination / "slides/deck_blueprint.json") or {}).get("carp_score", {}).get("overall")
+    row["score"] = None
+    try:
+        from zephylo.evaluation.probes import measure_deck
+
+        quality = measure_deck(destination)
+        save(destination / "rendered_quality.json", quality)
+        row.update(score=quality["overall"], dimensions=quality["dimensions"],
+                   blockers=quality["blockers"],
+                   leading_issues=[f"{kind} ×{count}" for kind, count in Counter(
+                       issue["kind"] for issue in quality["issues"]).most_common(4)])
+        if quality["blockers"]:
+            row["failure_reason"] = "; ".join(filter(None, (
+                row.get("failure_reason"), f"{quality['blockers']} rendered blockers")))
+    except Exception as exc:
+        row.setdefault("failure_reason", f"Scoring: {type(exc).__name__}: {exc}")
     row["failed"] = bool(row.get("failure_reason"))
     return row
 
