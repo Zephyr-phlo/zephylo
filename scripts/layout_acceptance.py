@@ -24,6 +24,7 @@ def inventory(path, page):
     deck = read(path / "slides/deck_blueprint.json")["slides"]
     figures = {item["path"]: item for item in read(path / "narrative/metadata.json")["figures"]}
     exhibits, labels, measurements = Counter(), [], []
+    max_geometry_delta = 0.
     for index, slide in enumerate(deck, start=1):
         assigned = slide.get("layout_assets") or []
         if assigned:
@@ -38,6 +39,15 @@ def inventory(path, page):
         page.goto((path / "slides" / f"slide_{index:02d}.html").as_uri(), wait_until="load")
         page.evaluate("document.fonts.ready")
         measurements.append({"slide": index, **measure_layout(page)})
+        params = slide.get("layout_params")
+        if params:
+            painted = page.locator(".composer-copy, [data-layout-node], [data-exhibit-id]").evaluate_all(
+                "elements => elements.map(el => {const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"
+            )
+            planned = [params["text_box"], *params["asset_boxes"], *params["node_boxes"]]
+            assert len(painted) == len(planned), f"Slide {index}: layout slots missing"
+            for actual, expected in zip(painted, planned):
+                max_geometry_delta = max(max_geometry_delta, *(abs(a-b) for a,b in zip(actual, expected)))
     duplicates = {key: count for key, count in exhibits.items() if count > 1}
     return {
         "pages": len(deck), "exhibits_used": len(exhibits), "duplicates": duplicates,
@@ -49,7 +59,9 @@ def inventory(path, page):
         "overflow": [slide["slide"] for slide in measurements if slide["overflow"] or slide["overflowing_slots"]],
         "templates": dict(Counter(slide["template_id"] for slide in deck)),
         "grammars": dict(Counter(slide["visual_element"] for slide in deck if slide["visual_element"])),
-        "measurements": measurements,
+        "measurements": measurements, "html_geometry_max_delta_px": max_geometry_delta,
+        "without_exhibit_or_graph": [s["slide_number"] for s in deck if s["archetype"] != "title"
+                                     and not (s["figure_paths"] or s["table_data"] or s["visual_element"])],
     }
 
 
@@ -97,9 +109,11 @@ def render_native(run, office):
     return delivery
 
 
-def markdown(rows, baseline, current):
+def markdown(rows, baseline, current, report):
     lines = ["# LayoutComposer 实测对比", "",
-             f"基线 {baseline.name}，本轮 {current.name}。",
+             f"基线 {baseline.name}，本轮 {current.name}。", "",
+             f"源码版本 {report.get('source_revision')}，worker {report.get('workers')}，模式 {report.get('mode')}。",
+             f"生成 {report.get('generation_route')}，评审 {report.get('review_route')}。", "",
              "Chromium 以 1280×720 复测两组 HTML。底部留白从最后一个实际内容块量到画布下沿，"
              "排除封面、页脚和空布局容器。占用率是正文区内容块并集除以正文区面积。重复数按同一展品超出首次的次数计。", "",
              "| 论文 | 页数 | 重复原图表 | >22% 底部留白页 | 泛化标签 | 版式数 | 图元数 | 58–82% 之外的页 |",
@@ -124,11 +138,15 @@ def markdown(rows, baseline, current):
         native, metrics = row["pptx"], row["current"]
         lines.append(f"- 留白超阈值页 {metrics['large_gaps']}，占用率超范围页 "
                      f"{metrics['occupancy_outliers']}，溢出页 {metrics['overflow']}。")
+        lines.append(f"- 无原图表或 RST 信息图的正文页 {metrics['without_exhibit_or_graph']}。"
+                     f" Chromium 槽位相对蓝图的最大偏差 {metrics['html_geometry_max_delta_px']:.4f} px。")
         lines.append(f"- 蓝图与 PPTX 原生文字和节点形状的最大坐标偏差 "
                      f"{native['native_geometry_max_delta_px']:.4f} px。可编辑节点 {native['editable_nodes']} 个，"
                      f"表格 {native['editable_tables']} 个，图表 {native['editable_charts']} 个，"
                      f"图片 {native['pictures']} 张，带备注 {native['notes_pages']} 页。")
         lines.append(f"- [PPTX]({native['file']}) · [PPTX 联系表]({native['sheet']}) · [HTML 联系表]({row['html']})")
+        lines.append(f"- 端到端耗时 {row['elapsed_seconds']:.1f} 秒，模型调用 {row['calls']} 次，"
+                     f"传输或解析回退 {row['fallbacks']} 次，checkpoint provenance {'有' if row['checkpoint'] else '无'}。")
         if row["failure"]:
             lines.append(f"- 原评测门禁 {row['failure']}。")
         lines.append("")
@@ -143,21 +161,24 @@ def main():
     args = parser.parse_args()
     baseline, current = args.baseline.resolve(), args.current.resolve()
     prior = {row["paper"]: row for row in read(baseline / "report.json")["papers"]}
+    report = read(current / "report.json")
     rows = []
     with sync_playwright() as engine:
         browser = engine.chromium.launch()
         page = browser.new_page(viewport={"width": 1280, "height": 720})
-        for row in read(current / "report.json")["papers"]:
+        for row in report["papers"]:
             paper, destination = row["paper"], Path(row["run"]).resolve()
             record = {"paper": paper, "baseline": inventory(Path(prior[paper]["run"]).resolve(), page),
-                      "current": None, "failure": row.get("failure_reason"), "html": row.get("contact_sheet")}
+                      "current": None, "failure": row.get("failure_reason"), "html": row.get("contact_sheet"),
+                      "elapsed_seconds": row["elapsed_seconds"], "calls": row["calls"], "fallbacks": row["fallbacks"],
+                      "checkpoint": (destination / "checkpoint_provenance.json").exists()}
             if (destination / "slides/deck_blueprint.json").exists() and (destination / "slides/presentation.pptx").exists():
                 record["current"] = inventory(destination, page)
                 record["pptx"] = render_native(destination, args.soffice)
             rows.append(record)
         browser.close()
     (current / "layout_comparison.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n")
-    (current / "layout_comparison.md").write_text(markdown(rows, baseline, current) + "\n")
+    (current / "layout_comparison.md").write_text(markdown(rows, baseline, current, report) + "\n")
 
 
 if __name__ == "__main__":
