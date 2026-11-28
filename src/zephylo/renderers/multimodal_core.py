@@ -413,7 +413,8 @@ def _extract_authors_and_affiliations(
         if "(" in text or ")" in text or "=" in text:
             continue
         parts = [p.strip(" ,;") for p in text.split(",") if p.strip(" ,;")]
-        if any(hint in low for hint in INSTITUTION_HINTS):
+        inst_pat = r"\b(?:" + "|".join(re.escape(h) for h in INSTITUTION_HINTS) + r")\b"
+        if re.search(inst_pat, low):
             clean_aff = re.sub(r"\s+,", ",", text).strip(" ,")
             if clean_aff and clean_aff.casefold() not in seen_affs:
                 seen_affs.add(clean_aff.casefold())

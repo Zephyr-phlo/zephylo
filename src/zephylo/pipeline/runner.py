@@ -431,12 +431,27 @@ def run_paper_pipeline(
                 Mode.POSTER: poster_html,
                 Mode.WEB: web_html,
             }[mode]
-            html = renderer.render(plan, program)
+            has_v22_bundle = (
+                (out / "narrative/commitments.json").is_file()
+                and (out / "narrative/deck_outline.json").is_file()
+            )
+            if mode == Mode.POSTER and has_v22_bundle:
+                from zephylo.renderers.multimodal_core import load_multimodal_bundle
+
+                mm_bundle = load_multimodal_bundle(run_dir=out, plan=plan)
+                poster_html.render_and_repair_poster(
+                    mm_bundle, program, directory, export_assets=False
+                )
+                html = path.read_text(encoding="utf-8")
+            elif mode == Mode.WEB and has_v22_bundle:
+                html = web_html.render(plan, program, run_dir=out, html_dir=directory)
+            else:
+                html = renderer.render(plan, program)
             if mode == Mode.SLIDE:
                 html = html.replace(
                     "repeat(4,minmax(0,1fr))", "repeat(2,minmax(0,1fr))"
                 )
-            if mode == Mode.POSTER:
+            if mode == Mode.POSTER and not has_v22_bundle:
                 ratio = scoped_priors.get("column_ratio", [1.12, 1.0, 1.0])
                 html = html.replace(
                     "grid-template-columns:1.12fr 1fr 1fr",
@@ -445,7 +460,7 @@ def run_paper_pipeline(
                 )
             metadata = json.loads((out / "narrative/metadata.json").read_text())
 
-            if mode == Mode.POSTER:
+            if mode == Mode.POSTER and not has_v22_bundle:
                 poster_assets = []
                 for role, kinds in (
                     ("Method", {"method"}),
@@ -525,7 +540,7 @@ def run_paper_pipeline(
                 )
                 pptx_output = str(pptx_path)
 
-            if mode == Mode.WEB and metadata["figures"]:
+            if mode == Mode.WEB and metadata["figures"] and not has_v22_bundle:
                 gallery = (
                     '<section class="card"><h2>Source figures</h2>'
                     + "".join(
