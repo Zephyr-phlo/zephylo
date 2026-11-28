@@ -163,7 +163,7 @@ def run_all_probes(
     if slide_blueprint is not None and not cover:
         if not expected_graphic:
             add("coherence", "visual", "text_only_slide", "main",
-                "Slide has neither paper asset nor programmatic visual element.", "blocker")
+                "Slide presents source-linked text without a graphic.")
         if not slide_blueprint.source_ids:
             add("coherence", "content", "missing_source_ids", "footer", "Slide blueprint has no source IDs.")
         if slide_blueprint.takeaway and slide_blueprint.takeaway not in text:

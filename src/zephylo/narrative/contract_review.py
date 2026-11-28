@@ -4,6 +4,7 @@ from collections import Counter
 from copy import deepcopy
 import json
 
+from zephylo.narrative.commitment_cards import commitment_card_selector
 from zephylo.narrative.contract_planner import copy_valid, plan_contract_deck
 from zephylo.narrative.editorial import editorial_pass
 from zephylo.narrative.rst_hierarchy import leaves
@@ -350,6 +351,21 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
             raise ValueError("Resume requires the same paper and selected paragraph inventory")
         slides = deepcopy(resume["slides"])
         history = deepcopy(resume["refinement_rounds"])
+    select_cards = commitment_card_selector(contract, "\n".join(paragraphs.values())) if "core_content" in contract else None
+
+    def apply_commitment_cards():
+        if select_cards is None:
+            return
+        seen = set()
+        for slide in slides[1:]:
+            selected = [] if slide.get("matched_figures") or slide.get("matched_tables") else select_cards(slide)
+            cards = [item for item in selected if item["sublabel"].casefold() not in seen]
+            seen.update(item["sublabel"].casefold() for item in cards)
+            slide["visual_items"] = cards
+            slide["visual_element"] = "callout_cards" if cards else None
+
+    apply_commitment_cards()
+
     def with_exhibits(deck):
         result = overview(deck)
         for row, slide in zip(result, deck):
@@ -520,6 +536,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                     changes.extend(edits)
                     rejected.extend(discarded)
 
+        apply_commitment_cards()
         structural_issues = []
         inventory = Counter(pid for slide in slides[1:] for pid in slide["paragraph_ids"])
         if inventory != original:

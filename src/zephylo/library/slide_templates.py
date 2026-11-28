@@ -242,7 +242,11 @@ def build_deck_blueprint(
 
         if vis_elem == "banner_quote":
             vis_elem = "callout_cards"
-        items = slide.get("visual_items") or _build_visual_items(slide)
+        items = slide.get("visual_items") or []
+        if not items and not deck_outline.get("preserve_sections"):
+            items = _build_visual_items(slide)
+        if not items:
+            vis_elem = None
         if vis_elem == "stats_callout":
             items = [
                 {**item, "label": item["sublabel"], "sublabel": item["label"]}

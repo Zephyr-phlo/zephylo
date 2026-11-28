@@ -175,7 +175,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             + BACKGROUND_PURPOSE + " Rationale explains grouping, previous beat and what the next beat resolves. "
             + notes_instruction(contract["talk_contract"]) +
             "The body allocation excludes a separate one-page title cover. "
-            "Use accurate comparison context. Overview needs 2–3 measured statistic cards. "
+            "Use accurate comparison context and present key metrics in visible arguments. "
             "Use the strongest evidence exhibit in each results beat. "
             "Write separate cover_notes that set up the question, stakes and throughline using supplied evidence. "
             "Return JSON {slides:[...],cover_notes:string}.\n"
@@ -278,55 +278,6 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         }
         if use_model:
             copy.update({key: row[key] for key in copy})
-        cards = row.get("cards", []) if use_model else []
-        cards = [item for item in cards if isinstance(item, dict) and all(
-            isinstance(item.get(key), str) and 0 < len(item[key]) <= 100 for key in ("label", "sublabel"))
-            and numbers_supported(item["label"] + " " + item["sublabel"], available)] if isinstance(cards, list) else []
-        fallback_metrics = False
-        if not cards and role == "abstract":
-            anchor = next((a for a in contract["quantitative_anchors"]
-                           if a.get("comparison_rows") and len(a.get("headers", [])) > 1), None)
-            if anchor:
-                rows = anchor["comparison_rows"]
-                indices = list(range(1, len(anchor["headers"])))
-                numeric_column = next((i for i in indices if any(i < len(r) and
-                    re.fullmatch(r"[~≈]?\s*\d+(?:\.\d+)?%?", r[i]) for r in rows)), None)
-                if numeric_column is not None:
-                    shown = [r for r in rows if numeric_column < len(r) and len(words(r[0])) <= 5 and
-                             re.fullmatch(r"[~≈]?\s*\d+(?:\.\d+)?%?", r[numeric_column])]
-                    for r in shown[:1] + shown[-1:] if len(shown) >= 2 else shown:
-                        header = anchor["headers"][numeric_column]
-                        cards.append({"label": r[numeric_column], "sublabel": f"{r[0]} · {header}"})
-                    fallback_metrics = bool(cards)
-        if not cards and role == "abstract":
-            for anchor in contract["quantitative_anchors"]:
-                if anchor.get("source_kind") != "prose":
-                    continue
-                metric = METRIC.search(anchor["text"])
-                baseline_phrase = re.search(r"\b(?:against|versus|relative to|compared with|compared to)\s+[^.?!]+",
-                                            anchor["text"], re.I)
-                if metric and baseline_phrase and len(words(baseline_phrase[0])) <= 11:
-                    cards.append({"label": metric[0].strip(), "sublabel": baseline_phrase[0].capitalize()})
-                if len(cards) == 2:
-                    break
-            fallback_metrics = bool(cards)
-        if not cards and not use_model and role == "conclusion":
-            cards = [{"label": "Scope boundary", "sublabel": visible_copy(point).removeprefix("**Evidence:** ")}
-                     for point in points if visible_copy(point).removeprefix("**Evidence:** ") != takeaway][:2]
-        cards = list({tuple(words(item["sublabel"])): item for item in cards}.values())
-        cards = [item for item in cards if not visible_issues(
-            copy["title"], copy["takeaway"], [], [item])]
-        if len(cards) < 2 and not figures and not table_refs:
-            supporting = [{"label": "Supporting evidence", "sublabel": sentence}
-                     for text in texts for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", visible_copy(text))
-                     if sentence.endswith(".") and 4 <= len(words(sentence)) <= 24
-                     and not visible_issues(copy["title"], copy["takeaway"], [],
-                                           [{"label": "Supporting evidence", "sublabel": sentence}])]
-            used_copy = {tuple(words(item["sublabel"])) for item in cards}
-            supporting = list({tuple(words(item["sublabel"])): item for item in supporting
-                               if tuple(words(item["sublabel"])) not in used_copy}.values())
-            cards.extend(supporting[:2 - len(cards)])
-            fallback_metrics = False
         deck.append({
             "slide_id": f"beat-{index+1}", "slide_number": index + 2,
             "section_id": tree["section_id"], "section_ids": sections, "paragraph_ids": ids, "role": role,
@@ -334,9 +285,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             "source_ids": list(dict.fromkeys(
                 [ref["source_id"] for ref in figures + table_refs if ref.get("source_id")]
                 + evidence_sources)),
-            "matched_figures": figures, "matched_tables": table_refs, "visual_items": cards,
-            "visual_element": None if figures or table_refs else ("stats_callout" if role == "abstract" and len(cards) >= 2 and (use_model or fallback_metrics)
-                                                                 else "comparison" if role in ("conclusion", "method") else "callout_cards"),
+            "matched_figures": figures, "matched_tables": table_refs, "visual_items": [], "visual_element": None,
         })
     return deck, {
         "status": status, "quotas": modes, "covered_paragraphs": len(required),
