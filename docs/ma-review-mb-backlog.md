@@ -34,9 +34,9 @@ E3 先完成三篇三方冒烟，重复评审的最大分差须 ≤5。通过后
 
 ## 独立评审与演讲场景基线
 
-生成使用本地配置的主 provider，A6、A8、VLM 视觉评审和 ArcBench 四类评审调用使用独立的 `review_provider`。本地设置从 git 忽略的 `data/brain_settings.json` 或 `ZEPHYLO_REVIEW_PROVIDER` 读取。Antigravity SDK 使用 `GEMINI_API_KEY` 和本地配置的模型。ArcBench 出题与评审可分别用 `ZEPHYLO_ARCBENCH_QUIZ_MODEL` 与 `ZEPHYLO_ARCBENCH_JUDGE_MODEL` 指定，同一论文的题集身份包含出题 provider 和模型。
+生成使用本地配置的主 provider，A6、A8、VLM 视觉评审和 ArcBench 四类评审调用使用独立的 `review_provider`。本地设置从 git 忽略的 `data/brain_settings.json` 读取，也可用 `ZEPHYLO_REVIEW_PROVIDER` 和 `ZEPHYLO_REVIEW_MODEL` 覆盖。使用 Codex 或 OpenAI 时可独立指定 `review_model`。Antigravity SDK 使用 `GEMINI_API_KEY` 和本地配置的模型。ArcBench 出题与评审可分别用 `ZEPHYLO_ARCBENCH_QUIZ_MODEL` 与 `ZEPHYLO_ARCBENCH_JUDGE_MODEL` 指定，同一论文的题集身份包含出题 provider 和模型。
 
-每次调用保留 provider、状态及失败原因。报告用「异 provider 成功评审次数 ÷ 全部评审尝试次数」计算分离率。线上基线和后续四项对照都须先确认评审配置可调用，保留报告中的在线评审路由供核对。E2 的 Chromium 分项继续按原硬门槛计算，逐页 VLM 独立结果另见 `spatial/visual_reviews.json`。
+每次调用保留 provider、状态及失败原因。报告用「独立模型在线成功评审次数 ÷ 全部评审尝试次数」计算分离率。评审的 `(provider, model)` 与生成的组合不同时，在线成功的调用记录 `separate_model_review`。线上基线和后续四项对照都须先确认评审配置可调用，保留报告中的在线评审路由供核对。E2 的 Chromium 分项继续按原硬门槛计算，逐页 VLM 独立结果另见 `spatial/visual_reviews.json`。
 
 演讲默认面向同行与导师，15 分钟，11 页含封面。Studio 上传表单和 Slide 空间偏好均支持修改。报告以 140 词/分钟估算总时长，默认验收范围为 10–12 页及 12.75–17.25 分钟。A8 量表和原有放行门槛照常生效。
 
