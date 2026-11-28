@@ -116,7 +116,13 @@ def ask(client, role, instruction, payload, images=(), schema=None):
     )
     if client.last_status != "online" or not raw:
         raise RuntimeError(f"{role}: {client.last_status}")
+    if not isinstance(raw, dict):
+        raise ValueError(f"{role}: expected a JSON object")
     return raw
+
+
+def object_schema(fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
 def validate_quiz(questions):
@@ -188,7 +194,9 @@ def answer_quiz(client, questions, text, images, seed):
                   "Answer using only the supplied slides. Return JSON answers keyed by question ID, "
                   "with zero-based option indices. Use null when the evidence is unavailable.",
                   {"questions": batch} if visual else {"questions": batch, "slides": text},
-                  images if visual else ())
+                  images if visual else (), object_schema({"answers": object_schema({
+                      key: {"type": ["integer", "null"], "enum": [0, 1, 2, 3, None]} for key in keys
+                  })}))
         answers = raw.get("answers")
         if not isinstance(answers, dict) or set(answers) != set(keys) or any(
             v is not None and (type(v) is not int or v not in range(4)) for v in answers.values()
@@ -208,7 +216,10 @@ def judge_deck(client, text, images):
                   "mapping dimension names to ten booleans in checklist order. Also give observations "
                   "with page numbers for failed checks.",
                   {"checklists": {key: CHECKLISTS[key] for key in keys}} |
-                  ({} if visual else {"slides": text}), images if visual else ())
+                  ({} if visual else {"slides": text}), images if visual else (), object_schema({
+                      "checks": object_schema({key: {"type": "array", "items": {"type": "boolean"}} for key in keys}),
+                      "observations": {"type": "array", "items": {"type": "string"}},
+                  }))
         values = raw.get("checks")
         if not isinstance(values, dict) or set(values) != set(keys) or any(
             not isinstance(items, list) or len(items) != 10 or any(type(v) is not bool for v in items)
@@ -233,7 +244,10 @@ def preference(client, left, right, paper, repeats, seed):
                   + ("Judge source-faithful narrative flow against the source paper." if narrative else
                      f"Judge holistic presentation quality using slide images. The first {len(a[2])} images are A, the rest B."),
                   {"A": a[1], "B": b[1]} | ({"paper": paper} if narrative else {}),
-                  () if narrative else [*a[2], *b[2]])
+                  () if narrative else [*a[2], *b[2]], object_schema({
+                      "winner": {"type": "string", "enum": ["A", "B"]},
+                      "reasons": {"type": "array", "items": {"type": "string"}},
+                  }))
         if raw.get("winner") not in ("A", "B"):
             raise ValueError("Invalid pairwise winner")
         votes.append({"order": [a[0], b[0]], "winner": (a if raw["winner"] == "A" else b)[0],

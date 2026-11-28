@@ -24,7 +24,7 @@ def test_rouge_l_preserves_sequence():
 
 def test_quiz_modalities_hide_answer_and_paper(monkeypatch):
     calls = []
-    def response(client, role, instruction, payload, images):
+    def response(client, role, instruction, payload, images, schema=None):
         calls.append((payload, images))
         return {"answers": {item["id"]: item["options"].index("correct") for item in payload["questions"]}}
     monkeypatch.setattr("zephylo.evaluation.arcbench.ask", response)
@@ -37,7 +37,7 @@ def test_quiz_modalities_hide_answer_and_paper(monkeypatch):
 
 
 def test_pairwise_randomization_remaps_winner(monkeypatch):
-    def response(client, role, instruction, payload, images):
+    def response(client, role, instruction, payload, images, schema=None):
         assert payload["paper"] == "source"
         return {"winner": "A" if payload["A"] == "preferred" else "B"}
     monkeypatch.setattr("zephylo.evaluation.arcbench.ask", response)
