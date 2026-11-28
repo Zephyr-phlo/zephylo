@@ -801,7 +801,11 @@ def run_paper_pipeline(
             "model_stage_seconds": {key: value / 1000 for key, value in model_durations.items()},
             "calls": len(calls),
             "generation_provider": client.provider if client else None,
-            "review_calls": review_call_stats(calls, client.provider if client else None),
+            "generation_model": client.model_for_role("general") if client else None,
+            "review_provider": client.review_provider if client else None,
+            "review_model": client.model_for_role("narrative_judge") if client else None,
+            "review_calls": review_call_stats(calls, client.provider, client.model_for_role("general")) if client
+                            else review_call_stats(calls, None),
             "talk_delivery": delivery,
             "fallbacks": sum(row["status"] == "fallback" for row in calls),
             "errors": sum(row["status"] == "error" for row in calls),

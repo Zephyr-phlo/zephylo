@@ -105,7 +105,9 @@ def _evaluate_one(task):
             issues = [item["issue"] for item in judge.get("must_fix", []) if item.get("severity") == "high"]
             if issues:
                 row["failure_reason"] += " | A8: " + " / ".join(issues)
-    row.update(review_calls=summary.get("review_calls"), talk_delivery=summary.get("talk_delivery"))
+    row.update(review_calls=summary.get("review_calls"), talk_delivery=summary.get("talk_delivery"),
+               generation_route=[summary.get("generation_provider"), summary.get("generation_model")],
+               review_route=[summary.get("review_provider"), summary.get("review_model")])
     if row["talk_delivery"] and not all(row["talk_delivery"][gate] for gate in ("page_range_pass", "duration_pass")):
         row["failure_reason"] = " | ".join(filter(None, (row.get("failure_reason"), "Talk delivery gate failed")))
     row.update(elapsed_seconds=round(monotonic() - started, 3), calls=summary.get("calls", 0),
@@ -187,7 +189,8 @@ def write_report(out, report):
         lines.append(f"- {row['paper']}: {row['score']}. " + ", ".join(row["issues"]))
     separation = review_counts["separation_rate"]
     lines += ["", "## Review and talk delivery", "",
-              f"- Separate-provider online reviews: {review_counts['separate']}/{attempted} "
+              *([f"- {report['routing_note']}"] if report.get("routing_note") else []),
+              f"- Separate-model online reviews: {review_counts['separate']}/{attempted} "
               + (f"({separation:.1%})" if separation is not None else "(unavailable)"),
               f"- Online review routes: {review_counts['online_routes']}",
               f"- Decks within 10–12 pages: {summary['talk_delivery']['page_range_pass']}/{len(rows)}",
@@ -218,6 +221,18 @@ def evaluate(root, out, split, names=None, limit=None, jobs=1, offline=False):
               "dataset": dict(Counter(group for group, _ in papers)),
               "source_revision": revision.stdout.strip() if revision.returncode == 0 else None,
               "workers": jobs}
+    if not offline:
+        from zephylo.pipeline.llm_client import LLMClient
+        brain = LLMClient()
+        generation_model = brain.model_for_role("general")
+        review_model = brain.model_for_role("narrative_judge")
+        report["generation_route"] = [brain.provider, generation_model]
+        report["review_route"] = [brain.review_provider, review_model]
+        if brain.provider == brain.review_provider == "codex" and generation_model != review_model and not brain.gemini_key:
+            report["routing_note"] = (
+                f"GEMINI_API_KEY is not configured. Codex uses {generation_model} for generation "
+                f"and the independent model {review_model} for review."
+            )
     write_report(out, report)
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         from concurrent.futures import as_completed

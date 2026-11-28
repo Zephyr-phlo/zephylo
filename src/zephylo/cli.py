@@ -62,7 +62,7 @@ def main(argv: "list[str] | None" = None) -> int:
     benchmark.add_argument("--out", type=Path, required=True)
     benchmark.add_argument("--limit", type=int)
     benchmark.add_argument("--papers")
-    benchmark.add_argument("--jobs", type=int, default=1)
+    benchmark.add_argument("--jobs", "--workers", type=int, default=1)
     benchmark.add_argument("--offline", action="store_true")
 
     arc = commands.add_parser("arcbench", help="Evaluate against frozen official ArcBench data")

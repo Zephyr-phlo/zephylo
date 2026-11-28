@@ -441,7 +441,7 @@ def evaluate_paper(task):
                                                  config["repeats"], 42 + index, references=references)
         except Exception as exc:
             result["pairwise"][key] = {"error": f"{type(exc).__name__}: {exc}"}
-    result["review_calls"] = review_call_stats(writer.call_log + judge.call_log, config["generator"][0])
+    result["review_calls"] = review_call_stats(writer.call_log + judge.call_log, *config["generator"])
     return result
 
 
@@ -459,7 +459,7 @@ def summarize(out, report):
              "Generated decks use fixed settings and master 1. Author PDFs retain their original appearance.",
              "Generation and assessment models: " + ", ".join(
                  f"{key}={'/'.join(report['config'][key])}" for key in ("generator", "writer", "judge")),
-             f"Separate-provider online reviews: {totals['separate']}/{totals['attempted']}.", "",
+             f"Separate-model online reviews: {totals['separate']}/{totals['attempted']}.", "",
              "| System | Metric | n | Mean | Median | Lowest papers |",
              "|---|---|---:|---:|---:|---|"]
     for system in report["config"]["systems"]:

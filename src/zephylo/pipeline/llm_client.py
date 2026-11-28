@@ -34,10 +34,11 @@ def is_review_role(role):
     return role in REVIEW_ROLES or role.startswith("arcbench_")
 
 
-def review_call_stats(calls, generation_provider):
+def review_call_stats(calls, generation_provider, generation_model=None):
     reviews = [row for row in calls if is_review_role(row["role"])]
     online = [row for row in reviews if row["status"] == "online"]
-    separate = [row for row in online if row["provider"] != generation_provider]
+    separate = [row for row in online if row["provider"] != generation_provider
+                or (generation_model and row["model"] != generation_model)]
     return {
         "attempted": len(reviews),
         "online": len(online),
@@ -214,6 +215,7 @@ def load_brain_settings(
         "effective_review_provider": effective if review_provider == "follow_main" else review_provider,
         "rsi_provider": rsi_provider,
         "review_provider": review_provider,
+        "review_model": pick("review_model", "ZEPHYLO_REVIEW_MODEL", ""),
         "effective_rsi_provider": effective if rsi_provider == "follow_main" else rsi_provider,
         "base_url": base_url,
         "has_api_key": has_key,
@@ -241,6 +243,7 @@ def save_brain_settings(
         "provider",
         "rsi_provider",
         "review_provider",
+        "review_model",
         "base_url",
         "api_key",
         "clear_api_key",
@@ -271,6 +274,7 @@ def save_brain_settings(
         "base_url",
         "model",
         "vision_model",
+        "review_model",
         "rsi_model",
         "codex_model",
         "antigravity_model",
@@ -339,6 +343,7 @@ class LLMClient:
         self.vision_model = pick("vision_model", "ZEPHYLO_VISION_MODEL", "")
         self.rsi_model = pick("rsi_model", "ZEPHYLO_RSI_MODEL", "")
         self.codex_model = pick("codex_model", "ZEPHYLO_CODEX_MODEL", "")
+        self.review_model = pick("review_model", "ZEPHYLO_REVIEW_MODEL", "") if provider is None else ""
         self.antigravity_model = pick(
             "antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL"
         )
@@ -394,6 +399,8 @@ class LLMClient:
     def model_for_role(self, role: "str") -> "str":
         """Return the configured model name for a specific brain role."""
         active_provider = self.provider_for_role(role)
+        if active_provider in {"codex", "openai"} and is_review_role(role) and self.review_model:
+            return self.review_model
         if active_provider == "codex":
             return self.codex_model
         if active_provider == "antigravity":
@@ -594,6 +601,8 @@ class LLMClient:
             "narrative_critic": "A6", "narrative_judge": "A8",
         }.get(role, "A7" if prompt.startswith("Reviser editorial") else role)
         requested_provider = self.requested_review if is_review_role(role) else provider
+        model = self.model_for_role(role) or f"{provider}-default"
+        generation_model = self.model_for_role("general") or f"{self.provider}-default"
         status, reason, response_chars = "online", None, 0
         self._response_chars = 0
         try:
@@ -627,7 +636,11 @@ class LLMClient:
                                 "transport_or_json_failure_fallback") if status == "fallback" else status
             record = {
                 "role": role, "stage": stage, "provider": provider, "requested_provider": requested_provider,
-                "model": self.model_for_role(role) or f"{provider}-default",
+                "model": model,
+                "separate_model_review": (
+                    is_review_role(role) and status == "online"
+                    and (provider, model) != (self.provider, generation_model)
+                ),
                 "latency_ms": round((time.monotonic() - started_at) * 1000),
                 "prompt_chars": len(prompt), "response_chars": response_chars or self._response_chars,
                 "status": status, "fallback_reason": reason, "used_vision": bool(images),
