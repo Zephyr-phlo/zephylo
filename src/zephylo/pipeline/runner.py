@@ -524,9 +524,7 @@ def run_paper_pipeline(
 
                 deck_blueprint, layout_audit = refine_rendered_layout(deck_blueprint, directory, scoped_colors)
                 save(directory / "layout_audit.json", layout_audit)
-                unified_trace.extend({"event": "layout_composer", "artifact": f"slide_{row['slide']:02d}.html",
-                                      "path": f"slides/slide_{row['slide']:02d}.html", **row}
-                                     for row in layout_audit["slides"])
+                deck_files = render_deck(deck_blueprint, directory, palette=scoped_colors)
                 pptx_path = export_deck_pptx(
                     deck_blueprint,
                     directory / "presentation.pptx",
@@ -573,6 +571,10 @@ def run_paper_pipeline(
                     unified_trace.append({
                         "event": "probe", "artifact": artifact.name, "path": location, "before": initial,
                     })
+                    if blueprint and blueprint.layout_params:
+                        layout_step = layout_audit["slides"][blueprint.slide_number - 1]
+                        unified_trace.append({"event": "layout_composer", "artifact": artifact.name,
+                                              "path": location, **layout_step})
                     candidates = [] if blueprint and blueprint.layout_params else layout_candidates(controller.report, mode)
                     for description, css in candidates:
                         if not controller.report.blockers:

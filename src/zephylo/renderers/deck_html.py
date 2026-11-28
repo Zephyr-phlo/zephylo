@@ -195,7 +195,7 @@ def _arc_html(appearance, slide_number, cover):
 
 COMPOSER_CSS = """
 .canvas.composed{position:relative}
-.canvas.composed main{position:absolute;inset:0;display:block;pointer-events:none}
+.canvas.composed main{position:static;display:block;min-height:0}
 .composed-slot{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);pointer-events:auto;min-width:0;min-height:0}
 .composed .text-pane{width:100%;min-height:0;padding:14px 16px}
 .composed .text-pane .bullets{font-size:var(--body-font);gap:9px;line-height:1.24}
@@ -234,7 +234,8 @@ def _composed_inner(slide, figures, table_html):
         tone = item.get("tone") if item.get("tone") in ("positive", "negative") else "neutral"
         result.append(_layout_slot(box, f"<strong>{label}</strong><span>{detail}</span>", "composer-node",
                                    f'data-tone="{tone}" data-layout-node data-spatial="block"'))
-    result.extend(_layout_slot(box, "→", "composer-arrow", 'aria-hidden="true"') for box in params.connectors)
+    result.extend(_layout_slot(box, "↓" if box[3] > box[2] else "→", "composer-arrow",
+                               'aria-hidden="true"') for box in params.connectors)
     return "".join(result)
 
 def render_single_slide(
@@ -305,7 +306,7 @@ def render_single_slide(
                 slide.visual_items,
                 takeaway=slide.takeaway,
             )
-            if slide.visual_element
+            if slide.visual_element and not slide.layout_params
             else ""
         )
 

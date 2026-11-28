@@ -23,6 +23,10 @@ FAMILIES = {
     "elaboration": ("callout_cards", "hierarchy"),
     "joint": ("hierarchy", "callout_cards"),
     "multinuc": ("hierarchy", "callout_cards"),
+    "cause": ("process_flow", "hierarchy"),
+    "solutionhood": ("split_panel", "callout_cards"),
+    "evidence": ("callout_cards", "hierarchy"),
+    "limitation": ("hierarchy", "split_panel"),
 }
 
 
@@ -154,7 +158,7 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
 
 def local_relation(trees, paragraph_ids):
     selected = set(paragraph_ids)
-    priority = {"sequence": 2, "contrast": 3, "concession": 3, "antithesis": 3, "elaboration": 1, "joint": 1}
+    priority = dict.fromkeys(FAMILIES, 1) | dict.fromkeys(("sequence", "cause", "solutionhood"), 2) | dict.fromkeys(("contrast", "concession", "antithesis"), 3)
     matches = []
     for tree in trees:
         for node, group in tree.get("groups", {}).items():
@@ -178,7 +182,8 @@ def _valid_node(item, evidence, visible):
         and _tokens(label) and f" {landing} " in f" {' '.join(words(source))} "
         and len(_tokens(detail) & _tokens(source)) >= min(2, len(_tokens(detail)))
         and all(n in source for n in re.findall(r"(?<!\w)\d+(?:\.\d+)?", detail))
-        and not any(similarity(detail, line) > .62 for line in visible)
+        and not any(similarity(detail, line) > .62 or similarity(f"{label} {detail}", line) > .65
+                    for line in visible)
         and all(mark not in detail for mark in ("…", "...", "{", "}", "∑"))
     )
 
@@ -351,7 +356,9 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
             nx, ny = (vx, vy + i * (h + gap)) if stacked else (vx + i * (w + gap), vy)
             boxes.append((nx, ny, w, h))
             if horizontal_flow and i + 1 < node_count:
-                connectors.append((nx + w + 3, ny + h / 2 - 7, gap - 6, 14))
+                connector = ((nx + w / 2 - 7, ny + h + 3, 14, gap - 6) if stacked else
+                             (nx + w + 3, ny + h / 2 - 7, gap - 6, 14))
+                connectors.append(connector)
     font = 18 if _estimate_lines(text, text_box[2] - 2 * inset, 20) * 26 > text_box[3] - 38 else 20
     asset_boxes = []
     if visual_box and assets:
@@ -514,11 +521,15 @@ def refine_rendered_layout(deck, directory, palette):
                                    "kept": improved})
                     if improved:
                         selected, final = variant, observed
-                if params and final["bottom_whitespace_ratio"] > .20 and not _layout_loss(final)[0]:
+                if final["bottom_whitespace_ratio"] > .20 and not _layout_loss(final)[0]:
                     # Move short copy within its own slot so it finishes lower while
                     # preserving its local typography and the available capacity.
                     box = selected.layout_params.text_box
-                    remaining = max(0, box[3] - page_height_of_copy(page, selected, write, probe) - 16)
+                    write(selected)
+                    probe()
+                    copy_height = page.locator(".composer-copy .text-pane").evaluate(
+                        "el => el.getBoundingClientRect().height")
+                    remaining = max(0, box[3] - copy_height - 16)
                     shift = min(remaining, max(0, (final["bottom_whitespace_ratio"] - .16) * 720))
                     if shift > 4:
                         x, y, w, h = box
@@ -547,9 +558,3 @@ def refine_rendered_layout(deck, directory, palette):
               "generic_labels": [{"slide": s.slide_number, "label": item["label"]}
                   for s in slides for item in s.visual_items if PLACEHOLDER.fullmatch(item["label"])]}
     return deck.model_copy(update={"slides": slides}), report
-
-
-def page_height_of_copy(page, selected, write, probe):
-    write(selected)
-    probe()
-    return page.locator(".composer-copy .text-pane").evaluate("el => el.getBoundingClientRect().height")
