@@ -3,7 +3,7 @@
 Use the frozen seed-42 split. Each entry in `splits.json` is a zero-based CSV row index. Its hash guards against row order changes. The 97 eligible papers are frozen as dev 20 and test 77. Dev uses proportional quotas with at least one paper per conference. IDs 68, 75 and 79 are excluded as `source_pdf_unavailable_403`, based on `download_failures.csv`. Reports distinguish these exclusions from unexpected missing files and metric failures. Do not retry or bypass the OpenReview restriction for excluded IDs.
 
 ```sh
-zephylo arcbench --split dev --ids 1,5,6 --systems zephylo,author,arcdeck \
+zephylo arcbench --split dev --ids 1,2,5 --systems zephylo,author,arcdeck \
   --stability --out benchmarks/reports/arcbench_smoke
 ```
 
