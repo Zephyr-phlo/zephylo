@@ -5,7 +5,7 @@ from zephylo.narrative.talk_contract import numbers_supported
 
 
 
-def seed_offline_requirements(contract, trees):
+def seed_offline_requirements(trees):
     """Use a concrete, role-specific clause when a model has not authored the requirements."""
     import re
     from zephylo.narrative.commitment_builder import METRIC, source_sentences
@@ -52,7 +52,7 @@ def bind_requirements(contract, trees, tables, figures):
     linked, notes = [], []
     items = talk["must_include"]
     if contract.get("field_provenance", {}).get("include") == "evidence_fallback" or contract.get("mode") == "deterministic":
-        items = seed_offline_requirements(contract, trees) or items
+        items = seed_offline_requirements(trees) or items
     for item in items:
         candidates = ((tfidf_relevance(row["text"], item["text"]), row) for row in evidence
                       if set(row["source_ids"]) & set(item["source_ids"]) and numbers_supported(item["text"], row["text"]))

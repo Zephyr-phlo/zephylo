@@ -214,8 +214,8 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
     used_assets = set()
     all_figures = {ref["id"]: ref for section in matched_assets for ref in section.get("matched_figures", [])}
     all_tables = {ref["id"]: ref for section in matched_assets for ref in section.get("matched_tables", [])}
-    architecture = re.compile(r"architecture|workflow|(?:model|method|framework) overview", re.I)
-    result_figure = re.compile(r"qualitative|comparison|performance|accuracy|benchmark|validation", re.I)
+    architecture = re.compile(r"architecture|workflow|procedures?|input representation|(?:model|method|framework) overview", re.I)
+    result_figure = re.compile(r"qualitative|comparison|performance|accuracy|benchmark|validation|training loss|convergence", re.I)
     source_groups = proposed or [{"role": role, "paragraph_ids": ids} for role, ids in baseline]
     for index, row in enumerate(source_groups):
         ids, role = row["paragraph_ids"], row["role"]

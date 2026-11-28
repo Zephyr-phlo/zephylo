@@ -12,7 +12,7 @@ from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.talk_preferences import notes_instruction, notes_range, talk_delivery
 from zephylo.narrative.slide_quality import bullet_parts, visible_copy, visible_issues, words
 from zephylo.narrative.talk_contract import BACKGROUND_LABEL, BACKGROUND_PURPOSE, numbers_supported
-from zephylo.library.result_exhibits import QUANTITY, comparison_chart, quantitative_title
+from zephylo.library.result_exhibits import OWN_ROW, QUANTITY, comparison_chart, quantitative_title
 from zephylo.library.visual_primitives import table_excerpt
 
 DIMENSIONS = ("commitment_alignment", "global_flow", "section_balance", "slide_coherence",
@@ -74,16 +74,24 @@ def apply_result_story(slides, contract, tables):
         return
     support = closing.setdefault("evidence_takeaways", {})
     for anchor in anchors:
-        chart = comparison_chart({"headers": anchor.get("headers", []), "rows": anchor.get("comparison_rows", [])})
+        rows = anchor.get("comparison_rows", [])
+        author_rows = [row for row in rows if row and OWN_ROW.search(row[0])]
+        baseline_rows = [row for row in rows if row and not OWN_ROW.search(row[0])]
+        chart = comparison_chart({"headers": anchor.get("headers", []),
+                                  "rows": author_rows[:1] + baseline_rows[:1]})
         if chart:
             first, other = chart["own"].index(True), chart["own"].index(False)
             claim = (f'**{chart["metric"]}:** {chart["labels"][first]} {chart["raw"][first]} vs '
                      f'{chart["labels"][other]} {chart["raw"][other]}.')
         else:
             text = visible_copy(anchor["text"])
-            if not (anchor.get("source_kind") == "prose" and QUANTITY.search(text)
-                    and len(words(text)) <= 19 and text.endswith(".")):
+            if anchor.get("source_kind") != "prose" or not QUANTITY.search(text) or not text.endswith("."):
                 continue
+            if len(words(text)) > 19:
+                lead, split, _ = text.partition("; ")
+                if not (split and QUANTITY.search(lead) and len(words(lead)) <= 19):
+                    continue
+                text = lead.rstrip(".") + "."
             claim = "**Reported result:** " + text
         if visible_issues("", "", [claim]) or not any(character.isdigit() for character in claim):
             continue
