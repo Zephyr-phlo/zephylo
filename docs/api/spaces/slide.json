@@ -131,16 +131,20 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7599999999999999,
-          "spatial_clean_rate": 0.6666666666666666,
-          "efficiency_score": 0.7777777777777778
+          "quiz_retention": 0.496,
+          "spatial_clean_rate": 0.8,
+          "efficiency_score": 0.8666666666666666
         },
         "episode_ids": [
+          "2e70c7c025ba45d6930b60423d52abf9",
           "4320269ea5044c0a99b8391a04f2352f",
+          "b0b0136b4a244a68ba7036149634df95",
           "b1b2565034f74d54b49b4d8f03713433",
           "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
+          "upload_064449707b36",
+          "upload_45827c8178d0",
           "upload_8ad241f585c2",
           "upload_a9325456d5e0",
           "v2_live_flashattn"
@@ -207,16 +211,20 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 0.7599999999999999,
-          "spatial_clean_rate": 0.6666666666666666,
-          "efficiency_score": 0.7777777777777778
+          "quiz_retention": 0.496,
+          "spatial_clean_rate": 0.8,
+          "efficiency_score": 0.8666666666666666
         },
         "episode_ids": [
+          "2e70c7c025ba45d6930b60423d52abf9",
           "4320269ea5044c0a99b8391a04f2352f",
+          "b0b0136b4a244a68ba7036149634df95",
           "b1b2565034f74d54b49b4d8f03713433",
           "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
+          "upload_064449707b36",
+          "upload_45827c8178d0",
           "upload_8ad241f585c2",
           "upload_a9325456d5e0",
           "v2_live_flashattn"
@@ -230,48 +238,9 @@
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.7777777777777778
+    "spatial_clean_rate": 0.8181818181818182
   },
   "recent_runs": [
-    {
-      "episode_id": "4320269ea5044c0a99b8391a04f2352f",
-      "paper_id": "v2_live_flashattn",
-      "mode": "slide",
-      "spatial_blockers": 0,
-      "quiz_score": 0.27999999999999997,
-      "fidelity": 1.0,
-      "cost": 0.0,
-      "scores": {
-        "scientific_rigor": 1.0,
-        "quiz_retention": 0.27999999999999997,
-        "spatial_clean_rate": 1.0,
-        "efficiency_score": 1.0
-      },
-      "stage_gradients": {
-        "extract": [
-          "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
-        ],
-        "plan": [
-          "Core Thesis: only 20% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Primary Metric/Comparator: only 20% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Key Mechanism: only 11% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Ablation/Trade-off: only 16% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Core Thesis: Mentions IO-aware computation but omits tiling and avoiding materialization of the attention matrix in GPU HBM.",
-          "Primary Metric/Comparator: Omits the GPT-2 medium A100 benchmark and the 7.3 ms versus 41.7 ms runtime comparison.",
-          "Key Mechanism: Omits the running maximum m(x) and normalization statistic ℓ(x) used for blockwise softmax.",
-          "Ablation/Trade-off: Omits the increased computation and reduced HBM traffic trade-off, including all reported values."
-        ],
-        "render": []
-      },
-      "policy_id": "slide-baseline",
-      "failure_stage": "extract",
-      "failure_relation": null,
-      "evidence": [
-        "benchmarks/runs/v2_live_flashattn/slides/slide_01.html",
-        "Deterministic lexical quiz proxy; not human validation"
-      ],
-      "repairs": []
-    },
     {
       "episode_id": "6943c8bdcc1b496787be2e47f4b54148",
       "paper_id": "pipeline_steering_verified",
@@ -300,6 +269,45 @@
       "failure_relation": null,
       "evidence": [
         "runs/pipeline_steering_verified/slides/slide_01.html",
+        "Deterministic lexical quiz proxy; not human validation"
+      ],
+      "repairs": []
+    },
+    {
+      "episode_id": "b0b0136b4a244a68ba7036149634df95",
+      "paper_id": "upload_064449707b36",
+      "mode": "slide",
+      "spatial_blockers": 0,
+      "quiz_score": 0.0,
+      "fidelity": 1.0,
+      "cost": 0.0,
+      "scores": {
+        "scientific_rigor": 1.0,
+        "quiz_retention": 0.0,
+        "spatial_clean_rate": 1.0,
+        "efficiency_score": 1.0
+      },
+      "stage_gradients": {
+        "extract": [],
+        "plan": [
+          "Core Thesis: only 9% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 17% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 6% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 6% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Failure Boundary: only 12% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Core Thesis: Does not explain that recognizing additional visual concepts requires additional labeled data, limiting generality and usability.",
+          "Primary Metric/Comparator: Omits ImageNet zero-shot scores of 76.2% for CLIP and 11.5% for Visual N-Grams.",
+          "Key Mechanism: Omits contrastive pre-training with image and text encoders and classifier creation from label text.",
+          "Ablation/Trade-off: Omits the Oxford-IIIT Pets prompt modification, “A photo of a {label}, a type of pet.”",
+          "Failure Boundary: Omits the captioning baseline’s weak zero-shot ImageNet classification and three-times-slower learning than the bag-of-words baseline."
+        ],
+        "render": []
+      },
+      "policy_id": "slide-baseline",
+      "failure_stage": "plan",
+      "failure_relation": null,
+      "evidence": [
+        "runs/upload_064449707b36/slides/slide_01.html",
         "Deterministic lexical quiz proxy; not human validation"
       ],
       "repairs": []

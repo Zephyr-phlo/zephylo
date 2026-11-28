@@ -76,15 +76,17 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
+          "quiz_retention": 0.9233333333333333,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "15342b1c29c345209e7d957e6f740139",
+          "1b2e96f336e4445b802f335f7c0d3c6f",
           "a01dfb38ee8a412faaae765ecd9835d6"
         ],
         "evaluation_dataset": [
+          "upload_064449707b36",
           "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],
@@ -150,15 +152,17 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
+          "quiz_retention": 0.9233333333333333,
           "spatial_clean_rate": 1.0,
           "efficiency_score": 1.0
         },
         "episode_ids": [
           "15342b1c29c345209e7d957e6f740139",
+          "1b2e96f336e4445b802f335f7c0d3c6f",
           "a01dfb38ee8a412faaae765ecd9835d6"
         ],
         "evaluation_dataset": [
+          "upload_064449707b36",
           "upload_8ad241f585c2",
           "upload_a9325456d5e0"
         ],

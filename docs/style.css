@@ -806,3 +806,123 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
     flex-wrap: wrap;
   }
 }
+
+/* === Live Progress Banner & Readable Workspace Cards (v2.0 UX) === */
+.live-progress-card {
+  margin: 14px 0 20px;
+  padding: 16px 20px;
+  background: #f5f9ff;
+  border: 1px solid #cfe3ff;
+  border-radius: 14px;
+}
+.live-progress-card.done {
+  background: #f0fdf8;
+  border-color: #bbf7d0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #065f46;
+}
+.live-progress-card.error {
+  background: #fff5f5;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.live-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.live-progress-head small {
+  margin-left: auto;
+  color: #6e6e73;
+  font-size: 12px;
+}
+.live-progress-card p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0071e3;
+  animation: zpulse 1.2s ease-in-out infinite;
+}
+@keyframes zpulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+.live-bar {
+  height: 6px;
+  background: #dbeafe;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.live-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0071e3, #38bdf8);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.pipeline button.is-running {
+  border-color: #0071e3;
+  background: #f0f7ff;
+}
+.step-state {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #6e6e73;
+}
+.step-state.done {
+  background: #ecfdf5;
+  color: #047857;
+}
+.step-state.running {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 600;
+}
+.source-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.kpi-tile {
+  background: #ffffff;
+  border: 1px solid #e5e5ea;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kpi-tile span {
+  font-size: 12px;
+  color: #6e6e73;
+}
+.kpi-tile strong {
+  font-size: 26px;
+  color: #1d1d1f;
+  letter-spacing: -0.02em;
+}
+.kpi-tile small {
+  font-size: 12px;
+  color: #86868b;
+}
+@media (max-width: 720px) {
+  .source-kpis {
+    grid-template-columns: 1fr;
+  }
+}

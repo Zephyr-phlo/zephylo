@@ -17,6 +17,7 @@ const $ = (text) => {
   };
 // === Workspace state ===
 let pollTimer = null;
+let lastRunStatus = {};
 let activeView = null;
 let runs = [],
   current = null,
@@ -143,14 +144,19 @@ async function refresh() {
 async function load(id) {
   clearTimeout(pollTimer);
   try {
+    const prevState = lastRunStatus[id];
     data = await api(`/api/runs/${encodeURIComponent(id)}/nodes`);
     current = id;
-    if (data.status && ["queued", "running"].includes(data.status.status)) {
+    const state = data.status?.status || "";
+    lastRunStatus[id] = state;
+    if (["queued", "running"].includes(state)) {
       pollTimer = setTimeout(() => {
         if (current === id) {
           load(id);
         }
       }, 2000);
+    } else if (["queued", "running"].includes(prevState) && state === "complete") {
+      node = 6;
     }
     document.documentElement.style.setProperty("--accent", data.run.accent);
     workspace();
@@ -158,21 +164,61 @@ async function load(id) {
     $("#content").textContent = error.message;
   }
 }
+function stageMeta(statusObj) {
+  if (!statusObj) return null;
+  const st = statusObj.status || "";
+  const stage = statusObj.stage || "";
+  const modNames = { slide: "多页 Slide & 可编辑 PPTX", poster: "4K 学术海报", web: "交互式论文网页", video: "旁白演示视频" };
+  const modLabel = statusObj.modality ? `（${modNames[statusObj.modality] || statusObj.modality}）` : "";
+  const map = {
+    queued: { step: 1, pct: 8, text: "已收到论文，正在排队启动 Zephylo v2.0 多大脑管道…" },
+    extract: { step: 1, pct: 22, text: "正在解析论文全文、切分章节、提取三线表与 3× 高清原图…" },
+    plan: { step: 3, pct: 46, text: "大脑正在规划叙事定锚、分章节 RST 与 14 套版式蓝图…" },
+    render: { step: 4, pct: 70, text: `正在生成多态视觉成品${modLabel}…` },
+    spatial: { step: 5, pct: 88, text: `正在用真实浏览器校验零重叠、零溢出与像素精校${modLabel}…` },
+    finished: { step: 6, pct: 100, text: "全部生成与空间校验已完成，可直接在下方预览与下载。" },
+    failed: { step: 1, pct: 100, text: `执行遇到错误：${statusObj.error || "请检查 PDF 内容或模型配置"}` },
+  };
+  const info = map[stage] || { step: st === "complete" ? 6 : 2, pct: st === "complete" ? 100 : 35, text: "正在后台处理中…" };
+  return { ...info, status: st, stage, error: statusObj.error || "" };
+}
 // === Workspace navigation ===
 function workspace() {
   nav("workspace");
+  const meta = stageMeta(data.status);
+  const running = meta && ["queued", "running"].includes(meta.status);
+  const failed = meta && meta.status === "failed";
+  const banner = running
+    ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转成品预览</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
+    : failed
+      ? `<div class="live-progress-card error" role="status"><strong>生成未能完成</strong><p>${esc(meta.text)}</p></div>`
+      : data.status?.status === "complete"
+        ? `<div class="live-progress-card done" role="status"><span>✓ 全部生成完成，已通过 Playwright 空间校验</span><button class="accent-button" style="padding:6px 14px;font-size:12px" id="jump-deliverables">查看成品与下载 .pptx →</button></div>`
+        : "";
   $("#content").innerHTML =
-    `<section class="workspace"><div class="eyebrow">CONNECTED RESEARCH WORKSPACE</div><h1>${esc(data.run.title)}</h1>${data.status ? `<p role="status" class="muted">${esc(data.status.status)} · ${esc(data.status.stage)} ${esc(data.status.modality || "")} ${esc(data.status.error || "")}</p>` : ""}<small>同一份研究证据 · 六个透明节点 · ${data.records.length} 份原始记录</small><div class="pipeline">${titles
+    `<section class="workspace"><div class="eyebrow">作品透视 · 全链路追踪</div><h1>${esc(data.run.title)}</h1>${banner}<div class="pipeline">${titles
       .map((title, index) => {
-        return `<button data-node="${index + 1}" class="${node === index + 1 ? "active" : ""}">${icon(index)}<strong>0${index + 1} · ${title}</strong><span class="step-description">${descriptions[index]}</span><span class="step-badge">${subtitles[index]}</span></button>`;
+        const stepNum = index + 1;
+        let stateTag = "";
+        if (running) {
+          stateTag = stepNum < meta.step ? '<span class="step-state done">✓ 完成</span>' : stepNum === meta.step ? '<span class="step-state running">● 执行中</span>' : '<span class="step-state">等待中</span>';
+        }
+        return `<button data-node="${stepNum}" class="${node === stepNum ? "active" : ""} ${running && stepNum === meta.step ? "is-running" : ""}">${icon(index)}<strong>0${stepNum} · ${title}</strong><span class="step-description">${descriptions[index]}</span>${stateTag || `<span class="step-badge">${subtitles[index]}</span>`}</button>`;
       })
       .join(
         "",
-      )}</div><section class="panel"><div class="panel-head"><div><span class="eyebrow">NODE 0${node} / ${subtitles[node - 1]}</span><h2>0${node} · ${titles[node - 1]}</h2></div><small>真实内容 · 可追溯</small></div><div id="nodebody"></div></section><details><summary>全部内容与架构记录 · ${data.records.length} 个文件</summary>${records(data.records)}<h3>全部资产清单</h3>${data.files
+      )}</div><section class="panel"><div class="panel-head"><div><span class="eyebrow">第 ${node} 步 / 共 6 步</span><h2>0${node} · ${titles[node - 1]}</h2></div><small>${descriptions[node - 1]}</small></div><div id="nodebody"></div></section><details class="raw-details"><summary>开发者溯源清单 · 共 ${data.files.length} 个底层文件</summary>${records(data.records)}<h3>全部资产清单</h3>${data.files
       .map((file) => {
         return `<p><a href="${file.url}" target="_blank" rel="noopener">${esc(file.path)}</a> <small>${file.bytes.toLocaleString()} bytes</small></p>`;
       })
       .join("")}</details></section>`;
+  const jumpBtn = $("#jump-deliverables");
+  if (jumpBtn) {
+    jumpBtn.onclick = () => {
+      node = 6;
+      workspace();
+    };
+  }
   document.querySelectorAll("[data-node]").forEach((button) => {
     return (button.onclick = () => {
       node = Number(button.dataset.node);
@@ -201,7 +247,7 @@ function tree(discourseNode, depth = 0, role = "nucleus") {
     (pruning === "poster" && (depth > 1 || evidenceRecord === "satellite")) ||
     (pruning === "web" && depth > 1);
   const children = discourseNode.children || [];
-  return `<details ${folded ? "" : "open"} class="${folded ? "folded" : ""}"><summary><span title="${evidenceRecord === "nucleus" ? "Nucleus" : "Satellite"}" class="tag ${evidenceRecord === "nucleus" ? "nucleus" : ""}">${evidenceRecord === "nucleus" ? "核心主干" : "配套证据"}</span>${esc(discourseNode.title || discourseNode.id || discourseNode.relation || "Root")} <small>${esc(relations[discourseNode.relation] || discourseNode.relation || "核心论点")} · ${folded ? "折叠细节" : "保留"}</small></summary>${discourseNode.text ? `<p>${esc(discourseNode.text)}</p>` : ""}${tree(children, depth + 1)}<details><summary>完整节点属性</summary><pre>${esc(fmt(discourseNode))}</pre></details></details>`;
+  return `<details ${folded ? "" : "open"} class="${folded ? "folded" : ""}"><summary><span title="${evidenceRecord === "nucleus" ? "Nucleus" : "Satellite"}" class="tag ${evidenceRecord === "nucleus" ? "nucleus" : ""}">${evidenceRecord === "nucleus" ? "核心主干" : "配套证据"}</span>${esc(discourseNode.title || discourseNode.id || discourseNode.relation || "核心主题")} <small>${esc(relations[discourseNode.relation] || discourseNode.relation || "核心论点")} · ${folded ? "按需展开" : "保留"}</small></summary>${discourseNode.text ? `<p>${esc(discourseNode.text)}</p>` : ""}${tree(children, depth + 1)}</details>`;
 }
 function rst() {
   let raw = data.rst?.content;
@@ -235,27 +281,34 @@ function renderNode() {
   // === Node 1: Source extraction ===
   if (node === 1) {
     const source = data.source;
-    container.innerHTML = `<div class="cards"><div class="card"><h3>SourcePack</h3><p>${esc(data.run.title)}</p><p>${source.words.toLocaleString()} words · ${source.pages || "页数未记录"} pages · ${source.figures.length} extracted figures</p></div><div class="card"><h3>量化表格</h3>${records(source.tables)}</div></div><h3>源图画廊</h3><div class="gallery">${source.figures
-      .map((file) => {
-        return `<a href="${file.url}" target="_blank" rel="noopener"><img src="${file.url}" alt="${esc(file.name)}" loading="lazy"><small>${esc(file.name)} · ${file.width} × ${file.height} · ${file.ratio}:1</small><small>${esc(file.caption)}</small></a>`;
-      })
-      .join(
-        "",
-      )}</div><h3>paper_full.md</h3><div class="card"><pre>${esc(source.paper?.content || "尚未提取")}</pre></div>`;
+    const summaryCards = `<div class="source-kpis">
+      <div class="kpi-tile"><span>论文正文规模</span><strong>${source.words.toLocaleString()} 词</strong><small>${source.pages || "多页"} 页原文已解析</small></div>
+      <div class="kpi-tile"><span>高清原图资产</span><strong>${source.figures.length} 张</strong><small>3× 高清渲染并自动裁白边</small></div>
+      <div class="kpi-tile"><span>结构化数据表</span><strong>${source.tables.length} 份</strong><small>可供 Slide/海报直接制图</small></div>
+    </div>`;
+    const galleryHtml = source.figures.length
+      ? `<h3>提取出的高清论文原图</h3><div class="gallery">${source.figures
+          .map((file) => `<a href="${file.url}" target="_blank" rel="noopener"><img src="${file.url}" alt="${esc(file.name)}" loading="lazy"><small>${esc(file.caption || file.name)}</small></a>`)
+          .join("")}</div>`
+      : '<p class="muted">当前论文未检测到独立插图，系统将自动使用程序化视觉组件补充画面。</p>';
+    container.innerHTML = `${summaryCards}${galleryHtml}<details class="raw-details"><summary>查看解析后的论文全文与结构化表（paper_full.md）</summary>${records(source.tables)}<pre>${esc(source.paper?.content || "尚未提取")}</pre></details>`;
   }
   // === Node 2: Global commitments ===
   if (node === 2) {
-    const text = data.commitments?.content || "# Pending\n尚未建立全局契约";
-    container.innerHTML = `<p class="muted">贯穿四种形态的事实边界与叙事约定</p><div class="cards">${String(
+    const text = data.commitments?.content || "# Snapshot\n正在整理本论文的核心事实与边界约定…";
+    const headingMap = { snapshot: "论文概览", "must-include": "必保核心证据", "must-avoid": "防幻觉红线", "narrative spine": "叙事主线", "talk contract": "演讲契约" };
+    container.innerHTML = `<p class="muted">这一步会锁死整篇论文最核心的事实与防幻觉边界，确保后续 Slide、海报、网页和视频绝不编造数字。</p><div class="cards">${String(
       text,
     )
       .split(/^#{1,3} /m)
       .filter(Boolean)
       .map((sectionText) => {
-        const [heading, ...rest] = sectionText.split("\n");
-        return `<article class="card ${/avoid/i.test(heading) ? "avoid" : /include/i.test(heading) ? "include" : ""}"><h3>${esc(heading)}</h3><p>${esc(rest.join("\n"))}</p></article>`;
+        const [rawHeading, ...rest] = sectionText.split("\n");
+        const key = rawHeading.trim().toLowerCase();
+        const zhHeading = headingMap[key] || rawHeading.trim();
+        return `<article class="card ${/avoid/i.test(rawHeading) ? "avoid" : /include/i.test(rawHeading) ? "include" : ""}"><h3>${esc(zhHeading)}</h3><p>${esc(rest.join("\n").trim())}</p></article>`;
       })
-      .join("")}</div>${record(data.commitments)}`;
+      .join("")}</div><details class="raw-details"><summary>查看原始契约文件（commitments.md）</summary>${record(data.commitments)}</details>`;
   }
   // === Node 3: RST Tree ===
   if (node === 3) {

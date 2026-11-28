@@ -42,7 +42,7 @@
     "template_count": 3,
     "showcase_count": 1,
     "active_rsi_generation": 0,
-    "spatial_clean_rate": 0.7777777777777778
+    "spatial_clean_rate": 0.8181818181818182
   },
   {
     "modality": "poster",
@@ -86,7 +86,7 @@
     "template_count": 3,
     "showcase_count": 1,
     "active_rsi_generation": 0,
-    "spatial_clean_rate": 0.9280575539568345
+    "spatial_clean_rate": 0.9298245614035088
   },
   {
     "modality": "web",
