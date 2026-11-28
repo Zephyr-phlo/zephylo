@@ -25,6 +25,28 @@ from urllib.request import Request, urlopen
 VALID_PROVIDERS = ("auto", "openai", "codex", "antigravity", "offline")
 VALID_RSI_PROVIDERS = ("follow_main", "openai", "codex", "antigravity", "offline")
 
+REVIEW_ROLES = frozenset({
+    "narrative_critic", "narrative_judge", "vision_judge", "quiz_judge",
+})
+
+
+def is_review_role(role):
+    return role in REVIEW_ROLES or role.startswith("arcbench_")
+
+
+def review_call_stats(calls, generation_provider):
+    reviews = [row for row in calls if is_review_role(row["role"])]
+    online = [row for row in reviews if row["status"] == "online"]
+    separate = [row for row in online if row["provider"] != generation_provider]
+    return {
+        "attempted": len(reviews),
+        "online": len(online),
+        "separate": len(separate),
+        "separation_rate": len(separate) / len(reviews) if reviews else None,
+        "online_routes": sorted({(row["provider"], row["model"]) for row in online}),
+    }
+
+
 RECOMMENDED_MODELS = (
     {
         "id": "gpt-4o",
@@ -159,6 +181,9 @@ def load_brain_settings(
     rsi_provider = pick("rsi_provider", "ZEPHYLO_RSI_PROVIDER", "follow_main").lower()
     if rsi_provider not in VALID_RSI_PROVIDERS:
         rsi_provider = "follow_main"
+    review_provider = pick("review_provider", "ZEPHYLO_REVIEW_PROVIDER", "follow_main").lower()
+    if review_provider not in VALID_RSI_PROVIDERS:
+        review_provider = "follow_main"
     raw_key = pick("api_key", "OPENAI_API_KEY", "")
     has_key = not _is_placeholder_key(raw_key)
     base_url = pick("base_url", "OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -166,7 +191,7 @@ def load_brain_settings(
     vision_model = pick("vision_model", "ZEPHYLO_VISION_MODEL", "")
     rsi_model = pick("rsi_model", "ZEPHYLO_RSI_MODEL", "")
     codex_model = pick("codex_model", "ZEPHYLO_CODEX_MODEL", "")
-    antigravity_model = pick("antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL", "gemini-4-neon")
+    antigravity_model = pick("antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL")
     antigravity_thinking = pick(
         "antigravity_thinking", "ZEPHYLO_ANTIGRAVITY_THINKING", "medium"
     ).lower()
@@ -186,7 +211,9 @@ def load_brain_settings(
     return {
         "provider": provider,
         "effective_provider": effective,
+        "effective_review_provider": effective if review_provider == "follow_main" else review_provider,
         "rsi_provider": rsi_provider,
+        "review_provider": review_provider,
         "effective_rsi_provider": effective if rsi_provider == "follow_main" else rsi_provider,
         "base_url": base_url,
         "has_api_key": has_key,
@@ -213,6 +240,7 @@ def save_brain_settings(
     allowed = {
         "provider",
         "rsi_provider",
+        "review_provider",
         "base_url",
         "api_key",
         "clear_api_key",
@@ -233,11 +261,12 @@ def save_brain_settings(
         if provider not in VALID_PROVIDERS:
             raise ValueError(f"Invalid provider: {provider}")
         merged["provider"] = provider
-    if "rsi_provider" in updates:
-        rsi_provider = str(updates["rsi_provider"]).strip().lower()
-        if rsi_provider not in VALID_RSI_PROVIDERS:
-            raise ValueError(f"Invalid rsi_provider: {rsi_provider}")
-        merged["rsi_provider"] = rsi_provider
+    for field in ("rsi_provider", "review_provider"):
+        if field in updates:
+            route = str(updates[field]).strip().lower()
+            if route not in VALID_RSI_PROVIDERS:
+                raise ValueError(f"Invalid {field}: {route}")
+            merged[field] = route
     for field in (
         "base_url",
         "model",
@@ -274,6 +303,10 @@ def save_brain_settings(
     return load_brain_settings(base)
 
 
+class AntigravityUnavailable(RuntimeError):
+    """A known local Antigravity configuration or transport capability failure."""
+
+
 class LLMClient:
     """Request structured JSON completions across OpenAI, Codex, or Antigravity."""
 
@@ -299,6 +332,7 @@ class LLMClient:
             return dotenv.get(env_key, default).strip()
 
         raw_key = pick("api_key", "OPENAI_API_KEY", "")
+        self.gemini_key = pick("gemini_api_key", "GEMINI_API_KEY")
         self.key = "" if _is_placeholder_key(raw_key) else raw_key
         self.base = pick("base_url", "OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         self.model = pick("model", "ZEPHYLO_MODEL", "gpt-4o")
@@ -306,7 +340,7 @@ class LLMClient:
         self.rsi_model = pick("rsi_model", "ZEPHYLO_RSI_MODEL", "")
         self.codex_model = pick("codex_model", "ZEPHYLO_CODEX_MODEL", "")
         self.antigravity_model = pick(
-            "antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL", "gemini-4-neon"
+            "antigravity_model", "ZEPHYLO_ANTIGRAVITY_MODEL"
         )
         self.antigravity_thinking = pick(
             "antigravity_thinking", "ZEPHYLO_ANTIGRAVITY_THINKING", "medium"
@@ -341,12 +375,20 @@ class LLMClient:
             if (provider is not None or requested_rsi == "follow_main")
             else resolve_provider(requested_rsi)
         )
-        self.offline = self.provider == "offline" and self.rsi_provider == "offline"
+        requested_review = pick("review_provider", "ZEPHYLO_REVIEW_PROVIDER", "follow_main").lower()
+        self.requested_review = requested if provider is not None or requested_review == "follow_main" else requested_review
+        self.review_provider = (
+            self.provider if provider is not None or requested == "offline" or requested_review == "follow_main"
+            else resolve_provider(requested_review) if requested_review in VALID_RSI_PROVIDERS else "offline"
+        )
+        self.offline = all(route == "offline" for route in (self.provider, self.review_provider, self.rsi_provider))
         self.last_status = "offline" if self.offline else f"configured:{self.provider}"
         self.call_log: list[dict[str, Any]] = []
 
     def provider_for_role(self, role: "str") -> "str":
         """Return the resolved backend provider for a specific brain role."""
+        if is_review_role(role):
+            return self.review_provider
         return self.rsi_provider if role == "rsi_evolver" else self.provider
 
     def model_for_role(self, role: "str") -> "str":
@@ -355,8 +397,10 @@ class LLMClient:
         if active_provider == "codex":
             return self.codex_model
         if active_provider == "antigravity":
-            return f"{self.antigravity_model} ({self.antigravity_thinking})"
-        if role == "vision_repair" and self.vision_model:
+            if not self.gemini_key and shutil.which("agy"):
+                return "agy-cli-default"
+            return f"{self.antigravity_model} ({self.antigravity_thinking})" if self.antigravity_model else ""
+        if role in {"vision_repair", "vision_judge"} and self.vision_model:
             return self.vision_model
         if role == "rsi_evolver" and self.rsi_model:
             return self.rsi_model
@@ -459,10 +503,15 @@ class LLMClient:
         prompt: "str",
         *,
         timeout: "int",
+        images: "list[Path]",
     ) -> "Any":
         """Call Google Antigravity Python SDK when installed, else agy CLI."""
-        if _has_antigravity_sdk():
+        agy = shutil.which("agy")
+        if _has_antigravity_sdk() and self.gemini_key:
+            if not self.antigravity_model:
+                raise AntigravityUnavailable("Antigravity reviewer model is not configured")
             from google.antigravity import Agent, LocalAgentConfig
+            from google.antigravity.types import Image
             from google.antigravity.models import (
                 GeminiAPIEndpoint,
                 GeminiModelOptions,
@@ -470,7 +519,6 @@ class LLMClient:
                 ThinkingLevel,
             )
 
-            gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() or self.key or None
             thinking_value = (
                 self.antigravity_thinking
                 if self.antigravity_thinking in {level.value for level in ThinkingLevel}
@@ -479,13 +527,13 @@ class LLMClient:
 
             async def run_sdk() -> "str":
                 endpoint = GeminiAPIEndpoint(
-                    api_key=gemini_key,
+                    api_key=self.gemini_key,
                     options=GeminiModelOptions(
                         thinking_level=ThinkingLevel(thinking_value)
                     ),
                 )
                 target = ModelTarget(
-                    name=self.antigravity_model or "gemini-4-neon",
+                    name=self.antigravity_model,
                     endpoint=endpoint,
                 )
                 config = LocalAgentConfig(
@@ -495,7 +543,8 @@ class LLMClient:
                     models=[target],
                 )
                 async with Agent(config) as agent:
-                    response = await agent.chat(prompt)
+                    content = [prompt, *(Image.from_file(path) for path in images)]
+                    response = await agent.chat(content)
                     chunks: list[str] = []
                     async for token in response:
                         chunks.append(str(token))
@@ -504,9 +553,11 @@ class LLMClient:
             text = asyncio.run(asyncio.wait_for(run_sdk(), timeout=timeout))
             return self._parse_response(text)
 
-        if shutil.which("agy"):
+        if agy:
+            if images:
+                raise AntigravityUnavailable("Vision requires the Antigravity SDK with GEMINI_API_KEY")
             completed = subprocess.run(
-                ["agy", "-p", prompt],
+                [agy, "-p", prompt],
                 text=True,
                 capture_output=True,
                 timeout=timeout,
@@ -516,7 +567,9 @@ class LLMClient:
                 raise RuntimeError(completed.stderr.strip() or "agy CLI failed")
             return self._parse_response(completed.stdout)
 
-        raise RuntimeError("Neither google-antigravity SDK nor agy CLI is installed")
+        if _has_antigravity_sdk():
+            raise AntigravityUnavailable("GEMINI_API_KEY missing for the Antigravity SDK")
+        raise AntigravityUnavailable("Neither google-antigravity SDK nor agy CLI is installed")
 
     def _parse_response(self, text):
         self._response_chars = len(text)
@@ -537,23 +590,31 @@ class LLMClient:
         provider = self.provider_for_role(role)
         images = [path for path in images or [] if Path(path).is_file()]
         match = re.match(r"(?:You are )?(?:ArcDeck's )?(A[3-8])\b", prompt)
-        stage = match[1] if match else "A7" if prompt.startswith("Reviser editorial") else role
+        stage = match[1] if match else {
+            "narrative_critic": "A6", "narrative_judge": "A8",
+        }.get(role, "A7" if prompt.startswith("Reviser editorial") else role)
+        requested_provider = self.requested_review if is_review_role(role) else provider
         status, reason, response_chars = "online", None, 0
         self._response_chars = 0
         try:
             try:
                 if provider == "offline":
-                    status, reason = "fallback", "offline provider"
+                    status, reason = "fallback", (
+                        f"requested {requested_provider} backend unavailable"
+                        if requested_provider not in {"auto", "offline"} else "offline provider"
+                    )
                 elif provider == "openai":
                     answer = self._complete_openai(prompt, role=role, images=images, timeout=timeout)
                 elif provider == "codex":
                     answer = self._complete_codex(prompt, role=role, images=images, schema=schema, timeout=timeout)
                 elif provider == "antigravity":
-                    answer = self._complete_antigravity(prompt, timeout=timeout)
+                    answer = self._complete_antigravity(prompt, timeout=timeout, images=images)
                 else:
                     raise RuntimeError("Unsupported provider")
             except Exception as exc:
-                status, reason = "fallback", type(exc).__name__
+                status, reason = "fallback", (
+                    str(exc) if isinstance(exc, AntigravityUnavailable) else type(exc).__name__
+                )
             if status == "online":
                 response_chars = self._response_chars or len(json.dumps(answer, ensure_ascii=False))
                 return answer
@@ -565,7 +626,7 @@ class LLMClient:
             self.last_status = ("offline_fallback" if provider == "offline" else
                                 "transport_or_json_failure_fallback") if status == "fallback" else status
             record = {
-                "role": role, "stage": stage, "provider": provider,
+                "role": role, "stage": stage, "provider": provider, "requested_provider": requested_provider,
                 "model": self.model_for_role(role) or f"{provider}-default",
                 "latency_ms": round((time.monotonic() - started_at) * 1000),
                 "prompt_chars": len(prompt), "response_chars": response_chars or self._response_chars,

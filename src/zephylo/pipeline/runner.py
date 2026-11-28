@@ -26,8 +26,10 @@ from zephylo.spatial.unified_repair import UnifiedRepairController, layout_candi
 from zephylo.rsi.quiz_judge import build_paper_quiz, evaluate_deliverable
 from zephylo.rsi.gepa_evolver import ZephyloRSI, archetype, save, OBJECTIVES
 from zephylo.rsi.trace_store import TraceStore
-from zephylo.pipeline.llm_client import LLMClient
+from zephylo.pipeline.llm_client import LLMClient, review_call_stats
+from zephylo.narrative.talk_preferences import talk_delivery, talk_preferences
 from zephylo.pipeline.brains import (
+    evaluate_aesthetic_visual,
     propose_visual_repairs,
     validate_narrative_grounding,
 )
@@ -173,6 +175,7 @@ def run_paper_pipeline(
     durations = Counter()
     active_stage = None
     client = None
+    delivery = None
 
     def progress(stage: "str", status: "str" = "running", **extra: "Any") -> "None":
         """Persist stage status and notify the optional progress callback."""
@@ -247,12 +250,11 @@ def run_paper_pipeline(
         ir = make_narrative(pack, client, directives)
         save(out / "narrative/rst_tree.json", ir.model_dump(mode="json"))
         progress("commitments")
-        talk_preferences = (space_context or {}).get("slide", {}).get("preferences", {})
-        talk_target = int(talk_preferences.get("slide_target_count", 10))
+        talk = talk_preferences((space_context or {}).get("slide", {}).get("preferences", {}))
+        talk_target = talk["slide_target_count"]
         commitments = build_commitments(
             pack, extracted_sections, extracted_tables, out / "narrative", client,
-            target=talk_target, audience=talk_preferences.get("target_audience", "researchers"),
-            duration=int(talk_preferences.get("duration_minutes", 10)),
+            target=talk_target, audience=talk["target_audience"], duration=talk["duration_minutes"],
         )
         source_text = "\n".join(source.excerpt for source in pack.sources)
         save(out / "active_policy.json", policy.model_dump(mode="json"))
@@ -482,7 +484,7 @@ def run_paper_pipeline(
                     client=client,
                     out_path=out / "narrative/section_rst.json",
                 )
-                target_slide_count = int(preferences.get("slide_target_count", 10))
+                target_slide_count = talk_target
                 progress("narrative_review", modality=mode.value)
                 deck_outline = plan_and_refine_deck(
                     title=pack.title,
@@ -500,6 +502,7 @@ def run_paper_pipeline(
                 narrative_passed = deck_outline["passed"]
                 from zephylo.narrative.editorial import editorial_repair_trace
                 unified_trace.extend(editorial_repair_trace(deck_outline))
+                delivery = talk_delivery(deck_outline["slides"], talk["duration_minutes"])
                 appearance = (discipline_genes(kind)
                               | validated_genes(scoped_priors.get("v2_genes", {}))
                               | validated_genes(scoped_priors)
@@ -599,6 +602,7 @@ def run_paper_pipeline(
                     from zephylo.evaluation.rendered_deck import SNAPSHOT, score_pages
 
                     rendered_pages = []
+                    visual_reviews = []
                     screenshot_dir = directory / "png"
                     screenshot_dir.mkdir(exist_ok=True)
                     with sync_playwright() as playwright:
@@ -610,6 +614,16 @@ def run_paper_pipeline(
                             rendered_pages.append(dict(page.evaluate(SNAPSHOT), slide=int(artifact.stem.split("_")[-1])))
                             page.screenshot(path=str(screenshot_dir / f"{artifact.stem}.png"))
                         browser.close()
+                    if not client.offline:
+                        for artifact in audited_paths:
+                            result = evaluate_aesthetic_visual(screenshot_dir / f"{artifact.stem}.png", [], mode, client)
+                            visual_reviews.append({
+                                "slide": artifact.stem, "status": result["status"],
+                                "score": result["aesthetic_score"] if result["status"] == "online" else None,
+                                "subscores": result["subscores"] if result["status"] == "online" else None,
+                                "critiques": result["critiques"],
+                            })
+                    save(out / "spatial/visual_reviews.json", visual_reviews)
                     quality = score_pages(
                         rendered_pages, (out / "narrative/paper_full.md").read_text(encoding="utf-8"),
                         [figure.name for figure in (out / "figures").glob("*.png")],
@@ -787,6 +801,9 @@ def run_paper_pipeline(
             "stage_seconds": {key: round(value, 3) for key, value in durations.items()},
             "model_stage_seconds": {key: value / 1000 for key, value in model_durations.items()},
             "calls": len(calls),
+            "generation_provider": client.provider if client else None,
+            "review_calls": review_call_stats(calls, client.provider if client else None),
+            "talk_delivery": delivery,
             "fallbacks": sum(row["status"] == "fallback" for row in calls),
             "errors": sum(row["status"] == "error" for row in calls),
             "fallback_reasons": dict(Counter(row["fallback_reason"] for row in calls if row["status"] == "fallback")),

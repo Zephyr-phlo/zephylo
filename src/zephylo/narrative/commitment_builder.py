@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from zephylo.narrative.talk_preferences import DEFAULT_AUDIENCE, DEFAULT_DURATION, DEFAULT_SLIDE_COUNT
+
 METRIC = re.compile(
     r"(?:\d+(?:\.\d+)?\s*(?:[%×]|x\b|ms\b|s\b|GB\b|points?\b|minutes?\b|seconds?\b)"
     r"|\b\d+\.\d+\b)", re.I
@@ -28,7 +30,7 @@ def source_sentences(text):
     ]
 
 
-def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, target=10, audience="researchers", duration=10):
+def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, target=DEFAULT_SLIDE_COUNT, audience=DEFAULT_AUDIENCE, duration=DEFAULT_DURATION):
     """Build a five-part contract grounded in extracted evidence."""
     records = {}
     groups = {name: [] for name in ("claims", "anchors", "assumptions", "boundaries")}

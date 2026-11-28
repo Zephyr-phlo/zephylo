@@ -93,6 +93,15 @@ function arcControls(catalog, values = {}, automatic = true) {
     <select aria-label="${arcLabels[key]}" data-arc-key="${key}">${(automatic ? [["", "随学科与空间设置"], ...entries] : entries)
       .map(([id, label]) => `<option value="${esc(id)}" ${String(values[key] ?? "") === String(id) ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>`).join("");
 }
+function talkFields(p, includeSlides) {
+  return `<label>目标听众<input data-talk-key="target_audience" maxlength="180" required value="${esc(p.target_audience)}"></label>
+    <label>演讲时长（分钟）<input type="number" data-talk-key="duration_minutes" min="1" max="120" required value="${esc(p.duration_minutes)}"></label>
+    ${includeSlides ? `<label>目标页数（含封面）<input type="number" data-talk-key="slide_target_count" min="6" max="24" required value="${esc(p.slide_target_count)}"></label>` : ""}`;
+}
+function talkValues(container) {
+  return Object.fromEntries([...container.querySelectorAll("[data-talk-key]")]
+    .map(input => [input.dataset.talkKey, input.type === "number" ? Number(input.value) : input.value]));
+}
 async function loadArcControls(container, values, automatic) {
   if (!container || staticMode) return;
   arcCatalog ||= await api("/api/arcdeck");
@@ -163,9 +172,14 @@ function home() {
       })
       .join(
         "",
-      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><details class="arc-upload"><summary>ArcDeck 演示设置</summary><div class="arc-fields" id="arc-upload-fields"></div></details><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
+      )}</select><select id="palette" aria-label="色板"><option>自动学科色板</option><option>Bio-Teal</option><option>Swiss Crimson</option><option>Indigo</option></select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div><details class="arc-upload"><summary>演讲场景与 ArcDeck 设置</summary><div class="arc-fields" id="talk-upload-fields"></div><div class="arc-fields" id="arc-upload-fields"></div></details><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
   installSpaceEntries();
-  loadArcControls($("#arc-upload-fields"), {}, true).catch(() => {});
+  const talkUpload = $("#talk-upload-fields");
+  loadArcControls($("#arc-upload-fields"), {}, true).then(() => {
+    if (talkUpload.isConnected && arcCatalog?.talk_defaults) {
+      talkUpload.innerHTML = talkFields(arcCatalog.talk_defaults, true);
+    }
+  }).catch(() => {});
   if (staticMode) { $("#message").textContent = staticNotice; $("#pdf").disabled = true; $('label[for="pdf"]').onclick = () => alert(staticNotice); }
   $("#pdf").onchange = () => {
     return ($("#filename").textContent =
@@ -181,6 +195,13 @@ function home() {
       $("#message").textContent = "请选择 PDF 或示例论文";
       return;
     }
+    if ([...talkUpload.querySelectorAll("input")].some(input => !input.reportValidity())) return;
+    const talk = talkValues(talkUpload);
+    const talkHeaders = talk.target_audience === undefined ? {} : {
+      "X-Talk-Audience": encodeURIComponent(talk.target_audience),
+      "X-Talk-Minutes": String(talk.duration_minutes),
+      "X-Talk-Slides": String(talk.slide_target_count),
+    };
     $("#submit").disabled = true;
     $("#message").textContent = "正在提取论文…";
     try {
@@ -190,6 +211,7 @@ function home() {
           "Content-Type": "application/pdf",
           "X-Palette": encodeURIComponent($("#palette").value),
           ...arcHeaders($("#arc-upload-fields")),
+          ...talkHeaders,
           "X-Modality": encodeURIComponent(mode),
         },
         body: file,
@@ -841,7 +863,7 @@ async function openSpace(modality, selectedTab = "create") {
       <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
       <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div></section>
       </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例、偏好与你的反馈中，由反思大脑提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}<form id="space-feedback" class="feedback-bar"><input id="space-feedback-note" type="text" maxlength="1000" placeholder="告诉本空间下次怎么做得更好（例如：图表再放大些、结论更直接）…"><button type="submit" class="feedback-submit">记录反馈</button></form>${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => { const providerLabel = {codex:'Codex 反思',openai:'API 反思',antigravity:'反重力反思',offline:'规则提炼'}[round.brain_provider || 'offline'] || '规则提炼'; return `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><span class="space-tag">${esc(providerLabel)}</span><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>${esc(round.reflection || `回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。`)}</p>${jsonDetails('查看本轮详情',round)}</div>`; }).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例与反馈中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
-      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div>${modality === "slide" ? '<div id="arc-space-fields" class="arc-fields"></div>' : ""}<label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
+      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div>${modality === "slide" ? `<div id="talk-space-fields" class="arc-fields">${talkFields(p, false)}</div><div id="arc-space-fields" class="arc-fields"></div>` : ""}<label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
     const activateTab = key => {
       document.querySelectorAll('[data-space-tab]').forEach(button => {
         const active = button.dataset.spaceTab === key;
@@ -871,6 +893,7 @@ async function openSpace(modality, selectedTab = "create") {
       event.preventDefault();
       const value = $('#pref-parameter').value;
       const updated = {preferred_palette:$('#pref-palette').value,density_style:$('input[name="density"]:checked').value,include_failure_boundaries:$('#pref-boundaries').checked,custom_note:$('#pref-note').value,[c.parameter]:typeof c.parameter_default === 'number' ? Number(value) : value};
+      if (modality === "slide") Object.assign(updated, talkValues($("#talk-space-fields")));
       for (const select of document.querySelectorAll("#arc-space-fields [data-arc-key]")) {
         const key = select.dataset.arcKey;
         const auto = {arcdeck_pptx_template: 0, arcdeck_design: -1};

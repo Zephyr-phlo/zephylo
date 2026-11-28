@@ -4,10 +4,11 @@ import json
 import re
 from copy import deepcopy
 
+from zephylo.narrative.talk_preferences import notes_instruction
 from zephylo.narrative.slide_quality import visible_copy, visible_issues, words
 
 
-def editorial_pass(slides, evidence, client, *, targets=None, full_section=False):
+def editorial_pass(slides, evidence, client, *, targets=None, full_section=False, talk=None):
     """Rewrite every body slide and retain auditable field-level decisions."""
     body = [s for s in slides if s["archetype"] != "title" and (targets is None or s["slide_number"] in targets)]
     proposed = deepcopy(slides)
@@ -30,8 +31,9 @@ def editorial_pass(slides, evidence, client, *, targets=None, full_section=False
         "Return JSON {slides:[{slide:2,title:'assertion with an active verb, 6 to 12 words',"
         "takeaway:'one complete interpretive sentence, <= 19 words',"
         "bullets:['**Keyword:** concise spoken point', '**Keyword:** another distinct point'],"
-        "speaker_notes:'natural research talk, 30 to 55 words',"
+        "speaker_notes:'natural research talk',"
         "cards:[{label:'short evidence label',sublabel:'short evidence or distinct process step'}]}]}. "
+        + (notes_instruction(talk) if talk else "Write 30 to 55 words of speaker notes per slide. ") +
         "Each slide needs two bullets, maximum 20 words including anchor. No paper references, copied sentences, "
         "numbered section titles, ellipses or standalone caveat clauses. Do not repeat the title or takeaway in cards. "
         "For overview use 2 or 3 genuine KPI cards, label units and exact setting. For sections without figures "

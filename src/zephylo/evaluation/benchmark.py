@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
+import re
 import subprocess
 from time import monotonic
 
@@ -47,6 +48,22 @@ def select_papers(root, split, names=None, limit=None):
     return papers[:limit]
 
 
+
+def a8_issue_category(issue):
+    message = issue.casefold()
+    if re.search(r"judgment unavailable|invalid judgment|judge unavailable", message):
+        return "review_unavailable"
+    if re.search(r"(?:exhibit|figure|visual|chart|table).{0,45}(?:mismatch|wrong|does not support|unrelated)"
+                 r"|(?:mismatch|wrong).{0,45}(?:exhibit|figure|visual|chart|table)", message):
+        return "exhibit_mismatch"
+    if re.search(r"reviser.{0,35}(?:failed|did not)|not applied|unexecuted", message):
+        return "repair_not_executed"
+    if re.search(r"(?:lack|missing|omit|not shown|not visible|absent|not cover).{0,60}(?:evidence|commitment|must.include|baseline)"
+                 r"|(?:evidence|commitment|must.include|baseline).{0,60}(?:missing|absent|not visible|not shown|omitted|not cover)", message):
+        return "missing_visible_evidence"
+    return "other"
+
+
 def _evaluate_one(task):
     from zephylo.pipeline.runner import run_paper_pipeline
 
@@ -70,10 +87,17 @@ def _evaluate_one(task):
         judge = rounds[-1].get("judge") or {}
         row["narrative"] = {"passed": outline.get("passed"), "rounds": len(rounds), "score": judge.get("score"),
                             "must_fix": judge.get("must_fix", [])}
+        row["narrative"]["must_fix_categories_all_rounds"] = dict(Counter(
+            a8_issue_category(fix["issue"])
+            for round_record in rounds for fix in (round_record.get("judge") or {}).get("must_fix", [])
+        ))
         if row.get("failure_reason") and not outline.get("passed"):
             issues = [item["issue"] for item in judge.get("must_fix", []) if item.get("severity") == "high"]
             if issues:
                 row["failure_reason"] += " | A8: " + " / ".join(issues)
+    row.update(review_calls=summary.get("review_calls"), talk_delivery=summary.get("talk_delivery"))
+    if row["talk_delivery"] and not all(row["talk_delivery"][gate] for gate in ("page_range_pass", "duration_pass")):
+        row["failure_reason"] = " | ".join(filter(None, (row.get("failure_reason"), "Talk delivery gate failed")))
     row.update(elapsed_seconds=round(monotonic() - started, 3), calls=summary.get("calls", 0),
                fallbacks=summary.get("fallbacks", 0), fallback_reasons=summary.get("fallback_reasons", {}))
     try:
@@ -81,6 +105,10 @@ def _evaluate_one(task):
                                              destination / "contact.png")
     except Exception as exc:
         row.setdefault("failure_reason", f"Contact sheet: {type(exc).__name__}: {exc}")
+    reviews = read(destination / "spatial/visual_reviews.json") or []
+    reviewed_scores = [review["score"] for review in reviews if review["status"] == "online"]
+    row["visual_reviews"] = {"attempted": len(reviews), "scored": len(reviewed_scores),
+                             "median": median(reviewed_scores) if reviewed_scores else None}
     row["score"] = None
     try:
         from zephylo.evaluation.probes import measure_deck
@@ -103,7 +131,19 @@ def _evaluate_one(task):
 def write_report(out, report):
     rows = report["papers"]
     scored = sorted((row for row in rows if row["score"] is not None), key=lambda row: row["score"])
+    reviews = [row["review_calls"] for row in rows if row.get("review_calls")]
+    review_counts = {key: sum(row[key] for row in reviews) for key in ("attempted", "online", "separate")}
+    attempted = review_counts["attempted"]
+    review_counts["separation_rate"] = review_counts["separate"] / attempted if attempted else None
+    review_counts["online_routes"] = sorted({tuple(route) for row in reviews for route in row["online_routes"]})
+    a8_categories = Counter()
+    for row in rows:
+        a8_categories.update(row.get("narrative", {}).get("must_fix_categories_all_rounds", {}))
     report["summary"] = {
+        "a8_must_fix_categories_all_rounds": dict(a8_categories),
+        "review_calls": review_counts,
+        "talk_delivery": {gate: sum(bool((row.get("talk_delivery") or {}).get(gate)) for row in rows)
+                          for gate in ("page_range_pass", "duration_pass")},
         "processed": len(rows), "failed": sum(row["failed"] for row in rows),
         "failure_rate": sum(row["failed"] for row in rows) / len(rows) if rows else None,
         "score_median": median([row["score"] for row in scored]) if scored else None,
@@ -116,17 +156,28 @@ def write_report(out, report):
     summary = report["summary"]
     lines = ["# Zephylo benchmark", "", f"Split **{report['split']}**, processed **{len(rows)}/{report['selected']}**. "
              f"Fresh run, cache disabled, mode **{report['mode']}**.", "",
-             "| Paper | Split | Score | Seconds | Calls | Fallbacks | Result | Contact sheet |",
-             "|---|---|---:|---:|---:|---:|---|---|"]
+             "| Paper | Split | Score | Seconds | Calls | Fallbacks | Slides | Talk min | Result | Contact sheet |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---|---|"]
     for row in rows:
         contact = f"[PNG]({Path(row['contact_sheet']).relative_to(out)})" if row.get("contact_sheet") else "—"
         failure = str(row.get("failure_reason", "complete")).replace("|", "/").replace("\n", " ")
+        delivery = row.get("talk_delivery") or {}
         lines.append(f"| {row['paper']} | {row['split']} | {row['score']} | {row['elapsed_seconds']} | "
-                     f"{row['calls']} | {row['fallbacks']} | {failure} | {contact} |")
+                     f"{row['calls']} | {row['fallbacks']} | {delivery.get('slides', '—')} | "
+                     f"{delivery.get('estimated_minutes', '—')} | {failure} | {contact} |")
     lines += ["", f"Failure rate: {summary['failure_rate']:.1%}" if rows else "No completed jobs", "",
               f"Score median: {summary['score_median']}", "", "## Worst scores", ""]
     for row in summary["worst_three"]:
         lines.append(f"- {row['paper']}: {row['score']}. " + ", ".join(row["issues"]))
+    separation = review_counts["separation_rate"]
+    lines += ["", "## Review and talk delivery", "",
+              f"- Separate-provider online reviews: {review_counts['separate']}/{attempted} "
+              + (f"({separation:.1%})" if separation is not None else "(unavailable)"),
+              f"- Online review routes: {review_counts['online_routes']}",
+              f"- Decks within 10–12 pages: {summary['talk_delivery']['page_range_pass']}/{len(rows)}",
+              f"- Decks within ±15% of talk duration: {summary['talk_delivery']['duration_pass']}/{len(rows)}"]
+    lines += ["", "## A8 findings across all rounds", ""]
+    lines.extend(f"- {kind}: {count}" for kind, count in sorted(a8_categories.items()))
     for key in ("elapsed_seconds", "calls"):
         lines.append(f"- {key}: {summary.get(key, {})}")
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

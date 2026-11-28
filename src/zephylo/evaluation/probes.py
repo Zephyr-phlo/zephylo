@@ -171,7 +171,8 @@ def run_all_probes(
 
     if screenshot_path and screenshot_path.is_file() and client is not None and not client.offline:
         aesthetic = evaluate_aesthetic_visual(screenshot_path, references or [], mode, client)
-        scores["aesthetic_score"] = float(aesthetic["aesthetic_score"])
+        if aesthetic["status"] == "online":
+            scores["aesthetic_score"] = float(aesthetic["aesthetic_score"])
         for message in aesthetic.get("critiques", [])[:3]:
             add("visual", "visual", "aesthetic_critique", "canvas", message, identity=message)
 

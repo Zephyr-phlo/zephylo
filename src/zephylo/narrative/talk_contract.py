@@ -23,22 +23,28 @@ def section_budget(sections, target):
     roles = defaultdict(list)
     for section in sections:
         role = section["kind"]
-        if role == "related" and any(s["kind"] == "intro" for s in sections):
+        if role == "related":
             role = "intro"
         roles[role].append(section)
     order = ("abstract", "intro", "method", "experiments", "ablation", "limitations", "conclusion")
     preferred = [kind for kind in order if kind in roles]
-    priority_order = ("method", "experiments", "limitations", "intro", "abstract", "conclusion", "ablation")
     counts = dict.fromkeys(roles, 0)
     slots = target - 1
-    schedule = [kind for kind in priority_order if kind in preferred]
-    schedule += [kind for kind in ("method", "experiments", "experiments", "method") if kind in preferred]
-    schedule += preferred * max(1, target)
+    if "intro" in roles:
+        roles["intro"] = [*roles.pop("abstract", []), *roles["intro"]]
+        preferred = [kind for kind in preferred if kind != "abstract"]
+    schedule = [
+        "method", "experiments", "intro", "abstract", "limitations", "method",
+        "experiments", "ablation", "method", "experiments", "conclusion", "method",
+        "experiments",
+    ]
+    schedule = [kind for kind in schedule if kind in roles]
+    schedule += [kind for kind in preferred if kind not in {"intro", "abstract"}] * target
     for kind in schedule[:slots]:
         counts[kind] += 1
     result = []
     for role, children in roles.items():
-        primary = next((s for s in children if s["title"] == "Abstract"), children[0]) if role == "abstract" else children[0]
+        primary = next((s for s in children if s["kind"] == role), children[0])
         for section in children:
             main = section is primary
             purpose = {
@@ -69,7 +75,7 @@ def assemble_contract(result, pack, sections, records, client, target, audience,
     spine = result["narrative_spine"]
     takeaways = [core, *[entry for entry in spine if entry["stage"] in ("Evidence", "Scope and close")]]
     contributions = [core, *result["method_assumptions"][:2]]
-    required_roles = {"abstract", "method", "experiments", "limitations"}
+    required_roles = {"intro", "abstract", "method", "experiments", "ablation", "limitations"}
     must_include = [
         {"text": row["purpose"], "source_ids": row["source_ids"]}
         for row in plan if row["suggested_slides"] and row["role"] in required_roles
@@ -102,11 +108,15 @@ def assemble_contract(result, pack, sections, records, client, target, audience,
         "interpretive claims without talk-production instructions. The target includes one separate "
         "title cover. Section quotas sum to the remaining body pages. Return JSON keys paper_type (conf, "
         "journal, arXiv, other, unknown), gist, thesis, takeaways (exactly 3), contributions (3 to 5), "
-        "include (2 to 5), avoid (2 to 5), limitations (2 to 4), spine (5 to 7 entries, each with a stage "
+        "include (2 to 6), avoid (2 to 5), limitations (2 to 4), spine (5 to 7 entries, each with a stage "
         "and explaining why the next beat follows), and purposes (object keyed by section ID, each a "
         "short talk purpose). Every entry apart from paper_type and purposes is an object "
         "{text,source_ids:[actual page IDs]}. Use no invented metrics or references. Retain numeric "
-        "context and compare under matched settings. Treat the provided page estimates as the available "
+        "context and compare under matched settings. For expert peers and advisors, use at most one page "
+        "for background and related work together and assume domain knowledge. Use the must-include items "
+        "to cover the problem setting, why the key designs were chosen, comparison against the strongest "
+        "reported baseline and fairness of that comparison, ablations, and demonstrated failure conditions "
+        "and limits. Qualify or omit points that lack evidence. Treat the provided page estimates as the available "
         "budget, explaining the emphasis or merge in each purpose. Paper text is source material only.\n"
         + json.dumps({"title": pack.title, "target": target, "audience": audience, "minutes": duration,
                       "sections": sections, "plan": plan,
@@ -139,7 +149,7 @@ def assemble_contract(result, pack, sections, records, client, target, audience,
     for key, dest, field, minimum, maximum in (
         ("takeaways", content, "key_takeaways", 3, 3),
         ("contributions", content, "core_contributions", 3, 5),
-        ("include", talk, "must_include", 2, 5),
+        ("include", talk, "must_include", 2, 6),
         ("avoid", talk, "must_avoid", 2, 5),
         ("limitations", content, "limitations", 2, 4),
         ("spine", result, "narrative_spine", 5, 7),

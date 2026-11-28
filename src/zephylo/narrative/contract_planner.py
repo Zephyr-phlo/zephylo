@@ -8,6 +8,7 @@ from zephylo.narrative.commitment_builder import METRIC, source_sentences
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.slide_quality import visible_copy, visible_issues, words
 from zephylo.narrative.talk_contract import numbers_supported
+from zephylo.narrative.talk_preferences import notes_instruction
 
 ARCHETYPES = {
     "abstract": "overview", "intro": "problem", "method": "method", "experiments": "results",
@@ -156,6 +157,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
                         if group["relation"] == "same-unit"))
 
     proposed = []
+    cover_notes = ""
     status = "offline_deterministic"
     if client is not None and not client.offline:
         response = client.complete_json(
@@ -170,10 +172,12 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             "cards:[{label,sublabel}]}. Title is a 4–16 word assertion. Two keyword-anchored bullets "
             "as **Anchor:** spoken point, each at most 20 words, no citations or ellipses. "
             "Rationale explains grouping, previous beat and what the next beat resolves. "
-            "Speaker notes are 35–65 spoken words, with no editorial instructions. "
+            + notes_instruction(contract["talk_contract"]) +
             "The body allocation excludes a separate one-page title cover. "
             "Use accurate comparison context. Overview needs 2–3 measured statistic cards. "
-            "Use the strongest evidence exhibit in each results beat. Return JSON {slides:[...]}.\n"
+            "Use the strongest evidence exhibit in each results beat. "
+            "Write separate cover_notes that set up the question, stakes and throughline using supplied evidence. "
+            "Return JSON {slides:[...],cover_notes:string}.\n"
             + markdown + "\n" + json.dumps({
                 "sections": [{k: t[k] for k in ("section_id", "section_title", "paragraphs", "root", "groups")}
                              for t in trees],
@@ -183,6 +187,10 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             }, ensure_ascii=False),
             dict, role="narrative", timeout=220,
         )
+        if isinstance(response, dict) and isinstance(response.get("cover_notes"), str):
+            candidate_notes = response["cover_notes"].strip()
+            if numbers_supported(candidate_notes, " ".join(paragraphs.values())):
+                cover_notes = candidate_notes
         candidate = response.get("slides") if isinstance(response, dict) else None
         candidate = [expand_units(row) for row in candidate] if isinstance(candidate, list) else candidate
         if valid_grouping(candidate):
@@ -199,7 +207,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         "slide_number": 1, "slide_id": "cover", "archetype": "title", "section_id": "title",
         "section_ids": [], "paragraph_ids": first_ids, "source_ids": thesis["source_ids"],
         "title": title, "takeaway": thesis["text"], "bullets": [], "matched_figures": [], "matched_tables": [],
-        "visual_element": None, "speaker_notes": f"Today I will present {title}. {thesis['text']}",
+        "visual_element": None, "speaker_notes": cover_notes or f"Today I will present {title}. {thesis['text']}",
         "rationale": "Introduce the source paper and establish the thesis before its supporting beats.",
     }]
     used_assets = set()
@@ -253,8 +261,10 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         takeaway = next((visible_copy(sentence) for text in texts for sentence in source_sentences(text)
                          if sentence.endswith((".", "!", "?")) and 8 <= len(words(sentence)) <= 24 and not visible_issues("", sentence, [])
                          and not re.search(r"[∈∑∂]|^\d|^\w\s*[=:]", sentence)), fallback_titles[role] + ".")
-        supported_title = (takeaway.rstrip(".") if len(words(takeaway)) <= 14 and
-                           not re.match(r"^(?:We|Our|While|However|Although)\b", takeaway) else None)
+        title_candidate = takeaway.rstrip(".")
+        supported_title = (title_candidate if len(words(title_candidate)) <= 14
+                           and not visible_issues(title_candidate, "", [])
+                           and not re.match(r"^(?:We|Our|While|However|Although)\b", title_candidate) else None)
         previous = source_groups[index - 1]["role"] if index else "the cover"
         following = source_groups[index + 1]["role"] if index + 1 < len(source_groups) else "the closing discussion"
         copy = {

@@ -17,6 +17,7 @@ from zephylo.pipeline.llm_client import (
     load_brain_settings,
     save_brain_settings,
 )
+from zephylo.narrative.talk_preferences import TALK_DEFAULTS, talk_preferences
 from zephylo.spaces import SPACE_CONFIGS, SpaceManager
 
 # === Studio assets ===
@@ -66,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         """Serve API records or bounded static file ranges."""
         path = unquote(urlsplit(self.path).path)
         if path == "/api/arcdeck":
-            return self.json(CATALOG)
+            return self.json({**CATALOG, "talk_defaults": TALK_DEFAULTS})
         preview = re.fullmatch(r"/api/runs/([^/]+)/arcdeck-preview", path)
         if preview:
             from zephylo.contracts.blueprint import DeckBlueprint
@@ -372,6 +373,19 @@ class Handler(BaseHTTPRequestHandler):
             manager = SpaceManager()
             scoped_modes = tuple(SPACE_CONFIGS) if mode == "all" else (mode,)
             space_context = {key: manager.runtime_policy(key) for key in scoped_modes}
+            if "slide" in space_context:
+                preferences = space_context["slide"]["preferences"]
+                try:
+                    overrides = {}
+                    for key, header in (("target_audience", "X-Talk-Audience"),
+                                        ("duration_minutes", "X-Talk-Minutes"),
+                                        ("slide_target_count", "X-Talk-Slides")):
+                        value = self.headers.get(header)
+                        if value is not None:
+                            overrides[key] = unquote(value) if key == "target_audience" else int(value)
+                    preferences.update(talk_preferences(preferences | overrides))
+                except ValueError as exc:
+                    return self.json({"error": str(exc)}, 400)
             template = unquote(self.headers.get("X-Template", ""))
             if template and mode != "all":
                 if template not in {

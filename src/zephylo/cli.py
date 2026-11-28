@@ -74,9 +74,9 @@ def main(argv: "list[str] | None" = None) -> int:
     arc.add_argument("--jobs", type=int, default=1)
     arc.add_argument("--repeats", type=int, default=3)
     arc.add_argument("--stability", action="store_true")
-    arc.add_argument("--generator", default="codex:gpt-6.1-sol")
-    arc.add_argument("--quiz-writer", default="codex:gpt-6.1-sol")
-    arc.add_argument("--judge", default="codex:gpt-6.1-terra")
+    arc.add_argument("--generator", metavar="PROVIDER:MODEL")
+    arc.add_argument("--quiz-writer", metavar="PROVIDER:MODEL")
+    arc.add_argument("--judge", metavar="PROVIDER:MODEL")
     arc.add_argument("--arcdeck-repo", type=Path)
     arc.add_argument("--arcdeck-python", type=Path)
 
@@ -130,10 +130,22 @@ def main(argv: "list[str] | None" = None) -> int:
             config = {"systems": systems, "repeats": args.repeats, "stability": args.stability,
                       "arcdeck_repo": str((args.arcdeck_repo or project.parent / "refs_2026/ArcDeck").resolve()),
                       "arcdeck_python": str(args.arcdeck_python.resolve()) if args.arcdeck_python else None}
-            for key, value in (("generator", args.generator), ("writer", args.quiz_writer), ("judge", args.judge)):
-                provider, separator, model = value.partition(":")
-                if not separator or not model or provider not in ("codex", "openai"):
-                    raise ValueError("Model configuration must be codex:model or openai:model")
+            import os
+            from zephylo.pipeline.llm_client import LLMClient
+
+            brain = LLMClient()
+            for key, value, role in (("generator", args.generator, "general"),
+                                     ("writer", args.quiz_writer, "arcbench_quiz_writer"),
+                                     ("judge", args.judge, "arcbench_checklist")):
+                if value:
+                    provider, _, model = value.partition(":")
+                else:
+                    provider = brain.provider_for_role(role)
+                    default_model = brain.antigravity_model if provider == "antigravity" else brain.model_for_role(role)
+                    env_key = {"writer": "ZEPHYLO_ARCBENCH_QUIZ_MODEL", "judge": "ZEPHYLO_ARCBENCH_JUDGE_MODEL"}.get(key)
+                    model = os.getenv(env_key, default_model) if env_key else default_model
+                if not model or provider not in ("codex", "openai", "antigravity"):
+                    raise ValueError(f"{key} requires an available provider and configured model")
                 config[key] = (provider, model)
             report = run_arcbench(project / "benchmarks/arcbench", args.out, args.split, config, args.jobs, args.limit, args.ids)
             return int(any(len(row["systems"]) != len(systems) or row["issues"]

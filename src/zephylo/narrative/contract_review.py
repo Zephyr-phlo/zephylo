@@ -7,6 +7,7 @@ import json
 from zephylo.narrative.contract_planner import copy_valid, plan_contract_deck
 from zephylo.narrative.editorial import editorial_pass
 from zephylo.narrative.rst_hierarchy import leaves
+from zephylo.narrative.talk_preferences import notes_instruction, notes_range, talk_delivery
 from zephylo.narrative.slide_quality import visible_issues, words
 from zephylo.narrative.talk_contract import numbers_supported
 from zephylo.library.visual_primitives import table_excerpt
@@ -248,6 +249,37 @@ def release_passes(judge):
         fix["severity"] == "high" for fix in judge["must_fix"])
 
 
+
+def prepare_speaker_notes(slides, contract, client, evidence):
+    """Regenerate incomplete notes using the linked paper evidence before A6 review."""
+    low, high = notes_range(contract)
+    targets = {slide["slide_id"]: slide for slide in slides if not low <= len(words(slide["speaker_notes"])) <= high}
+    if not targets:
+        return []
+    context = {sid: {"title": slide["title"], "takeaway": slide["takeaway"],
+                     "draft_notes": slide["speaker_notes"], "evidence": evidence(slide)} for sid, slide in targets.items()}
+    raw = client.complete_json(
+        "A7 Speaker Notes. Complete the speaking script for the selected slides. "
+        + notes_instruction(contract)
+        + "Treat supplied evidence as source material. Preserve caveats and comparisons. Avoid repeating the title "
+        "and avoid editorial directions. Return {notes:{slide_id:string}} for the exact supplied IDs.\n"
+        + json.dumps(context, ensure_ascii=False),
+        dict, role="narrative", timeout=180,
+    )
+    notes = raw.get("notes") if isinstance(raw, dict) else None
+    if not isinstance(notes, dict):
+        return []
+    changes = []
+    for sid, slide in targets.items():
+        candidate = notes.get(sid)
+        if (isinstance(candidate, str) and low <= len(words(candidate)) <= high
+                and numbers_supported(candidate, context[sid]["evidence"])):
+            changes.append({"slide": slide["slide_number"], "field": "speaker_notes", "operation": "tighten",
+                            "before": slide["speaker_notes"], "after": candidate.strip()})
+            slide["speaker_notes"] = candidate.strip()
+    return changes
+
+
 def review_contract_deck(title, trees, assets, contract, markdown, tables, client, max_rounds, resume,
                          on_checkpoint=None, seed_outline=None):
     slides, planning, paragraphs, evidence = plan_contract_deck(
@@ -307,10 +339,14 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         return evidence([*slide["paragraph_ids"], *slide.get("support_paragraph_ids", [])])
 
     editorial_changes = []
+    talk = contract["talk_contract"]
+    if online and not resume:
+        editorial_changes.extend(prepare_speaker_notes(slides, talk, client, slide_evidence))
 
     def snapshot():
         return {
             "title": title, "slide_count": len(slides), "slides": slides, "planning": planning,
+            "talk_delivery": talk_delivery(slides, talk["duration_minutes"]),
             "refinement_rounds": history, "passed": bool(history and history[-1]["passed"]), "preserve_sections": True,
             "editorial": {"status": ("online" if all(s.get("editorial_validated") for s in slides[1:])
                                        else "partial_online") if online else "offline_draft",
@@ -342,7 +378,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "commitment_refs:[contract item]}]}. Operations: merge, split, reorder, tighten, align_commitment. "
                 "Prioritize up to four actionable repairs. Pair a merge with a split if the budget is full.\n"
                 + markdown + "\n" + json.dumps(packet | {"previous_judge": previous}, ensure_ascii=False),
-                dict, role="narrative", timeout=150,
+                dict, role="narrative_critic", timeout=150,
             )
             critic_status = client.last_status
             if isinstance(raw, dict):
@@ -380,7 +416,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "paragraph IDs while preserving their union. Optional table_id and figure_ids "
                 "select existing exhibits from available_exhibits. Keep comparison settings in slide copy. "
                 "A distinct title cover is reserved in the budget and cannot be edited by these operations. "
-                "Speaker notes are 35–65 spoken words, with smooth transitions and no editorial instructions. "
+                + notes_instruction(contract["talk_contract"]) +
                 "Reorder moves one slide before before_id and has no outputs. Merge returns one output, "
                 "split two outputs, tighten one output, and align_commitment one output per target. Preserve every selected "
                 "paragraph exactly once and preserve the total budget. Copy must make the actual repair visible. "
@@ -404,7 +440,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 } for slide in slides[1:]
             }
             draft, edits, status = editorial_pass(
-                slides, localized, client, targets={s["slide_number"] for s in slides[1:] if needs_editorial(s)},
+                slides, localized, client, talk=contract["talk_contract"], targets={s["slide_number"] for s in slides[1:] if needs_editorial(s)},
                 full_section=True,
             )
             retained = set()
@@ -471,7 +507,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                     "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
                     "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
                 }, ensure_ascii=False),
-                dict, role="narrative", timeout=150,
+                dict, role="narrative_judge", timeout=150,
             )
             judge_status = client.last_status
         if valid_judgment(raw):

@@ -456,7 +456,7 @@ def plan_and_refine_deck(
                 "Target issues a text revision can resolve using supplied paper evidence. "
                 "Return JSON with issues, up to four, each with integer slide and message. Do not revise.\n"
                 + json.dumps({"slides": slides, "commitments": contract}, ensure_ascii=False),
-                dict, role="narrative", timeout=75,
+                dict, role="narrative_critic", timeout=75,
             )
             model_status = client.last_status
             online_issues = _model_issues(raw.get("issues") if isinstance(raw, dict) else None, len(slides))[:4]
@@ -498,7 +498,7 @@ def plan_and_refine_deck(
                     "cited_evidence": {index: paper_evidence[index] for index in
                                        {item["slide"] for item in online_issues}},
                 }, ensure_ascii=False),
-                dict, role="narrative", timeout=75,
+                dict, role="narrative_judge", timeout=75,
             )
             judge_status = client.last_status
             expected_dimensions = {"evidence", "arc", "clarity", "delivery"}

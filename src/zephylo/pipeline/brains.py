@@ -451,22 +451,19 @@ def evaluate_aesthetic_visual(
     raw = client.complete_json(
         prompt,
         lambda: fallback,
-        role="vision_repair",
+        role="vision_judge",
         images=images,
         timeout=75,
     )
-    if not isinstance(raw, dict):
-        return fallback
+    if client.last_status != "online" or not isinstance(raw, dict):
+        return {**fallback, "status": client.last_status}
     raw_sub = raw.get("subscores")
     keys = ("whitespace", "hierarchy", "alignment", "focus", "color_restraint")
-    if not isinstance(raw_sub, dict):
-        return fallback
-    subscores: dict[str, float] = {}
-    for key in keys:
-        try:
-            subscores[key] = max(0.0, min(1.0, float(raw_sub.get(key, 0.72))))
-        except (TypeError, ValueError):
-            subscores[key] = 0.72
+    if not isinstance(raw_sub, dict) or any(
+        type(raw_sub.get(key)) not in (int, float) or not 0 <= raw_sub[key] <= 1 for key in keys
+    ):
+        return {**fallback, "status": "invalid_judgment"}
+    subscores = {key: float(raw_sub[key]) for key in keys}
     raw_critiques = raw.get("critiques")
     critiques = (
         [str(item).strip()[:180] for item in raw_critiques if str(item).strip()][:4]

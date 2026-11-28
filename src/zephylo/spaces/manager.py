@@ -9,6 +9,7 @@ from typing import Any
 
 from zephylo.contracts.blueprint import normalize_arcdeck_fields
 from zephylo.contracts.telemetry import EpisodeTrace
+from zephylo.narrative.talk_preferences import DEFAULT_SLIDE_COUNT, TALK_DEFAULTS, talk_preferences
 from zephylo.pipeline.brains import reflect_space_evolution
 from zephylo.rsi.gepa_evolver import OBJECTIVES, dominates, save
 from zephylo.web import registry
@@ -51,8 +52,8 @@ SPACE_CONFIGS = {
             ("slides_sheet.png", "redeck_sheet.png"),
             ("slides/index.html", "slide_code/slide_01.html"),
             "slide_target_count",
-            12,
-            (6, 12, 18, 24),
+            DEFAULT_SLIDE_COUNT,
+            tuple(range(6, 25)),
             {"word_cap": 120},
             {"native_table_threshold": 6, "layout_rotation": True},
             (
@@ -179,7 +180,10 @@ class SpaceManager:
     def read(self, modality: str, name: str) -> Any:
         """Read a persisted space record after initializing its defaults."""
         record = registry.read(self.directory(modality) / f"{name}.json")
-        return ARCDECK_AUTO | normalize_arcdeck_fields(record) if name == "preferences" else record
+        if name != "preferences":
+            return record
+        defaults = TALK_DEFAULTS if modality == "slide" else {}
+        return ARCDECK_AUTO | defaults | normalize_arcdeck_fields(record)
 
     def save_preferences(self, modality: str, values: dict[str, Any]) -> dict[str, Any]:
         """Validate a partial preference update and publish it atomically."""
@@ -195,6 +199,8 @@ class SpaceManager:
             if values.keys() - current.keys():
                 raise ValueError("Unknown preference field")
             updated = current | values
+            if modality == "slide":
+                updated.update(talk_preferences(updated))
             choices = {
                 **{key: (ARCDECK_AUTO[key], *allowed) for key, allowed in GENES.items()},
                 "preferred_palette": ("auto", "bio-teal", "crimson", "indigo", "slate"),

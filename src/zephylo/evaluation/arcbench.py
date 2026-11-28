@@ -16,7 +16,8 @@ import sys
 import pymupdf
 from PIL import Image, ImageDraw
 
-from zephylo.pipeline.llm_client import LLMClient
+from zephylo.pipeline.llm_client import LLMClient, review_call_stats
+from zephylo.narrative.talk_preferences import DEFAULT_AUDIENCE, DEFAULT_DURATION
 from zephylo.rsi.gepa_evolver import save
 
 PROTOCOL = "arcbench-section-4.2-v1"
@@ -131,9 +132,12 @@ def rouge_l(slides, paper):
 
 def model_client(provider, model):
     client = LLMClient(provider=provider)
-    if client.provider != provider or provider not in {"codex", "openai"}:
+    if client.provider != provider or provider not in {"codex", "openai", "antigravity"}:
         raise RuntimeError(f"{provider} vision backend unavailable")
-    client.codex_model = client.model = client.vision_model = model
+    if provider == "antigravity":
+        client.antigravity_model = model
+    else:
+        client.codex_model = client.model = client.vision_model = model
     return client
 
 
@@ -143,7 +147,8 @@ def ask(client, role, instruction, payload, images=(), schema=None):
         dict, role=role, images=list(images), schema=schema, timeout=240,
     )
     if client.last_status != "online" or not raw:
-        raise RuntimeError(f"{role}: {client.last_status}")
+        reason = client.call_log[-1].get("fallback_reason")
+        raise RuntimeError(f"{role}: {reason or client.last_status}")
     if not isinstance(raw, dict):
         raise ValueError(f"{role}: expected a JSON object")
     return raw
@@ -317,7 +322,7 @@ def generate(system, paper, directory, config):
         env["OPENAI_API_KEY"] = model_client(provider, model).key
         with (directory / "generation.log").open("w") as log:
             subprocess.run([python, "-m", "slide_generation.arcdeck", str(paper), "--model", model,
-                            "--duration", "10", "--audience", "researchers", "--template", "1"],
+                            "--duration", str(DEFAULT_DURATION), "--audience", DEFAULT_AUDIENCE, "--template", "1"],
                            cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=2100, check=True)
         candidates = list((work / "contents").rglob("*output_slides.pptx"))
         if len(candidates) != 1:
@@ -350,8 +355,12 @@ def evaluate_paper(task):
         return result
     writer = model_client(*config["writer"])
     judge = model_client(*config["judge"])
+    def persist_calls(calls, filename):
+        save(directory / filename, calls)
+        save(directory / "brain_calls.json", {"calls": writer.call_log + judge.call_log})
+
     for client, name in ((writer, "quiz_calls.json"), (judge, "judge_calls.json")):
-        client.telemetry_sink = lambda calls, filename=name: save(directory / filename, calls)
+        client.telemetry_sink = lambda calls, filename=name: persist_calls(calls, filename)
     paper_text, paper_pages = pdf_material(paper, directory / "paper_images")
     questions = None
     try:
@@ -408,17 +417,23 @@ def evaluate_paper(task):
                                                  config["repeats"], 42 + index)
         except Exception as exc:
             result["pairwise"][key] = {"error": f"{type(exc).__name__}: {exc}"}
+    result["review_calls"] = review_call_stats(writer.call_log + judge.call_log, config["generator"][0])
     return result
 
 
 def summarize(out, report):
+    reviews = [row["review_calls"] for row in report["papers"] if "review_calls" in row]
+    totals = {key: sum(review[key] for review in reviews) for key in ("attempted", "online", "separate")}
+    totals["separation_rate"] = totals["separate"] / totals["attempted"] if totals["attempted"] else None
+    report["review_calls"] = totals
     save(out / "report.json", report)
     lines = ["# ArcBench", "", f"Split: {report['split']}. Processed: {len(report['papers'])}/{report['selected']}.",
              "Perplexity not reproduced. ROUGE-L is token-level F1 × 100.",
              "Checklists are a fixed local implementation of §4.2. Model results are not numerically comparable to the paper.",
              "Generated decks use fixed settings and master 1. Author PDFs retain their original appearance.",
              "Generation and assessment models: " + ", ".join(
-                 f"{key}={'/'.join(report['config'][key])}" for key in ("generator", "writer", "judge")), "",
+                 f"{key}={'/'.join(report['config'][key])}" for key in ("generator", "writer", "judge")),
+             f"Separate-provider online reviews: {totals['separate']}/{totals['attempted']}.", "",
              "| System | Metric | n | Mean | Median | Lowest papers |",
              "|---|---|---:|---:|---:|---|"]
     for system in report["config"]["systems"]:
@@ -481,7 +496,7 @@ def run(root, out, split, config, jobs=1, limit=None, ids=None):
     if jobs < 1 or limit is not None and limit < 1:
         raise ValueError("Jobs and limit must be positive")
     if config["writer"] == config["judge"]:
-        raise ValueError("Quiz writer and grader must be separately configured")
+        raise ValueError("Set distinct ArcBench quiz and judge models via CLI or ZEPHYLO_ARCBENCH_QUIZ_MODEL and ZEPHYLO_ARCBENCH_JUDGE_MODEL")
     for key in ("writer", "judge"):
         model_client(*config[key])
     cohort = assignments[split]
