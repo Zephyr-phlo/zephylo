@@ -301,6 +301,10 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         ],
         "records": records,
         "brain_calls": first(["brain_calls.json"]),
+        "outline_v3": first(["outline.json"]),
+        "v3_timeline": first(["v3_timeline.json"]),
+        "inspect_trace": first(["inspect_trace.json"]),
+        "screen_speech_stats": first(["screen_speech_stats.json"]),
         "deliverables": {
             "slides": slides,
             "pptx": asset(["presentation.pptx"]),

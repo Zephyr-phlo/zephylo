@@ -213,26 +213,62 @@ function home() {
   clearTimeout(pollTimer);
   nav("home");
   document.documentElement.style.setProperty("--accent", "#0071E3");
+  const sampleLinks = runs.slice(0, 5).map(r =>
+    `<button type="button" class="sample-link" data-sample-id="${esc(r.id)}">${esc(r.title.slice(0, 36))}</button>`
+  ).join("");
   $("#content").innerHTML =
-    `<section class="home"><div class="eyebrow">ZEPHYLO · RESEARCH TO EXPRESSION</div><h1>上传论文，一键自由生长学术展示</h1><p>从一份真实研究，到四种清晰表达。每一步，都有迹可循。</p><div class="composer"><label for="pdf"><strong>＋ 添加一篇论文</strong><br><small id="filename">选择 PDF，开始构建你的学术展示</small></label><input id="pdf" type="file" accept="application/pdf" hidden><div class="composer-controls"><select id="sample" aria-label="示例论文"><option value="">试试一篇示例论文</option>${runs
-      .map((evidenceRecord) => {
-        return `<option value="${esc(evidenceRecord.id)}">${esc(evidenceRecord.title)}</option>`;
-      })
-      .join(
-        "",
-      )}</select><button class="submit" id="submit" aria-label="创建展示">↑</button></div></div>
-    <section class="presentation-settings" id="presentation-settings" ${staticMode ? "hidden" : ""} aria-labelledby="presentation-settings-title">
-      <h2 id="presentation-settings-title">汇报设置</h2>
-      <div class="presentation-fields"><div id="talk-upload-fields"></div><div id="arc-upload-theme"></div></div>
-      <details><summary>更多样式</summary>
-        <div class="presentation-fields"><div id="arc-upload-fields"></div>
-          <label>全套展示配色<select id="palette"><option value="auto">自动</option>
-            <option value="bio-teal">青绿</option><option value="crimson">深红</option><option value="indigo">靛蓝</option></select></label>
-        </div>
-      </details>
-      <p id="settings-status" role="status">正在加载选项…</p>
-    </section><div class="hint" id="message">本地优先 · 证据贯穿 · 四种形态共享一棵话语树</div></section>`;
+    `<section class="home"><div class="eyebrow">ZEPHYLO v3 · RESEARCH TO EXPRESSION</div><h1>上传论文，一键自由生长学术展示</h1><p>从一份真实研究，经跨章叙事大纲确认，到四种清晰表达。</p>
+    <div class="wizard-card">
+      <div class="wizard-steps">
+        <span class="w-step active">1. 上传 PDF</span>
+        <span class="w-step">2. 听众与时长</span>
+        <span class="w-step">3. 确认大纲</span>
+        <span class="w-step">4. 生成四态成品</span>
+      </div>
+      <label for="pdf" id="dropzone" class="dropzone">
+        <div class="dz-icon">📄</div>
+        <strong>拖入论文 PDF 到这里，或点击选择文件</strong>
+        <small id="filename">支持学术论文 PDF（≤40 MB）· 自动隔离附录重影图并校验真实图/表号</small>
+      </label>
+      <input id="pdf" type="file" accept="application/pdf" hidden>
+      <section class="presentation-settings inline-settings" id="presentation-settings" ${staticMode ? "hidden" : ""} aria-labelledby="presentation-settings-title">
+        <div class="presentation-fields"><div id="talk-upload-fields"></div><div id="arc-upload-theme"></div></div>
+        <details><summary>更多样式与流程选项</summary>
+          <div class="presentation-fields">
+            <div id="arc-upload-fields"></div>
+            <label>全套展示配色<select id="palette"><option value="auto">自动</option>
+              <option value="bio-teal">青绿</option><option value="crimson">深红</option><option value="indigo">靛蓝</option></select></label>
+            <label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer;">
+              <input id="confirm-outline-chk" type="checkbox" checked> 先停在大纲确认页（支持一句全局修改）
+            </label>
+          </div>
+        </details>
+        <p id="settings-status" role="status">正在加载选项…</p>
+      </section>
+      <div class="wizard-actions">
+        <button class="accent-button" id="submit" type="button">开始提取并生成大纲 →</button>
+        <span class="hint" id="message">v3 流程：ArcDeck Docling 提取 → 跨章异构网大纲 → 屏口分工 → 像素自检</span>
+      </div>
+      ${sampleLinks ? `<div class="sample-bar"><span>直接打开示例论文：</span>${sampleLinks}</div>` : ""}
+    </div></section>`;
   installSpaceEntries();
+  const dz = $("#dropzone");
+  if (dz && !staticMode) {
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault(); dz.classList.remove("dragover");
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.name.toLowerCase().endsWith(".pdf")) {
+        const dt = new DataTransfer(); dt.items.add(file);
+        $("#pdf").files = dt.files;
+        $("#filename").textContent = `已选择：${file.name}（${(file.size / 1048576).toFixed(1)} MB）`;
+      }
+    });
+  }
+  document.querySelectorAll("[data-sample-id]").forEach(btn => {
+    btn.onclick = () => load(btn.dataset.sampleId);
+  });
   const talkUpload = $("#talk-upload-fields");
   const settings = $("#presentation-settings");
   if (!staticMode) {
@@ -259,17 +295,14 @@ function home() {
   }
   if (staticMode) { $("#message").textContent = staticNotice; $("#pdf").disabled = true; $('label[for="pdf"]').onclick = () => alert(staticNotice); }
   $("#pdf").onchange = () => {
-    return ($("#filename").textContent =
-      $("#pdf").files[0]?.name || "选择 PDF");
+    const f = $("#pdf").files[0];
+    $("#filename").textContent = f ? `已选择：${f.name}（${(f.size / 1048576).toFixed(1)} MB）` : "拖入论文 PDF 或点击选择";
   };
   $("#submit").onclick = async () => {
-    if ($("#sample").value && !$("#pdf").files.length) {
-      return load($("#sample").value);
-    }
     if (staticMode) { $("#message").textContent = staticNotice; return; }
     const file = $("#pdf").files[0];
     if (!file) {
-      $("#message").textContent = "请选择 PDF 或示例论文";
+      $("#message").textContent = "请先拖入或选择一篇论文 PDF，或点击下方示例论文";
       return;
     }
     if ([...talkUpload.querySelectorAll("input:not(:disabled), select")].some(input => !input.reportValidity())) return;
@@ -279,14 +312,17 @@ function home() {
       "X-Talk-Minutes": String(talk.duration_minutes),
       "X-Talk-Slides": String(talk.slide_target_count),
     };
+    const confirmOutline = $("#confirm-outline-chk") ? $("#confirm-outline-chk").checked : true;
     $("#submit").disabled = true;
-    $("#message").textContent = "正在提取论文…";
+    $("#message").textContent = "正在上传论文并启动 v3 提取与大纲规划…";
     try {
       const result = await api("/api/runs/create", {
         method: "POST",
         headers: {
           "Content-Type": "application/pdf",
           "X-Palette": encodeURIComponent($("#palette").value),
+          "X-Pipeline": "v3",
+          "X-Confirm-Outline": String(confirmOutline),
           ...arcHeaders(settings),
           ...talkHeaders,
           "X-Modality": encodeURIComponent(mode),
@@ -304,9 +340,19 @@ function home() {
 // === Run discovery and polling ===
 async function refresh() {
   runs = await api("/api/runs");
-  $("#history").innerHTML = runs
-    .map((evidenceRecord) => {
-      return `<button data-run="${esc(evidenceRecord.id)}"><span class="run-title">${esc(evidenceRecord.title)}</span><small>${evidenceRecord.complete ? "四形态" : "起始工作包"} · ${evidenceRecord.id.includes("vggt") ? "CVPR 2025" : "研究记录"}</small></button>`;
+  // Group runs by paper title so the sidebar shows one clean row per paper
+  const grouped = new Map();
+  runs.forEach(r => {
+    const key = (r.title || r.id).trim().toLowerCase();
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(r);
+  });
+  $("#history").innerHTML = [...grouped.values()]
+    .map((group) => {
+      const top = group[0];
+      const badge = group.length > 1 ? ` · ${group.length} 版本` : "";
+      const stLabel = top.status?.status === "awaiting_confirmation" ? "待确认大纲" : top.complete ? "四形态就绪" : "进行中";
+      return `<button data-run="${esc(top.id)}"><span class="run-title">${esc(top.title)}</span><small>${stLabel}${badge}</small></button>`;
     })
     .join("");
   document.querySelectorAll("[data-run]").forEach((button) => {
@@ -346,12 +392,16 @@ function stageMeta(statusObj) {
   const modNames = { slide: "多页 Slide & 可编辑 PPTX", poster: "4K 学术海报", web: "交互式论文网页", video: "旁白演示视频" };
   const modLabel = statusObj.modality ? `（${modNames[statusObj.modality] || statusObj.modality}）` : "";
   const map = {
-    queued: { step: 1, pct: 8, text: "已收到论文，正在排队启动 Zephylo v2.0 多大脑管道…" },
-    extract: { step: 1, pct: 22, text: "正在解析论文全文、切分章节、提取三线表与 3× 高清原图…" },
-    plan: { step: 3, pct: 46, text: "大脑正在规划叙事定锚、分章节 RST 与 14 套版式蓝图…" },
-    render: { step: 4, pct: 70, text: `正在生成多态视觉成品${modLabel}…` },
+    queued: { step: 1, pct: 8, text: "已收到论文，正在排队启动 Zephylo v3 流水线…" },
+    extract: { step: 1, pct: 20, text: "正在用 Docling 提取全文、真实表号/图号并隔离附录重影图…" },
+    outline: { step: 2, pct: 42, text: "正在构建跨章异构网大纲、主 KPI 承诺与硬规则 2 轮精修…" },
+    screen_speech: { step: 3, pct: 58, text: "正在进行屏口分工（极简屏幕证据 ≤45 词 + 20 秒口播稿）…" },
+    awaiting_confirmation: { step: 3, pct: 65, text: "大纲已就绪！请审阅下方大纲，可一句话修改全局方向，确认后再渲染。" },
+    plan: { step: 3, pct: 46, text: "正在规划叙事定锚与版式蓝图…" },
+    render: { step: 4, pct: 76, text: `正在生成多态视觉成品${modLabel}…` },
+    inspect: { step: 5, pct: 90, text: `正在进行像素级渲染看图自检与定向修复${modLabel}…` },
     spatial: { step: 5, pct: 88, text: `正在用真实浏览器校验零重叠、零溢出与像素精校${modLabel}…` },
-    finished: { step: 6, pct: 100, text: "全部生成与空间校验已完成，可直接在下方预览与下载。" },
+    finished: { step: 6, pct: 100, text: "全部生成与自检已完成，可直接在下方预览、单页微调与下载。" },
     failed: { step: 1, pct: 100, text: `执行遇到错误：${statusObj.error || "请检查 PDF 内容或模型配置"}` },
   };
   const info = map[stage] || { step: st === "complete" ? 6 : 2, pct: st === "complete" ? 100 : 35, text: "正在后台处理中…" };
@@ -363,15 +413,19 @@ function workspace() {
   const meta = stageMeta(data.status);
   const running = meta && ["queued", "running"].includes(meta.status);
   const failed = meta && meta.status === "failed";
+  const awaitingConfirm = data.status?.status === "awaiting_confirmation";
   const banner = running
-    ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转成品预览</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
+    ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
+    : awaitingConfirm
+      ? `<div class="live-progress-card confirm" role="status"><span>✓ 大纲已生成并完成屏口分工 — 可先一句修改全局方向，确认后再渲染四态成品</span></div>`
     : failed
       ? `<div class="live-progress-card error" role="status"><strong>生成未能完成</strong><p>${esc(meta.text)}</p></div>`
       : data.status?.status === "complete"
-        ? `<div class="live-progress-card done" role="status"><span>✓ 全部生成完成，已通过 Playwright 空间校验</span><button class="accent-button" style="padding:6px 14px;font-size:12px" id="jump-deliverables">查看成品与下载 .pptx →</button></div>`
+        ? `<div class="live-progress-card done" role="status"><span>✓ 全部生成完成，已通过空间与像素自检</span><button class="accent-button" style="padding:6px 14px;font-size:12px" id="jump-deliverables">查看成品与单页微调 →</button></div>`
         : "";
+  const v3OutlineBlock = renderV3OutlinePanel(data.outline_v3?.content, awaitingConfirm);
   $("#content").innerHTML =
-    `<section class="workspace"><div class="eyebrow">作品透视 · 全链路追踪</div><h1>${esc(data.run.title)}</h1>${banner}<div class="pipeline">${titles
+    `<section class="workspace"><div class="eyebrow">作品透视 · 全链路追踪</div><h1>${esc(data.run.title)}</h1>${banner}${v3OutlineBlock}<div class="pipeline">${titles
       .map((title, index) => {
         const stepNum = index + 1;
         let stateTag = "";
@@ -400,7 +454,70 @@ function workspace() {
       workspace();
     });
   });
+  wireV3OutlineActions();
   renderNode();
+}
+
+function renderV3OutlinePanel(outline, expanded) {
+  if (!outline || !Array.isArray(outline.slides)) return "";
+  const kpis = (outline.hero_kpis || []).map(k => `<span class="chip"><strong>${esc(k.value)}</strong> · ${esc(k.label)}</span>`).join("");
+  const cards = outline.slides.map(s => `
+    <div class="v3-slide-row">
+      <div class="v3-slide-head">
+        <span class="chip">第 ${s.slide_number} 页 · ${esc(s.role)}</span>
+        <strong>${esc(s.title)}</strong>
+        ${(s.exhibits || []).map(e => `<span class="chip">${esc(e)}</span>`).join("")}
+      </div>
+      <div class="v3-split">
+        <div><small>屏幕证据（${(s.screen || []).join(" ").split(/\s+/).filter(Boolean).length} 词）</small><ul>${(s.screen || s.bullets || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div><small>口播稿（~20s）</small><p>${esc(s.speech || s.core_takeaway)}</p></div>
+      </div>
+    </div>`).join("");
+  return `<section class="v3-outline-box">
+    <div class="v3-outline-head">
+      <div><strong>📋 v3 统一大纲（${outline.slides.length} 页）</strong>${kpis ? `<div class="chips" style="margin-top:6px;">${kpis}</div>` : ""}</div>
+      <div class="v3-outline-btns">
+        <button type="button" class="accent-button" id="v3-confirm-render">${expanded ? "确认大纲并渲染全部成品 →" : "按当前大纲重新渲染"}</button>
+      </div>
+    </div>
+    <div class="v3-edit-bar">
+      <input id="v3-global-edit-input" placeholder="一句话修改全局大纲，例如：听众不熟底层，压缩公式推导、多讲实验对比" />
+      <button type="button" id="v3-global-edit-btn">应用全局修改</button>
+      <span id="v3-edit-status" class="muted"></span>
+    </div>
+    <details ${expanded ? "open" : ""}><summary>${expanded ? "展开/收起逐页大纲与屏口分工" : `查看全部 ${outline.slides.length} 页大纲与屏口分工`}</summary><div class="v3-slide-list">${cards}</div></details>
+  </section>`;
+}
+
+function wireV3OutlineActions() {
+  const editBtn = $("#v3-global-edit-btn");
+  if (editBtn) {
+    editBtn.onclick = async () => {
+      const inst = ($("#v3-global-edit-input")?.value || "").trim();
+      if (!inst) return;
+      editBtn.disabled = true;
+      $("#v3-edit-status").textContent = "正在按指令重写全局大纲…";
+      try {
+        await api(`/api/v3/runs/${encodeURIComponent(current)}/outline/edit`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: inst }),
+        });
+        await load(current);
+      } catch (e) { $("#v3-edit-status").textContent = e.message; editBtn.disabled = false; }
+    };
+  }
+  const renderBtn = $("#v3-confirm-render");
+  if (renderBtn) {
+    renderBtn.onclick = async () => {
+      renderBtn.disabled = true;
+      $("#v3-edit-status").textContent = "已启动四态渲染与像素自检…";
+      try {
+        await api(`/api/v3/runs/${encodeURIComponent(current)}/render`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+        });
+        await load(current);
+      } catch (e) { $("#v3-edit-status").textContent = e.message; renderBtn.disabled = false; }
+    };
+  }
 }
 // === Node 3: RST Tree ===
 function tree(discourseNode, depth = 0, role = "nucleus") {
@@ -730,6 +847,28 @@ function deliverable() {
       slide = (slide + 1) % deliverables.slides.length;
       deliverable();
     };
+    if (data.outline_v3?.content && !staticMode) {
+      const bar = document.createElement("div");
+      bar.className = "v3-edit-bar";
+      bar.style.marginTop = "12px";
+      bar.innerHTML = `<input id="v3-single-slide-input" placeholder="只改当前第 ${slide + 1} 页（其他页不动），例如：放大图表并突出核心数字" />
+        <button type="button" id="v3-single-slide-btn">仅重生成第 ${slide + 1} 页</button>
+        <span id="v3-single-status" class="muted"></span>`;
+      container.appendChild(bar);
+      $("#v3-single-slide-btn").onclick = async () => {
+        const inst = ($("#v3-single-slide-input")?.value || "").trim();
+        if (!inst) return;
+        $("#v3-single-slide-btn").disabled = true;
+        $("#v3-single-status").textContent = `正在重生成第 ${slide + 1} 页…`;
+        try {
+          const res = await api(`/api/v3/runs/${encodeURIComponent(current)}/slides/${slide + 1}/edit`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: inst }),
+          });
+          $("#v3-single-status").textContent = `已完成（仅改动 ${res.edit?.changed_files?.join(", ") || "本页"}，其余 ${res.edit?.unchanged_files ?? ""} 页哈希未变）`;
+          await load(current);
+        } catch (e) { $("#v3-single-status").textContent = e.message; $("#v3-single-slide-btn").disabled = false; }
+      };
+    }
   } else if (tab === "poster") {
     container.innerHTML +=
       '<label>缩放 <input id="zoom" type="range" min="20" max="150" value="25" aria-label="海报缩放"></label>' +

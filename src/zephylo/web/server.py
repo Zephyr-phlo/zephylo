@@ -111,6 +111,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.json([registry.public(run) for run in registry.runs().values()])
         if path == "/api/rsi":
             return self.json(registry.rsi())
+        v3_get = re.fullmatch(r"/api/v3/runs/([^/]+)/outline", path)
+        if v3_get:
+            run = registry.runs().get(v3_get[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            root = run["roots"]["run"]
+            return self.json({
+                "id": v3_get[1],
+                "status": registry.read(root / "status.json"),
+                "outline": registry.read(root / "outline.json"),
+                "timeline": registry.read(root / "v3_timeline.json") or [],
+                "inspect_trace": registry.read(root / "inspect_trace.json"),
+            })
         match = re.fullmatch(r"/api/runs/([^/]+)/nodes", path)
         if match:
             run = registry.runs().get(match[1])
@@ -243,6 +256,67 @@ class Handler(BaseHTTPRequestHandler):
                 )
             except (ValueError, OSError) as exc:
                 return self.json({"error": str(exc)}, 500)
+        v3_edit = re.fullmatch(r"/api/v3/runs/([^/]+)/outline/edit", urlsplit(self.path).path)
+        if v3_edit:
+            run = registry.runs().get(v3_edit[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(size)) if size > 0 else {}
+                instruction = str(body.get("instruction", "")).strip()
+                if not instruction:
+                    return self.json({"error": "Missing instruction"}, 400)
+                from zephylo.pipeline.v3.runner import V3Run
+
+                result = V3Run(run["roots"]["run"]).global_edit(instruction)
+                return self.json({"ok": True, "edit": result, "outline": registry.read(run["roots"]["run"] / "outline.json")})
+            except Exception as exc:
+                return self.json({"error": str(exc)}, 400)
+
+        v3_render = re.fullmatch(r"/api/v3/runs/([^/]+)/render", urlsplit(self.path).path)
+        if v3_render:
+            run = registry.runs().get(v3_render[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(size)) if size > 0 else {}
+                mods = tuple(body.get("modalities") or ("slide", "poster", "web", "video"))
+                root = run["roots"]["run"]
+                from zephylo.pipeline.v3.runner import V3Run
+
+                def _bg_render() -> None:
+                    try:
+                        V3Run(root).render(mods, inspect=bool(body.get("inspect", True)))
+                    except Exception:
+                        pass
+
+                V3Run(root).progress("render", "running", modality="slide")
+                t = threading.Thread(target=_bg_render, daemon=True)
+                t.start()
+                return self.json({"ok": True, "status": "running", "modalities": list(mods)}, 202)
+            except Exception as exc:
+                return self.json({"error": str(exc)}, 400)
+
+        v3_slide_edit = re.fullmatch(r"/api/v3/runs/([^/]+)/slides/(\d+)/edit", urlsplit(self.path).path)
+        if v3_slide_edit:
+            run = registry.runs().get(v3_slide_edit[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(size)) if size > 0 else {}
+                instruction = str(body.get("instruction", "")).strip()
+                if not instruction:
+                    return self.json({"error": "Missing instruction"}, 400)
+                from zephylo.pipeline.v3.runner import V3Run
+
+                res = V3Run(run["roots"]["run"]).edit_slide(int(v3_slide_edit[2]), instruction)
+                return self.json({"ok": True, "edit": res})
+            except Exception as exc:
+                return self.json({"error": str(exc)}, 400)
+
         if urlsplit(self.path).path != "/api/runs/create":
             return self.json({"error": "Endpoint not found"}, 404)
         try:
@@ -398,20 +472,34 @@ class Handler(BaseHTTPRequestHandler):
             save(root / "status.json", {"status": "queued", "stage": "extract"})
 
             offline = self.headers.get("X-Brain-Mode", "").lower() == "offline"
+            pipeline_ver = unquote(self.headers.get("X-Pipeline", "v3")).lower()
+            confirm_outline = self.headers.get("X-Confirm-Outline", "true").lower() != "false"
+            talk_prefs = space_context.get("slide", {}).get("preferences", {})
 
             def execute() -> "None":
-                """Run the queued pipeline and retain its persisted failure status."""
+                """Run the queued pipeline (v3 default, legacy optional) and retain status."""
                 try:
                     if not (root / "source.pdf").is_file():
+                        return
+                    mods = ("slide", "poster", "web", "video") if mode == "all" else (mode,)
+                    if pipeline_ver == "v3" and not offline:
+                        from zephylo.pipeline.v3.runner import run_v3_pipeline
+
+                        run_v3_pipeline(
+                            root / "source.pdf",
+                            root,
+                            modalities=mods,
+                            target_slides=int(talk_prefs.get("slide_target_count", 11)),
+                            audience=str(talk_prefs.get("target_audience", "expert conference audience")),
+                            minutes=int(talk_prefs.get("duration_minutes", 15)),
+                            confirm_outline=confirm_outline,
+                            inspect=True,
+                        )
                         return
                     run_paper_pipeline(
                         root / "source.pdf",
                         root,
-                        modalities=(
-                            ("slide", "poster", "web", "video")
-                            if mode == "all"
-                            else (mode,)
-                        ),
+                        modalities=mods,
                         palette=palette,
                         offline=offline,
                         rsi_store_dir=registry.ROOT / "data/rsi",
