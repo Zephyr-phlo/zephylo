@@ -48,6 +48,20 @@ def test_unique_assets_and_unrelated_table_is_not_eligible():
     assert next(iter(assignments.values()))[0][1]["id"] == "table_a"
 
 
+def test_table_requires_a_source_caption_and_primary_claim_relevance():
+    main = slide("Longer context improves GPT-2 perplexity", archetype="results",
+                 takeaway="GPT-2 achieves lower perplexity at longer context lengths")
+    main["bullets"] += ["Long document classification evaluation improves micro F1 on ECtHR."]
+    table = {"id": "table_5", "caption": "Table 5: Long document classification evaluation",
+             "headers": ["Dataset", "Macro F1"], "rows": [["ECtHR", "0.5"]], "page": 5}
+    assert assign_exhibits([main], [], [table], {}) == {}
+    valid = slide("ECtHR improves for long document classification", archetype="results",
+                  takeaway="Long document classification evaluation measures macro F1")
+    assert assign_exhibits([valid], [], [table], {})[0][0][1] == table
+    fragment = dict(table, caption="Table on page 5")
+    assert assign_exhibits([valid], [], [fragment], {}) == {}
+
+
 def test_two_image_slots_never_reuse_a_logical_figure():
     method = slide("Patch flatten, linear projection and encoder attention",
                    takeaway="Patch flatten and linear projection precede encoder attention",

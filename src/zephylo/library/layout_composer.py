@@ -112,6 +112,8 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
         emphasis = _visible(slide)
         context = " ".join(paragraphs.get(pid, "") for pid in slide.get("paragraph_ids", []))
         visible_terms, context_terms = _tokens(emphasis), _tokens(context)
+        primary = f"{slide.get('title', '')} {slide.get('takeaway', '')}"
+        focus = _tokens(primary)
         pages = [int(s.split("_")[-1]) for s in slide.get("source_ids", []) if re.fullmatch(r"page_\d+", s)]
         values = []
         for (kind, asset), terms in zip(assets, texts):
@@ -120,6 +122,13 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
             effective_kind = "fig(?:ure)?\\.?" if kind == "figure" else "table"
             explicit = bool(marker and re.search(rf"\b{effective_kind}\s*{marker[2]}\b", emphasis, re.I))
             paragraph_citation = bool(marker and re.search(rf"\b{effective_kind}\s*{marker[2]}\b", context, re.I))
+            if kind == "table":
+                primary_citation = bool(marker and re.search(rf"\btable\s*{marker[2]}\b", primary, re.I))
+                # An extracted grid without a numbered source caption or a table
+                # supported only by a minor bullet is weak as the main exhibit.
+                if not marker or (not primary_citation and len(terms & focus) < 2):
+                    values.append(0.)
+                    continue
             denominator = sum(importance[t] for t in terms) or 1
             focal = sum(importance[t] for t in terms & visible_terms) / denominator
             support = sum(importance[t] for t in terms & context_terms) / denominator
@@ -188,6 +197,7 @@ NON_TERM = set((
     "that have measurements accordingly generally especially important significant although however then thus only "
     "therefore instead nevertheless accordingly simply typically usually basically moreover hence contrast like here "
     "there meanwhile while wherein where whereas furthermore rather also first second third another one two goal "
+    "them him her us like above below thereupon whose provided only both ourselves respectively "
     "idea goals main proof proofs downstream asymptotically task know approach tab appendix fig make note"
 ).split())
 DANGLING = {"exact", "efficient", "larger", "approximately", "only", "backward", "forward", "using",
@@ -206,6 +216,7 @@ def _valid_node(item, evidence, visible):
     label_words, detail_words = words(label), words(detail)
     if (not label_words or not detail_words or label_words[0] in NON_TERM | STOP
         or label_words[-1] in NON_TERM | STOP or any(word in {"we", "they", "ours", "which", "that"} for word in label_words)
+        or re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label)
         or re.search(r"[=⊙∥+/,–-]$", detail.strip()) or CITATIONS.search(detail) or PAGE_SPLICE.search(detail)
         or any(detail.count(left) != detail.count(right) for left, right in (("(", ")"), ("[", "]")))):
         return False
