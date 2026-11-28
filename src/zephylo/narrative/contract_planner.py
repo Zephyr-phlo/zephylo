@@ -213,6 +213,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
     }]
     used_assets = set()
     all_figures = {ref["id"]: ref for section in matched_assets for ref in section.get("matched_figures", [])}
+    all_tables = {ref["id"]: ref for section in matched_assets for ref in section.get("matched_tables", [])}
     architecture = re.compile(r"architecture|workflow|(?:model|method|framework) overview", re.I)
     result_figure = re.compile(r"qualitative|comparison|performance|accuracy|benchmark|validation", re.I)
     source_groups = proposed or [{"role": role, "paragraph_ids": ids} for role, ids in baseline]
@@ -228,6 +229,11 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
                 if ref["id"] not in used_assets
             }.values()))
         figures, table_refs = options
+        if not table_refs and role in ("experiments", "ablation"):
+            text = " ".join(paragraphs[pid] for pid in ids)
+            referenced = set(re.findall(r"\bTable\s+(\d+)\b", text, re.I))
+            table_refs = [ref for ref in all_tables.values() if ref["id"] not in used_assets
+                          and set(re.findall(r"^Table\s+(\d+)\b", ref["caption"], re.I)) & referenced]
         if role in ("abstract", "conclusion"):
             figures, table_refs = [], []
         elif role == "intro":

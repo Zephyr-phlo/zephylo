@@ -171,7 +171,7 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
 
     def known_heading(title):
         return (" ".join(title.casefold().split()) in known_headings
-                or bool(CANONICAL_HEADING_RE.fullmatch(title)))
+                or bool(CANONICAL_HEADING_RE.fullmatch(title) and (title.isupper() or title[:1].isdigit())))
 
     last_top_num = 0
     parent_kind = "other"
