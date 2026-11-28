@@ -1,6 +1,8 @@
 """Measured spatial, visual, evidence and coherence checks for rendered artifacts."""
 
 from html.parser import HTMLParser
+from zephylo.evaluation.rendered_deck import measure_deck
+
 from zephylo.narrative.slide_quality import visible_issues
 from zephylo.library.visual_primitives import table_caption
 from pathlib import Path
@@ -174,6 +176,3 @@ def run_all_probes(
             add("visual", "visual", "aesthetic_critique", "canvas", message, identity=message)
 
     return ProbeReport(artifact=artifact, issues=list(issues.values()), scores=scores)
-
-
-from zephylo.evaluation.rendered_deck import measure_deck

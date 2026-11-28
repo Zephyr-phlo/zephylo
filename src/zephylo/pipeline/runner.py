@@ -596,7 +596,9 @@ def run_paper_pipeline(
                     from zephylo.library.slide_templates import apply_rendered_quality
                     final_quality = [item for item in unified_reports if item["mode"] == "slide"]
                     deck_blueprint = apply_rendered_quality(deck_blueprint, final_quality)
-                    save(directory / "deck_blueprint.json", deck_blueprint.model_dump(mode="json"))
+                    from zephylo.evaluation.rendered_deck import SNAPSHOT, score_pages
+
+                    rendered_pages = []
                     screenshot_dir = directory / "png"
                     screenshot_dir.mkdir(exist_ok=True)
                     with sync_playwright() as playwright:
@@ -605,8 +607,16 @@ def run_paper_pipeline(
                         for artifact in audited_paths:
                             page.goto(artifact.as_uri(), wait_until="load")
                             page.evaluate("document.fonts.ready")
+                            rendered_pages.append(dict(page.evaluate(SNAPSHOT), slide=int(artifact.stem.split("_")[-1])))
                             page.screenshot(path=str(screenshot_dir / f"{artifact.stem}.png"))
                         browser.close()
+                    quality = score_pages(
+                        rendered_pages, (out / "narrative/paper_full.md").read_text(encoding="utf-8"),
+                        [figure.name for figure in (out / "figures").glob("*.png")],
+                    )
+                    deck_blueprint.carp_score.update(quality)
+                    save(out / "rendered_quality.json", quality)
+                    save(directory / "deck_blueprint.json", deck_blueprint.model_dump(mode="json"))
                 spatial = SpatialReport(
                     mode=mode, observations=sum(report.observations for report in mode_spatial),
                     violations=[issue for report in mode_spatial for issue in report.violations],
