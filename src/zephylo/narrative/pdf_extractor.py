@@ -167,6 +167,12 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
             }
         )
 
+    known_headings = {" ".join(title.casefold().split()) for title in headings or ()}
+
+    def known_heading(title):
+        return (" ".join(title.casefold().split()) in known_headings
+                or bool(CANONICAL_HEADING_RE.fullmatch(title)))
+
     last_top_num = 0
     parent_kind = "other"
     end_of_body = False
@@ -182,7 +188,7 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
                 and idx + 1 < len(raw_paras)
                 and len(raw_paras[idx + 1].splitlines()[0]) <= 105
                 and (headings is None or
-                     raw_paras[idx] + " " + raw_paras[idx + 1].splitlines()[0] in headings)
+                     known_heading(raw_paras[idx] + " " + raw_paras[idx + 1].splitlines()[0]))
             ):
                 merged_paras.append(raw_paras[idx] + " " + raw_paras[idx + 1])
                 idx += 2
@@ -195,7 +201,7 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
                 len(lines) >= 2
                 and re.fullmatch(r"[1-9](?:\.[1-9])?\.?", lines[0])
                 and len(lines[1]) <= 105
-                and (headings is None or lines[0] + " " + lines[1] in headings)
+                and (headings is None or known_heading(lines[0] + " " + lines[1]))
             ):
                 lines = [lines[0] + " " + lines[1]] + lines[2:]
             first_line = lines[0] if lines else ""
@@ -214,7 +220,7 @@ def segment_sections(sources: "list[Source]", headings: "set[str] | None" = None
                 and len(first_line) <= 115
                 and not first_line.endswith(".")
                 and (
-                    first_line in headings if headings is not None
+                    known_heading(first_line) if headings is not None
                     else bool(NUMBERED_HEADING_RE.fullmatch(first_line))
                     and not re.search(r"\b(?:achieves|shows|illustrates|depicts)\b|-\w?$", first_line, re.I)
                 )
