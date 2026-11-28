@@ -1,6 +1,6 @@
 # ArcBench in Zephylo
 
-Use the frozen seed-42 split. Each entry in `splits.json` is a zero-based CSV row index. Its hash guards against row order changes. Missing or unreadable files are listed separately from metric failures.
+Use the frozen seed-42 split. Each entry in `splits.json` is a zero-based CSV row index. Its hash guards against row order changes. The 97 eligible papers are frozen as dev 20 and test 77. Dev uses proportional quotas with at least one paper per conference. IDs 68, 75 and 79 are excluded as `source_pdf_unavailable_403`, based on `download_failures.csv`. Reports distinguish these exclusions from unexpected missing files and metric failures. Do not retry or bypass the OpenReview restriction for excluded IDs.
 
 ```sh
 zephylo arcbench --split dev --ids 1,5,6 --systems zephylo,author,arcdeck \
@@ -15,7 +15,7 @@ The R1 adapter rejects incomplete or unpaired dev cohorts. The CLI never runs ev
 
 ## 2026-11-28 dev smoke
 
-The 3-paper smoke used frozen IDs 1, 5 and 6. Generated decks were fresh. The schema diagnostic subsequently graded those unchanged decks with the validated quizzes. It is an assessment diagnostic and does not qualify as acceptance.
+The historical 3-paper smoke used IDs 1, 5 and 6 under the original 20/80 manifest. Its results apply to that manifest. Generated decks were fresh. The schema diagnostic subsequently graded those unchanged decks with the validated quizzes. It is an assessment diagnostic and does not qualify as acceptance.
 
 - Zephylo and author have complete diagnostic results for all three papers. The author won all three overall comparisons, with three randomized votes per pair.
 - Maximum repeat-score deltas for the two systems were 10/10, 0/0 and 10/10 on papers 1, 5 and 6. Only paper 5 met the ≤5 gate on both systems.

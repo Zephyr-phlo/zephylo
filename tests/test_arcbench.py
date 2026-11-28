@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_frozen_split_is_disjoint_and_stratified():
     rows, split = documents(ROOT / "benchmarks" / "arcbench")
     assert len(rows) == 100 and split["seed"] == 42
+    assert (len(split["dev"]), len(split["test"])) == (20, 77)
+    assert split["excluded"] == dict.fromkeys(("68", "75", "79"), "source_pdf_unavailable_403")
+    assert sorted(split["dev"] + split["test"] + list(map(int, split["excluded"]))) == list(range(100))
     assert {rows[i]["Conference"] for i in split["dev"]} == set(split["dev_by_conference"])
     assert sum(split["dev_by_conference"].values()) == 20
     assert len(CHECKLISTS) == 4 and all(len(items) == 10 for items in CHECKLISTS.values())

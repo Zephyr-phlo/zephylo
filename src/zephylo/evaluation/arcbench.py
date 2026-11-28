@@ -41,6 +41,28 @@ CHECKLISTS = {
 }
 
 
+def stratified_dev(rows, excluded, seed=42):
+    """Allocate 20 seats proportionally, retaining each conference in dev."""
+    groups = {}
+    for index, row in enumerate(rows):
+        if index not in excluded:
+            groups.setdefault(row["Conference"], []).append(index)
+    total = sum(map(len, groups.values()))
+    quotas = {name: 20 * len(group) // total for name, group in groups.items()}
+    remainder_order = sorted(groups, key=lambda name: (-(20 * len(groups[name]) % total), name))
+    for name in remainder_order[:20 - sum(quotas.values())]:
+        quotas[name] += 1
+    for name in sorted(groups):
+        if quotas[name] == 0:
+            donor = max((other for other in groups if quotas[other] > 1),
+                        key=lambda other: (quotas[other] * total - 20 * len(groups[other]), other))
+            quotas[donor] -= 1
+            quotas[name] = 1
+    rng = random.Random(seed)
+    dev = sorted(index for name in sorted(groups) for index in rng.sample(groups[name], quotas[name]))
+    return dev, quotas
+
+
 def documents(root):
     csv_path = root / "benchmark.csv"
     split = json.loads((root / "splits.json").read_text())
@@ -48,10 +70,16 @@ def documents(root):
         raise ValueError("ArcBench CSV does not match the frozen split")
     with csv_path.open(newline="", encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))
-    if set(split["dev"]) & set(split["test"]) or sorted(split["dev"] + split["test"]) != list(range(100)):
-        raise ValueError("ArcBench split is invalid")
-    if (len(rows), len(split["dev"]), len(split["test"]), split["seed"]) != (100, 20, 80, 42):
+    excluded = split.get("excluded")
+    if not isinstance(excluded, dict) or excluded != dict.fromkeys(("68", "75", "79"), "source_pdf_unavailable_403"):
+        raise ValueError("ArcBench exclusions do not match the frozen source manifest")
+    indices = {int(index) for index in excluded}
+    if sorted(split["dev"] + split["test"] + list(indices)) != list(range(100)):
+        raise ValueError("ArcBench dev, test and excluded IDs must partition the CSV")
+    if (len(rows), len(split["dev"]), len(split["test"]), split["seed"]) != (100, 20, 77, 42):
         raise ValueError("ArcBench split sizes or seed are invalid")
+    if (split["dev"], split["dev_by_conference"]) != stratified_dev(rows, indices, split["seed"]):
+        raise ValueError("ArcBench dev cohort does not match the frozen stratified draw")
     return rows, split
 
 
@@ -429,7 +457,9 @@ def summarize(out, report):
                 lines.append(f"  - paper{row['index']} ({value:+.0f}): {links}")
         else:
             lines.append(f"- {other}: no matched checklist results.")
-    lines += ["", "## Missing source PDFs (all 100 IDs)", ""]
+    lines += ["", "## Excluded source PDFs", ""]
+    lines += [f"- paper{index}: {reason}" for index, reason in report.get("excluded", {}).items()]
+    lines += ["", "## Missing PDFs among eligible IDs", ""]
     lines += [f"- paper{entry['index']} {entry['kind']}: {entry['url']}" for entry in report["missing_sources"]]
     lines += ["", "## Per-paper gaps", ""]
     for paper in report["papers"]:
@@ -461,11 +491,11 @@ def run(root, out, split, config, jobs=1, limit=None, ids=None):
     selected = selected[:limit]
     out.mkdir(parents=True, exist_ok=False)
     availability = [{"index": i, "kind": kind, "url": row[column]}
-                    for i, row in enumerate(rows)
+                    for i, row in enumerate(rows) if str(i) not in assignments["excluded"]
                     for kind, column in (("paper", "Paper PDF URL"), ("slide", "Slides URL"))
                     if not source_file(root, kind, i)]
     report = {"protocol": PROTOCOL, "split": split, "selected": len(selected), "config": config,
-              "missing_sources": availability, "papers": []}
+              "excluded": assignments["excluded"], "missing_sources": availability, "papers": []}
     summarize(out, report)
     from concurrent.futures import as_completed
     with ProcessPoolExecutor(max_workers=jobs) as executor:
