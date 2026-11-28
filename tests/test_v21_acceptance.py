@@ -92,6 +92,13 @@ def test_paper_blueprint_refinement_and_editable_pptx(rendered_pdf):
         if slide["table_data"]:
             assert slide["table_data"]["rows"]
     outline = load(root, "narrative/deck_outline.json")
+    reviewed = outline["refinement_rounds"][-1]["reviewed_exhibits"]
+    assert len(reviewed) == len(slides)
+    for visible, slide in zip(reviewed, slides):
+        assert slide["slide_number"] == visible["slide_number"]
+        assert {ref["identity"] for ref in slide["layout_assets"]} == {
+            ref["identity"] for key in ("figures", "visible_tables", "visible_charts") for ref in visible[key]
+        }
     first = outline["refinement_rounds"][0]
     assert first["critique"] and first["revisions_applied"]
     assert all(change["before"] != change["after"] for change in first["revisions_applied"])

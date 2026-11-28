@@ -525,11 +525,52 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
 
 
 
+def bind_slide_exhibits(slides, trees, figures, tables):
+    """Freeze the global selection on the exact slide revision sent to A8."""
+    from zephylo.narrative.figure_matcher import filter_assets
+
+    pool = filter_assets(figures, tables)
+    paragraphs = {pid: text for tree in trees for pid, text in tree["paragraphs"].items()}
+    assignments = assign_exhibits(slides, pool["figures"], pool["tables"], paragraphs)
+    for index, slide in enumerate(slides):
+        slide.update(matched_figures=[], matched_tables=[], exhibits_bound=True)
+        for kind, asset, score in assignments.get(index, []):
+            key = "matched_figures" if kind == "figure" else "matched_tables"
+            slide[key].append({**asset, "match_score": score})
+
+
+def bound_exhibit_payload(slide):
+    """Report only the figure captions and data marks the bound slide will display."""
+    from zephylo.library.visual_primitives import table_caption, table_excerpt
+
+    figures, tables, charts = [], [], []
+    for asset in slide["matched_figures"]:
+        figures.append({"id": asset["id"], "identity": exhibit_identity("figure", asset),
+                        "caption": visible_copy(asset.get("clean_caption") or asset.get("caption", ""))})
+    for asset in slide["matched_tables"]:
+        table = {**asset, "display_focus": _visible(slide)}
+        ref = {"id": table["id"], "identity": exhibit_identity("table", table), "caption": table_caption(table)}
+        chart = comparison_chart(table) if slide.get("archetype") in ("results", "ablation") else None
+        if chart:
+            charts.append({**ref, **chart})
+        else:
+            headers, rows = table_excerpt(table)
+            tables.append({**ref, "headers": headers, "rows": rows})
+    return {"figures": figures, "visible_tables": tables, "visible_charts": charts}
+
+
 def compose_slides(slides, trees, figures, tables, client=None):
     from zephylo.contracts.blueprint import SlideBlueprint
 
     paragraphs = {pid: text for tree in trees for pid, text in tree["paragraphs"].items()}
-    assigned = assign_exhibits(slides, figures, tables, paragraphs)
+    if all(slide.get("exhibits_bound") for slide in slides):
+        assigned = {index: records for index, slide in enumerate(slides) if (records := [
+            (kind, asset, asset["match_score"])
+            for kind, key in (("figure", "matched_figures"), ("table", "matched_tables"))
+            for asset in slide[key]
+        ])}
+    else:
+        assigned = assign_exhibits(slides, figures, tables, paragraphs)
     diagrams = compile_dispositions(slides, trees, assigned, client)
     previous_side = "left"
     output = []

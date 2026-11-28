@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from pptx import Presentation
 
 from zephylo.library.layout_composer import (
-    assign_exhibits, compile_dispositions, maximum_weight_assignment, measure_layout,
+    assign_exhibits, bind_slide_exhibits, bound_exhibit_payload, compile_dispositions, maximum_weight_assignment, measure_layout,
     refine_rendered_layout, solve_geometry, valid_node_label,
 )
 from zephylo.library.slide_templates import build_deck_blueprint
@@ -172,3 +172,21 @@ def test_after_t4_prefers_side_chart_and_moderately_wide_figure():
     wide = [("figure", {"aspect_ratio": 4.0}, .7)]
     assert solve_geometry(slide(), None, wide, 0, previous_templates=previous)[0] == "T4_ImageTop"
     assert solve_geometry(slide(), None, wide, 0, previous_templates=previous * 2)[0] == "T2_ImageRight"
+
+
+def test_blueprint_uses_the_exact_exhibit_selection_reviewed_by_a8():
+    chart = {"id": "table_3", "caption": "Table 3: Document classification with Long Context",
+             "headers": ["Method", "Document F1"], "rows": [["Baseline", "57"], ["Ours", "64"]], "page": 5}
+    draft = [slide("Longer context improves GPT-2 perplexity", archetype="results",
+                   matched_tables=[chart], matched_figures=[]),
+             slide("Document classification improves with long context", archetype="results",
+                   takeaway="Document classification uses longer context.", matched_tables=[], matched_figures=[])]
+    bind_slide_exhibits(draft, [], [], [chart])
+    assert bound_exhibit_payload(draft[0]) == {"figures": [], "visible_tables": [], "visible_charts": []}
+    payload = bound_exhibit_payload(draft[1])
+    assert payload["visible_charts"][0]["raw"] == ["57", "64"]
+    assert not payload["visible_tables"]
+    # The renderer receives the same frozen refs even if its search pool changes.
+    blueprint = build_deck_blueprint({"slides": draft}, rst_trees=[])
+    assert not blueprint.slides[0].layout_assets
+    assert blueprint.slides[1].layout_assets[0]["identity"] == payload["visible_charts"][0]["identity"]

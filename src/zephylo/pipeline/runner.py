@@ -498,7 +498,12 @@ def run_paper_pipeline(
                         )
                         html = html.replace(marker, marker + card, 1)
             if mode == Mode.SLIDE:
+                from functools import partial
+                from zephylo.library.layout_composer import bind_slide_exhibits, refine_rendered_layout
+
                 target_slide_count = talk_target
+                bind_exhibits = partial(bind_slide_exhibits, trees=section_rst, figures=metadata["figures"],
+                                        tables=list(tables_by_id.values()))
                 progress("narrative_review", modality=mode.value)
                 deck_outline = plan_and_refine_deck(
                     title=pack.title,
@@ -512,6 +517,7 @@ def run_paper_pipeline(
                     resume_outline=prior_outline,
                     client=client,
                     out_path=out / "narrative/deck_outline.json",
+                    bind_exhibits=bind_exhibits,
                 )
                 narrative_passed = deck_outline["passed"]
                 from zephylo.narrative.editorial import editorial_repair_trace
@@ -535,8 +541,6 @@ def run_paper_pipeline(
                     composer_client=client,
                 )
                 deck_files = render_deck(deck_blueprint, directory, palette=scoped_colors)
-                from zephylo.library.layout_composer import refine_rendered_layout
-
                 deck_blueprint, layout_audit = refine_rendered_layout(deck_blueprint, directory, scoped_colors)
                 save(directory / "layout_audit.json", layout_audit)
                 deck_files = render_deck(deck_blueprint, directory, palette=scoped_colors)

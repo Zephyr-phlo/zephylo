@@ -64,12 +64,17 @@ def bind_requirements(contract, trees, tables, figures):
     talk.update(must_include=linked, speaker_notes_only=notes)
 
 
-def place_requirements(slides, talk, tables, figures):
+def place_requirements(slides, talk, tables, figures, *, locked_exhibits=False):
     """Keep evidence visible without replacing substantive copy or expanding the budget."""
     from zephylo.evaluation.rendered_deck import tfidf_relevance
     from zephylo.library.visual_primitives import table_excerpt
     from zephylo.narrative.commitment_builder import source_sentences
 
+    exhibits = {}
+    if locked_exhibits:
+        from zephylo.library.layout_composer import bound_exhibit_payload
+
+        exhibits = {slide["slide_id"]: bound_exhibit_payload(slide) for slide in slides[1:]}
     reports = []
     for item in talk["must_include"]:
         evidence = item.get("evidence")
@@ -87,8 +92,22 @@ def place_requirements(slides, talk, tables, figures):
             local = [slide for slide in candidates if any(ref["id"] == eid for ref in slide[key])]
             if evidence["kind"] == "table_row":
                 table = tables[eid]
-                local = [slide for slide in local if table["rows"][evidence["row"]] in table_excerpt(
-                    {**table, "display_focus": " ".join([slide["title"], slide["takeaway"], *slide["bullets"]])})[1]]
+                source_row = table["rows"][evidence["row"]]
+
+                def shows_row(slide):
+                    if locked_exhibits:
+                        rendered = exhibits[slide["slide_id"]]
+                        return any(x["id"] == eid and source_row in x["rows"] for x in rendered["visible_tables"]) or any(
+                            chart["id"] == eid and any(
+                                label == source_row[0] and raw == source_row[column] and numbers_supported(item["text"], raw)
+                                for label, raw in zip(chart["labels"], chart["raw"])
+                                for column, header in enumerate(table["headers"])
+                                if header == chart["metric"] and column < len(source_row)
+                            ) for chart in rendered["visible_charts"])
+                    focus = " ".join([slide["title"], slide["takeaway"], *slide["bullets"]])
+                    return source_row in table_excerpt({**table, "display_focus": focus})[1]
+
+                local = [slide for slide in local if shows_row(slide)]
             if local:
                 result.update(status="visible", slide_id=local[0]["slide_id"])
                 continue
@@ -104,6 +123,8 @@ def place_requirements(slides, talk, tables, figures):
         if (tfidf_relevance(visible, item["text"]) >= .45
                 and numbers_supported(item["text"], visible) and tfidf_relevance(source, visible) >= .30):
             result["status"] = "visible"
+        elif locked_exhibits:
+            result.update(status="missing", reason="The final slide does not display the required evidence.")
         elif evidence["kind"] == "edu":
             supporting = sorted(source_sentences(source), key=lambda text: tfidf_relevance(text, item["text"]), reverse=True)
             if (len(target["bullets"]) < 3 and supporting and len(words(supporting[0])) <= 18

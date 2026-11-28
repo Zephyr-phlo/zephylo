@@ -355,6 +355,9 @@ def ask_narrative_judge(client, markdown, packet):
         f"Six dimension keys: {DIMENSIONS}. Reject unsupported results, major commitment omissions or "
         "broken progression. Pass only when score is at least 7.5 and there is no high severity must_fix. "
         "Treat critique as context and independently verify whether the revised artifact resolved it. "
+        "When exhibit_binding is layout_composer, figures, visible_tables and visible_charts are the complete "
+        "paper exhibit inventory on each slide. Check actual chart series or displayed table rows. "
+        "A prior finding or an EDU reference does not imply an exhibit is still displayed. "
         + BACKGROUND_REVIEW + "\n"
         + markdown + "\n" + json.dumps(packet, ensure_ascii=False),
         dict, role="narrative_judge", timeout=150,
@@ -450,7 +453,7 @@ def prepare_speaker_notes(slides, contract, client, evidence):
 
 
 def review_contract_deck(title, trees, assets, contract, markdown, tables, client, max_rounds, resume,
-                         on_checkpoint=None, seed_outline=None):
+                         on_checkpoint=None, seed_outline=None, bind_exhibits=None):
     slides, planning, paragraphs, evidence = plan_contract_deck(
         title, trees, assets, contract, markdown, tables, None if seed_outline else client,
     )
@@ -501,22 +504,34 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
     figures = {ref["id"]: ref for section in assets for ref in section.get("matched_figures", [])}
     coverage = place_requirements(slides, talk, tables, figures) if talk.get("must_include") else []
     preflight = coverage
+    if bind_exhibits:
+        bind_exhibits(slides)
     apply_result_story(slides, contract, tables)
+    if bind_exhibits and talk.get("must_include"):
+        coverage = place_requirements(slides, talk, tables, figures, locked_exhibits=True)
     apply_commitment_cards()
 
-    def with_exhibits(deck):
+    def with_exhibits(deck, *, final=False):
         result = overview(deck)
         for row, slide in zip(result, deck):
-            row["figures"] = [ref.get("caption", "") for ref in slide.get("matched_figures", [])]
-            row["visible_tables"] = []
-            for ref in slide.get("matched_tables", []):
-                table = tables.get(ref["id"])
-                if not table:
+            if bind_exhibits:
+                from zephylo.library.layout_composer import bound_exhibit_payload
+
+                row.pop("visual_items", None)  # Draft cards are superseded by the composer.
+                row.update(bound_exhibit_payload(slide))
+                if final:
                     continue
-                focus = " ".join([slide["title"], slide["takeaway"], *slide["bullets"]])
-                headers, rows = table_excerpt({**table, "display_focus": focus})
-                row["visible_tables"].append({"id": ref["id"], "caption": table["caption"],
-                                               "headers": headers, "rows": rows})
+            else:
+                row["figures"] = [ref.get("caption", "") for ref in slide.get("matched_figures", [])]
+                row["visible_tables"] = []
+                for ref in slide.get("matched_tables", []):
+                    table = tables.get(ref["id"])
+                    if not table:
+                        continue
+                    focus = " ".join([slide["title"], slide["takeaway"], *slide["bullets"]])
+                    headers, rows = table_excerpt({**table, "display_focus": focus})
+                    row["visible_tables"].append({"id": ref["id"], "caption": table["caption"],
+                                                  "headers": headers, "rows": rows})
             row["available_exhibits"] = [
                 {"id": ref["id"], "caption": ref.get("caption", "")}
                 for sid in slide.get("section_ids", []) for key in ("matched_tables", "matched_figures")
@@ -678,7 +693,21 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
 
         if talk.get("must_include"):
             coverage = place_requirements(slides, talk, tables, figures)
+        if bind_exhibits:
+            bind_exhibits(slides)
+            reviewed_ids = {
+                row["slide_id"]: [ref["id"] for key in ("figures", "visible_tables", "visible_charts") for ref in row[key]]
+                for row in current
+            }
+            for slide in slides:
+                before = reviewed_ids.get(slide["slide_id"], [])
+                after = [ref["id"] for key in ("matched_figures", "matched_tables") for ref in slide[key]]
+                if before != after:
+                    changes.append({"slide": slide["slide_number"], "field": "exhibits", "operation": "bind_exhibits",
+                                    "before": before, "after": after})
         apply_result_story(slides, contract, tables)
+        if bind_exhibits and talk.get("must_include"):
+            coverage = place_requirements(slides, talk, tables, figures, locked_exhibits=True)
         if online and changes:
             changes.extend(prepare_speaker_notes(slides, talk, client, slide_evidence))
         apply_commitment_cards()
@@ -697,9 +726,11 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                                               "targets": [slide["slide_id"]]})
         judge_status = "independent_rule_review"
         raw = None
+        review_slides = with_exhibits(slides, final=True)
         if online:
             raw = ask_narrative_judge(client, markdown, {
-                "slides": with_exhibits(slides), "priority_fixes": fixes, "quotas": planning["quotas"],
+                "slides": review_slides, "priority_fixes": fixes, "quotas": planning["quotas"],
+                "exhibit_binding": "layout_composer" if bind_exhibits else "section_draft",
                 "commitment_coverage": coverage,
                 "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
                 "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
@@ -743,7 +774,11 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                                       "kind": fix["operation"], "message": fix["issue"]} for fix in fixes],
                         "revisions_applied": changes, "revisions_rejected": rejected, "judge": judge,
                         "critic_status": critic_status, "reviser_status": reviser_status,
-                        "judge_status": judge_status, "passed": passed})
+                        "judge_status": judge_status, "passed": passed,
+                        **({"reviewed_exhibits": [
+                            {key: row[key] for key in ("slide_id", "slide_number", "figures", "visible_tables", "visible_charts")}
+                            for row in review_slides
+                        ]} if bind_exhibits else {})})
         if on_checkpoint:
             on_checkpoint(snapshot())
         if passed or (judge["must_fix"] and all(item.get("repair_status") == "unresolvable" for item in judge["must_fix"])):

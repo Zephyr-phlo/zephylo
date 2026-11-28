@@ -348,6 +348,7 @@ def plan_and_refine_deck(
     client: "LLMClient | None" = None,
     out_path: "Path | None" = None,
     resume_outline: "dict[str, Any] | None" = None,
+    bind_exhibits=None,
 ) -> "dict[str, Any]":
     """Run Planner -> Critic -> Reviser -> Judge loop to produce a polished multi-slide outline."""
     if commitments and "section_plan" in commitments:
@@ -362,6 +363,7 @@ def plan_and_refine_deck(
             title, rst_trees, matched_assets, commitments, markdown,
             tables_by_id or {}, client, max_rounds, resume_outline,
             on_checkpoint=(lambda result: save(out_path, result)) if out_path else None,
+            bind_exhibits=bind_exhibits,
         )
     slides = _draft_outline_from_rst(title, rst_trees, matched_assets, target_slides=target_slides)
     if commitments and commitments["core_claim"]["text"]:
