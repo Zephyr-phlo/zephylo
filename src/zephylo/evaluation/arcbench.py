@@ -412,7 +412,7 @@ def summarize(out, report):
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def run(root, out, split, config, jobs=1, limit=None):
+def run(root, out, split, config, jobs=1, limit=None, ids=None):
     root, out = root.resolve(), out.resolve()
     rows, assignments = documents(root)
     if jobs < 1 or limit is not None and limit < 1:
@@ -421,8 +421,12 @@ def run(root, out, split, config, jobs=1, limit=None):
         raise ValueError("Quiz writer and grader must be separately configured")
     for key in ("writer", "judge"):
         model_client(*config[key])
+    cohort = assignments[split]
+    selected = sorted(set(map(int, ids.split(",")))) if ids else cohort
+    if not set(selected) <= set(cohort):
+        raise ValueError("Selected IDs must belong to the frozen split")
+    selected = selected[:limit]
     out.mkdir(parents=True, exist_ok=False)
-    selected = assignments[split][:limit]
     availability = [{"index": i, "kind": kind, "url": row[column]}
                     for i, row in enumerate(rows)
                     for kind, column in (("paper", "Paper PDF URL"), ("slide", "Slides URL"))

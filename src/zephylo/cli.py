@@ -69,12 +69,13 @@ def main(argv: "list[str] | None" = None) -> int:
     arc.add_argument("--systems", default="zephylo,author,arcdeck")
     arc.add_argument("--out", type=Path, required=True)
     arc.add_argument("--limit", type=int)
+    arc.add_argument("--ids", help="Comma-separated paper IDs within the frozen split")
     arc.add_argument("--jobs", type=int, default=1)
     arc.add_argument("--repeats", type=int, default=3)
     arc.add_argument("--stability", action="store_true")
     arc.add_argument("--generator", default="codex:gpt-6.1-sol")
     arc.add_argument("--quiz-writer", default="codex:gpt-6.1-sol")
-    arc.add_argument("--judge", default="codex:gpt-6.2-sol")
+    arc.add_argument("--judge", default="codex:gpt-6.1-terra")
     arc.add_argument("--arcdeck-repo", type=Path)
     arc.add_argument("--arcdeck-python", type=Path)
 
@@ -133,7 +134,7 @@ def main(argv: "list[str] | None" = None) -> int:
                 if not separator or not model or provider not in ("codex", "openai"):
                     raise ValueError("Model configuration must be codex:model or openai:model")
                 config[key] = (provider, model)
-            report = run_arcbench(project / "benchmarks/arcbench", args.out, args.split, config, args.jobs, args.limit)
+            report = run_arcbench(project / "benchmarks/arcbench", args.out, args.split, config, args.jobs, args.limit, args.ids)
             return int(any(len(row["systems"]) != len(systems) or row["issues"]
                            or any(item["status"] != "complete" or item.get("stable") is False
                                   for item in row["systems"].values())
