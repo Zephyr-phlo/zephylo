@@ -211,6 +211,7 @@ border:1px solid var(--arc-primitive_edge,#bdcee3);border-top:4px solid var(--ar
 .composer-node[data-tone=negative]{border-top-color:#7b8798}
 .composer-node strong{font-size:21px;line-height:1.12}
 .composer-node span{font-size:18px;line-height:1.17}
+.composer-node em{font-size:1.12em;font-style:normal;font-weight:750;color:var(--arc-primitive_ink,#124367)}
 .composer-arrow{color:var(--arc-accent,var(--accent));font-weight:700;text-align:center;font-size:20px;line-height:14px}
 .composed footer{grid-row:3}
 """
@@ -223,6 +224,8 @@ def _layout_slot(box, html, class_name="", attributes=""):
 
 
 def _composed_inner(slide, figures, table_html):
+    from zephylo.library.layout_composer import node_segments
+
     params = slide.layout_params
     text = _render_text_pane(slide)
     result = [_layout_slot(params.text_box, text, "composer-copy")]
@@ -231,7 +234,9 @@ def _composed_inner(slide, figures, table_html):
         result.append(_layout_slot(box, content, "composer-exhibit",
                                    f'data-exhibit-id="{escape(source["identity"], quote=True)}"'))
     for box, item in zip(params.node_boxes, slide.visual_items):
-        label, detail = escape(item["label"]), escape(item["sublabel"])
+        label = escape(item["label"])
+        detail = "".join(f'<em>{escape(part)}</em>' if marked else escape(part)
+                         for part, marked in node_segments(slide.visual_element, item["sublabel"]))
         tone = item.get("tone") if item.get("tone") in ("positive", "negative") else "neutral"
         result.append(_layout_slot(box, f"<strong>{label}</strong><span>{detail}</span>", "composer-node",
                                    f'data-tone="{tone}" data-layout-node data-spatial="block"'))

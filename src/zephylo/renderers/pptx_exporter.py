@@ -332,6 +332,8 @@ def _arc_text_style(slide, tokens, first_content, cover):
 
 
 def _add_composed_body(slide, blueprint, images, chart, accent, tokens, place_picture):
+    from zephylo.library.layout_composer import node_segments
+
     params = blueprint.layout_params
 
     def inches(box):
@@ -368,7 +370,15 @@ def _add_composed_body(slide, blueprint, images, chart, accent, tokens, place_pi
         frame.margin_left = frame.margin_right = Inches(16 / 96)
         for index, key in enumerate(("label", "sublabel")):
             paragraph = frame.paragraphs[0] if not index else frame.add_paragraph()
-            paragraph.text = item[key]
+            if index:
+                for part, marked in node_segments(blueprint.visual_element, item[key]):
+                    run = paragraph.add_run()
+                    run.text = part
+                    run.font.bold = marked
+                    if marked:
+                        run.font.size = Pt(15.1)
+            else:
+                paragraph.text = item[key]
             paragraph.font.size = Pt(13.5 if index else 15.75)
             paragraph.font.bold = not index
             paragraph.font.color.rgb = ink

@@ -7,11 +7,11 @@ import re
 
 from zephylo.contracts.blueprint import LayoutParams
 from zephylo.narrative.rst_hierarchy import leaves
-from zephylo.narrative.slide_quality import bullet_parts, similarity, visible_copy, words
+from zephylo.narrative.slide_quality import CITATIONS, PAGE_SPLICE, bullet_parts, similarity, visible_copy, words
 
 TAU = .24
 STOP = set("a an the and or on of at as in by to for its is are that this these our we with from using compared results figure table model method approach paper evidence shows shown evaluated comparison performance".split())
-PLACEHOLDER = re.compile(r"^(?:evidence|point|step|method|result|item|node|stage)(?:\s+[a-z0-9]+)?$", re.I)
+PLACEHOLDER = re.compile(r"^(?:evidence|point|step|method|result|item|node|stage)(?:[\s:.-]+[a-z0-9]+)?$", re.I)
 FORMULA = re.compile(r"\bO\s*\([^)]+\)|[α-ω][^.;]{0,10}\s*=", re.I)
 EXHIBIT = re.compile(r"^\s*(fig(?:ure)?|table)\.?\s*(\d+)(?!\d)", re.I)
 METRIC = re.compile(r"\b\d+(?:\.\d+)?\s*(?:%|×|ms\b|BLEU\b|FLOPs\b|seconds?\b)|\b\d+\.\d+\b", re.I)
@@ -124,7 +124,8 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
             specific = sum(t in visible_terms for t in terms)
             # Proximity and role are tie breakers. They never make an unrelated exhibit eligible.
             required = 2 if kind == "table" else 1
-            if not explicit and (specific < required or focal < (.15 if kind == "table" else .09)):
+            linked_figure = kind == "figure" and paragraph_citation and support >= .18 and specific > 0
+            if not explicit and not linked_figure and (specific < required or focal < (.15 if kind == "table" else .09)):
                 values.append(0.)
                 continue
             if kind == "table" and role not in ("results", "experiments", "ablation", "limitations", "conclusion"):
@@ -140,6 +141,10 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
             weight += .24 * explicit + .05 * paragraph_citation
             if architecture and role in ("results", "experiments", "ablation") and not explicit:
                 weight -= .08
+            if kind == "figure" and re.search(r"qualitative|runtime|benchmark|comparison|results", caption, re.I):
+                weight += .06 if role in ("results", "experiments", "ablation") else -.04 if role == "problem" else 0.
+            if linked_figure:
+                weight += .13
             values.append(round(weight, 4) if weight >= tau else 0.)
         slots.append(index)
         weights.append(values)
@@ -169,6 +174,25 @@ def local_relation(trees, paragraph_ids):
     return max(matches)[-1] if matches else "elaboration"
 
 
+ACTION = re.compile(
+    r"\b(?:is|are|uses?|takes?|computes?|supports?|provides?|reduces?|consists?|contains?|allows?|requires?|"
+    r"enables?|produces?|yields?|implements?|applies?|represents?|has|have|can|must|will|becomes?|"
+    r"replaces?|processes?|combines?|divides?|adds?|trains?|maps?|learns?|scales?|projects?|"
+    r"achieves?|performs?|operates?|stores?|costs?|improves?|limits?|captures?|receives?|returns?|"
+    r"compresses?|leverages?|depends?|predicts?|extracts?|converts?|generates?|aggregates?)\b", re.I)
+NON_TERM = set((
+    "a an the these this those their such paper articles work studies study method methods system systems model "
+    "models settings authors results samples experiments most any information each all we they it he she which "
+    "that have measurements accordingly generally especially important significant although however then thus only "
+    "therefore instead nevertheless accordingly simply typically usually basically moreover hence contrast like here "
+    "there meanwhile while wherein where whereas furthermore rather also first second third another one two goal "
+    "idea approach tab appendix fig make note"
+).split())
+DANGLING = {"exact", "efficient", "larger", "approximately", "only", "backward", "forward", "using",
+            "called", "than", "each", "at", "into", "with", "the", "a", "an"}
+
+
+
 def _valid_node(item, evidence, visible):
     if not isinstance(item, dict):
         return False
@@ -177,8 +201,14 @@ def _valid_node(item, evidence, visible):
         return False
     source = evidence[pid]
     landing = " ".join(words(label))
+    label_words, detail_words = words(label), words(detail)
+    if (not label_words or not detail_words or label_words[0] in NON_TERM | STOP
+        or label_words[-1] in NON_TERM | STOP or any(word in {"we", "they", "ours", "which", "that"} for word in label_words)
+        or re.search(r"[=⊙∥+/,–-]$", detail.strip()) or CITATIONS.search(detail) or PAGE_SPLICE.search(detail)
+        or any(detail.count(left) != detail.count(right) for left, right in (("(", ")"), ("[", "]")))):
+        return False
     return bool(
-        1 <= len(words(label)) <= 4 and 4 <= len(words(detail)) <= 12 and not PLACEHOLDER.fullmatch(label.strip())
+        1 <= len(label_words) <= 4 and 4 <= len(words(detail)) <= 12 and not PLACEHOLDER.fullmatch(label.strip())
         and _tokens(label) and f" {landing} " in f" {' '.join(words(source))} "
         and len(_tokens(detail) & _tokens(source)) >= min(2, len(_tokens(detail)))
         and all(n in source for n in re.findall(r"(?<!\w)\d+(?:\.\d+)?", detail))
@@ -189,31 +219,45 @@ def _valid_node(item, evidence, visible):
 
 
 def _source_nodes(evidence, visible):
-    existing = set()
-    result = []
+    """Collect verifiable technical subject–predicate pairs from local source clauses."""
+    source_rank = _tokens(" ".join(visible))
+    candidates = {}
     for pid, text in evidence.items():
-        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", visible_copy(text)):
-            match = re.match(r"^\s*(?:the |our |these |a |we (?:use|apply|consider) )?([A-Za-z][\w-]*(?:\s+[\w-]+){0,3}?)\s+"
-                             r"(?:is|are|uses?|takes?|computes?|supports?|provides?|reduces?|consists?|contains?|allows?|requires?|"
-                             r"enables?|produces?|yields?|implements?|applies?|represents?|has|have|can|must|will|becomes?)\s+(.+)$", sentence, re.I)
-            if not match:
-                continue
-            label, detail = match[1], match[2]
-            detail = detail.split(";")[0].rstrip(".")
-            detail = re.split(r",\s+(?:which|while|where|and then)\b", detail, maxsplit=1)[0]
-            key = tuple(words(label))
-            item = {"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"}
-            if key not in existing and _valid_node(item, evidence, visible):
-                existing.add(key)
-                result.append(item)
-                if len(result) == 5:
-                    return result
-    return result
+        for clause in re.split(r"(?<=[.!?])\s+(?=[A-Z])|[;:()]|,\s+(?=while|whereas|which|when|but)", visible_copy(text)):
+            clause = clause.strip(" ,.")
+            for verb in ACTION.finditer(clause):
+                subject = clause[:verb.start()].strip(" ,")
+                predicate = clause[verb.end():].strip(" ,")
+                predicate = re.split(r",|\s+(?:and then|rather than|in order to)\b", predicate, maxsplit=1)[0]
+                phrase = re.findall(r"[A-Za-z][\w-]*", subject)
+                if not phrase or not predicate or not 3 <= len(words(predicate)) <= 11:
+                    continue
+                phrase = phrase[-4:]
+                while phrase and phrase[0].casefold() in NON_TERM | STOP:
+                    phrase.pop(0)
+                while phrase and (phrase[-1].casefold() in NON_TERM | STOP or ACTION.fullmatch(phrase[-1])):
+                    phrase.pop()
+                if not phrase or any(ACTION.fullmatch(token) for token in phrase):
+                    continue
+                label = " ".join(phrase)
+                detail = f"{verb[0]} {predicate}"
+                if (words(detail)[-1] in STOP | DANGLING or re.search(r"\b(?:app(?:endix)?|tab(?:le)?|fig(?:ure)?)\.?\s+[A-Z0-9]", label, re.I)
+                    or not all(ch.isascii() or ch in "–‑" for ch in label)
+                    or re.match(r"^(?:also|then|however|especially|we)\b", subject, re.I)):
+                    continue
+                item = {"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"}
+                key = tuple(words(label))
+                if _valid_node(item, evidence, visible) and key not in candidates:
+                    score = 3 * len(_tokens(label) & source_rank) + len(_tokens(detail) & source_rank)
+                    candidates[key] = (score, item)
+    # Ranking filters out peripheral claims. Emission preserves passage order.
+    selected = {key for key, _ in sorted(candidates.items(), key=lambda pair: -pair[1][0])[:12]}
+    return [item for key, (_, item) in candidates.items() if key in selected]
 
 
 def compile_dispositions(slides, trees, assignments, client=None):
     paragraphs = {pid: text for tree in trees for pid, text in tree["paragraphs"].items()}
-    packets = {}
+    packets, offline_evidence = {}, {}
     for index, slide in enumerate(slides):
         if index in assignments or _role(slide) == "title":
             continue
@@ -223,6 +267,7 @@ def compile_dispositions(slides, trees, assignments, client=None):
         ranked = sorted(ids, key=lambda pid: -len(tokens & _tokens(paragraphs.get(pid, ""))))
         selected = set(ranked[:9])
         evidence = {pid: paragraphs[pid] for pid in ids if pid in selected and pid in paragraphs}
+        offline_evidence[index] = {pid: paragraphs[pid] for pid in ids if pid in paragraphs}
         packets[str(index)] = {"relation": local_relation(trees, ids), "title": slide["title"],
                                "visible_copy": emphasis, "evidence": evidence}
     authored = {}
@@ -256,7 +301,7 @@ def compile_dispositions(slides, trees, assignments, client=None):
                     similarity(item["label"], n["label"]) >= .75 or similarity(item["sublabel"], n["sublabel"]) >= .65 for n in nodes
                 ):
                     nodes.append(item)
-        for item in _source_nodes(evidence, visible):
+        for item in _source_nodes(offline_evidence[index], visible):
             if len(nodes) >= 3:
                 break
             if not any(similarity(item["label"], n["label"]) >= .75 or similarity(item["sublabel"], n["sublabel"]) >= .65 for n in nodes):
@@ -275,11 +320,33 @@ def compile_dispositions(slides, trees, assignments, client=None):
             # Concessions are not always a two-sided baseline comparison.
             kind = "hierarchy" if previous != "hierarchy" else "callout_cards"
         if kind in ("process_flow", "timeline"):
-            source_order = {pid: i for i, pid in enumerate(evidence)}
+            source_order = {pid: i for i, pid in enumerate(offline_evidence[index])}
             nodes.sort(key=lambda item: source_order[item["paragraph_id"]])
+        if kind in ("split_panel", "comparison"):
+            negative = [n for n in nodes if n.get("tone") == "negative"]
+            positive = [n for n in nodes if n.get("tone") == "positive"]
+            if len(negative) <= len(nodes) // 2 and len(positive) <= (len(nodes) + 1) // 2:
+                neutral = [n for n in nodes if n not in negative and n not in positive]
+                limit = len(nodes) // 2 - len(negative)
+                nodes = negative + neutral[:limit] + positive + neutral[limit:]
+            else:
+                kind = "hierarchy" if previous != "hierarchy" else "callout_cards"
         diagrams[index] = (kind, nodes, packet["relation"])
         previous = kind
     return diagrams
+
+
+def node_segments(kind, text):
+    """Share typographic emphasis of evidenced numbers and formulas across formats."""
+    pattern = METRIC if kind == "stats_callout" else FORMULA if kind == "equation_highlight" else None
+    if pattern is None:
+        return [(text, False)]
+    parts = []
+    cursor = 0
+    for match in pattern.finditer(text):
+        parts.extend(((text[cursor:match.start()], False), (match[0], True)))
+        cursor = match.end()
+    return parts + [(text[cursor:], False)]
 
 
 BODY = (52., 126., 1176., 530.)
@@ -308,10 +375,15 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
             fraction = min(.64, max(.54, .59 + (demand - 185) / 1250 - .011 * (full_lines - 3) + adjustment))
             position, template = "top", "T4_ImageTop"
         elif len(assets) > 1:
-            ratios = [float(item.get("aspect_ratio", 1.3)) for _, item, _ in assets]
-            template = "T5_TwoImages2" if abs(ratios[0] - ratios[1]) < .65 else "T6_2x2_TopImage"
-            fraction = min(.64, max(.54, .63 - .014 * (full_lines - 2) + adjustment))
-            position = "top"
+            ratios = [float(item.get("aspect_ratio") or 1.3) for _, item, _ in assets]
+            if max(ratios) < 1.55:
+                position = "left" if previous_side == "right" else "right"
+                template = "T12_ImageLeft2" if position == "left" else "T11_ImageRight2"
+                fraction = min(.58, max(.42, .50 + adjustment))
+            else:
+                template = "T5_TwoImages2" if abs(ratios[0] - ratios[1]) < .65 else "T6_2x2_TopImage"
+                fraction = min(.64, max(.54, .63 - .014 * (full_lines - 2) + adjustment))
+                position = "top"
         else:
             aspect = float(asset.get("aspect_ratio") or 1.2)
             if aspect >= 1.55:
@@ -342,29 +414,43 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
         text_box = (x, y + v + GAP if position == "top" else y, width, t)
         visual_box = (x, y if position == "top" else y + t + GAP, width, v)
     if position == "none":
-        # Center genuinely sparse text without drawing an empty visual element.
-        text_box = (x + 100, y + min(125, max(0, 100 - 7 * full_lines)), width - 200, height - 125)
+        text_box = (x, y, width, height)
     boxes, connectors = [], []
     if visual_box and node_count:
         vx, vy, vw, vh = visual_box
-        stacked = position == "right"
-        horizontal_flow = kind in ("process_flow", "timeline")
-        gap = 24. if horizontal_flow else 13.
-        w = vw if stacked else (vw - gap * (node_count - 1)) / node_count
-        h = (vh - gap * (node_count - 1)) / node_count if stacked else vh
-        for i in range(node_count):
-            nx, ny = (vx, vy + i * (h + gap)) if stacked else (vx + i * (w + gap), vy)
-            boxes.append((nx, ny, w, h))
-            if horizontal_flow and i + 1 < node_count:
-                connector = ((nx + w / 2 - 7, ny + h + 3, 14, gap - 6) if stacked else
-                             (nx + w + 3, ny + h / 2 - 7, gap - 6, 14))
-                connectors.append(connector)
+        split = kind in ("split_panel", "comparison")
+        if split:
+            top_count = node_count // 2
+            bottom_count = node_count - top_count
+            column_gap, row_gap = 12., 12.
+            column_width = (vw - column_gap) / 2
+            for column, length in enumerate((top_count, bottom_count)):
+                node_height = (vh - (length - 1) * row_gap) / length
+                boxes.extend((vx + column * (column_width + column_gap), vy + row * (node_height + row_gap),
+                              column_width, node_height) for row in range(length))
+        else:
+            stacked = position == "right"
+            flow = kind in ("process_flow", "timeline")
+            gap = 24. if flow else 13.
+            w = vw if stacked else (vw - gap * (node_count - 1)) / node_count
+            h = (vh - gap * (node_count - 1)) / node_count if stacked else vh
+            for i in range(node_count):
+                nx, ny = (vx, vy + i * (h + gap)) if stacked else (vx + i * (w + gap), vy)
+                boxes.append((nx, ny, w, h))
+                if flow and i + 1 < node_count:
+                    connector = ((nx + w / 2 - 7, ny + h + 3, 14, gap - 6) if stacked else
+                                 (nx + w + 3, ny + h / 2 - 7, gap - 6, 14))
+                    connectors.append(connector)
     font = 18 if _estimate_lines(text, text_box[2] - 2 * inset, 20) * 26 > text_box[3] - 38 else 20
     asset_boxes = []
     if visual_box and assets:
         vx, vy, vw, vh = visual_box
-        asset_width = (vw - 16 * (len(assets) - 1)) / len(assets)
-        asset_boxes = [(vx + i * (asset_width + 16), vy, asset_width, vh) for i in range(len(assets))]
+        if position in ("left", "right") and len(assets) > 1:
+            asset_height = (vh - 16) / len(assets)
+            asset_boxes = [(vx, vy + i * (asset_height + 16), vw, asset_height) for i in range(len(assets))]
+        else:
+            asset_width = (vw - 16 * (len(assets) - 1)) / len(assets)
+            asset_boxes = [(vx + i * (asset_width + 16), vy, asset_width, vh) for i in range(len(assets))]
     params = LayoutParams(position=position, fraction=round(fraction, 3), text_box=text_box, visual_box=visual_box,
                           asset_boxes=asset_boxes, node_boxes=boxes, connectors=connectors, body_font=font,
                           text_lines=int(full_lines), table_rows=rows)
@@ -521,7 +607,7 @@ def refine_rendered_layout(deck, directory, palette):
                                    "kept": improved})
                     if improved:
                         selected, final = variant, observed
-                if final["bottom_whitespace_ratio"] > .20 and not _layout_loss(final)[0]:
+                if params.position != "none" and final["bottom_whitespace_ratio"] > .20 and not _layout_loss(final)[0]:
                     # Move short copy within its own slot so it finishes lower while
                     # preserving its local typography and the available capacity.
                     box = selected.layout_params.text_box
