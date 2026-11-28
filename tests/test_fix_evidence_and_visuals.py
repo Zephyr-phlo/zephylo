@@ -9,6 +9,7 @@ from zephylo.narrative.commitment_coverage import bind_requirements, place_requi
 from zephylo.narrative.pdf_figures import figure_regions
 from zephylo.renderers.deck_html import render_single_slide
 from zephylo.renderers.pptx_exporter import export_deck_pptx
+from zephylo.spatial.engine import SpatialEngine
 
 
 def test_original_result_table_has_aligned_html_and_native_chart(tmp_path):
@@ -24,6 +25,10 @@ def test_original_result_table_has_aligned_html_and_native_chart(tmp_path):
     html = render_single_slide(slide, 1)
     assert "data-metric-emphasis>30%</span>" in html
     assert 'class="author-bar"' in html and 'class="baseline-bar"' in html
+    page = tmp_path / "result.html"
+    page.write_text(html)
+    report = SpatialEngine().check(page, "slide")
+    assert [value for key, value in report.measurements.items() if key.endswith(":visible_graphics")] == [1]
     output = export_deck_pptx(DeckBlueprint(title="Results", intent=PresentationIntent(), slides=[slide]),
                               tmp_path / "result.pptx", assets_root=tmp_path)
     native = Presentation(output).slides[0]
