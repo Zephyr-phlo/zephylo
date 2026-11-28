@@ -149,7 +149,7 @@ def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
 
 
 def test_node_label_rejects_formula_shards_and_clause_fragments():
-    for label in ("S P RN Nto", "S P RN", "Since", "While attention", "Although", "However",
+    for label in ("S P RN Nto", "S P RN", "li lTrof size Breach", "Since", "While attention", "Although", "However",
                   "Moreover", "Because", "Therefore", "Thus", "Hence", "Given matrix tiles",
                   "Evidence 1", "Attention computes"):
         assert not valid_node_label(label), label
@@ -191,3 +191,14 @@ def test_blueprint_uses_the_exact_exhibit_selection_reviewed_by_a8():
     blueprint = build_deck_blueprint({"slides": draft}, rst_trees=[])
     assert not blueprint.slides[0].layout_assets
     assert blueprint.slides[1].layout_assets[0]["identity"] == payload["visible_charts"][0]["identity"]
+
+
+def test_math_dense_evidence_recovers_source_named_operations():
+    evidence = {"math_1": "For numerical stability use softmax(x). Within a block compute "
+                          "rowmax(S) and rowsum(P)."}
+    drafted = slide("Block normalization preserves global statistics",
+                    takeaway="Merge key blocks with shared scaling.", paragraph_ids=list(evidence))
+    kind, nodes, _ = compile_dispositions([drafted], [{"paragraphs": evidence}], {})[0]
+    assert kind
+    assert {node["label"] for node in nodes} == {"softmax", "rowmax", "rowsum"}
+    assert {node["paragraph_id"] for node in nodes} == {"math_1"}

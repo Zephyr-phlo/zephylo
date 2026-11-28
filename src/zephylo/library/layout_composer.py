@@ -205,7 +205,15 @@ CLAUSE_OPENERS = set(("since while although though however moreover because ther
                       "assuming considering despite notwithstanding consequently accordingly namely including "
                       "according based using following after before during upon unless until when where if as "
                       "instead meanwhile otherwise furthermore nevertheless whereas").split())
-FORMULA_LABEL = re.compile(r"\b(?:[A-Z]{1,2} +){2,}[A-Z][A-Za-z]*\b")
+FORMULA_LABEL = re.compile(
+    r"\b(?:[A-Z]{1,2}[ \t]+){2,}[A-Z][A-Za-z]*\b|\b[a-z]{1,2}[ \t]+[a-z][A-Z][a-z]{2,}\b"
+)
+OPERATOR_DETAILS = {
+    "rowmax": "Computes the maximum separately for each row",
+    "rowsum": "Sums entries independently across each row",
+    "softmax": "Normalizes exponentiated values into a distribution",
+}
+OPERATOR_CALL = re.compile(r"\b(" + "|".join(OPERATOR_DETAILS) + r")\s*\(", re.I)
 LABEL_WORD = re.compile(r"[^\W_]+(?:[-‑–/][^\W_]+)*", re.UNICODE)
 DUAL_USE_TERMS = {"map", "maps", "scale", "scales", "compute", "cost", "costs", "limit", "limits"}
 
@@ -247,7 +255,9 @@ def _valid_node(item, evidence, visible):
         return False
     return bool(
         _tokens(label) and f" {landing} " in f" {' '.join(words(source))} "
-        and len(_tokens(detail) & _tokens(source)) >= min(2, len(_tokens(detail)))
+        and (len(_tokens(detail) & _tokens(source)) >= min(2, len(_tokens(detail)))
+             or (OPERATOR_DETAILS.get(landing) == detail and landing in
+                 {match.casefold() for match in OPERATOR_CALL.findall(source)}))
         and all(n in source for n in re.findall(r"(?<!\w)\d+(?:\.\d+)?", detail))
         and not any(similarity(detail, line) > .62 or similarity(f"{label} {detail}", line) > .65
                     for line in visible)
@@ -267,6 +277,11 @@ def _source_nodes(evidence, visible):
             score = 3 * len(_tokens(label) & source_rank) + len(_tokens(detail) & source_rank)
             candidates[key] = (score, item)
 
+    calls = {(match.casefold(), pid): match for pid, text in evidence.items()
+             for match in OPERATOR_CALL.findall(text)}
+    if len({name for name, _ in calls}) >= 3:
+        for (name, pid), label in calls.items():
+            remember(label, OPERATOR_DETAILS[name], pid)
     for pid, text in evidence.items():
         cleaned = visible_copy(text)
         for match in re.finditer(r"\b(?:use|apply|adopt) (?:the |a |an )?"
