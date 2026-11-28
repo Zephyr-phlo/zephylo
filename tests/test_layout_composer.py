@@ -156,3 +156,19 @@ def test_node_label_rejects_formula_shards_and_clause_fragments():
     for label in ("SRAM", "GPT-2 small", "IO-aware scheduling", "AUC@30", "5-shot accuracy",
                   "QKV projections", "Ground Truth Coordinate Normalization"):
         assert valid_node_label(label), label
+
+
+def test_after_t4_prefers_side_chart_and_moderately_wide_figure():
+    chart = {"headers": ["Method", "AUC"], "rows": [["Baseline", "80"], ["Ours", "90"]]}
+    previous = ["T4_ImageTop"]
+    cases = ([("table", chart, .7)], [("figure", {"aspect_ratio": 2.1}, .7)])
+    for assets in cases:
+        name, params = solve_geometry(slide(archetype="results"), None, assets, 0,
+                                      previous_templates=previous)
+        assert (name, params.position) == ("T2_ImageRight", "right")
+        name, params = solve_geometry(slide(archetype="results"), None, assets, 0,
+                                      adjustment=-.045, position_override=params.position)
+        assert (name, params.position) == ("T2_ImageRight", "right")
+    wide = [("figure", {"aspect_ratio": 4.0}, .7)]
+    assert solve_geometry(slide(), None, wide, 0, previous_templates=previous)[0] == "T4_ImageTop"
+    assert solve_geometry(slide(), None, wide, 0, previous_templates=previous * 2)[0] == "T2_ImageRight"

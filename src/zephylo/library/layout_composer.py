@@ -6,6 +6,7 @@ import json
 import re
 
 from zephylo.contracts.blueprint import LayoutParams
+from zephylo.library.result_exhibits import comparison_chart
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.slide_quality import CITATIONS, PAGE_SPLICE, bullet_parts, similarity, visible_copy, words
 
@@ -400,7 +401,8 @@ def _estimate_lines(texts, width, font):
     return sum(max(1, (len(text) * font * .51 + width - 1) // width) for text in texts if text)
 
 
-def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjustment=0, position_override=None):
+def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjustment=0, position_override=None,
+                   previous_templates=()):
     """Select structure and solve dimensions using content estimates and source aspect ratios."""
     x, y, width, height = BODY
     text = [slide.get("takeaway", ""), *(bullet_parts(b)[1] for b in slide.get("bullets", []))]
@@ -411,7 +413,25 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
     rows = 0
     if assets:
         claim, asset, _ = assets[0]
-        if claim == "table":
+        aspect = float(asset.get("aspect_ratio") or 1.2)
+        last_top = bool(previous_templates and previous_templates[-1] == "T4_ImageTop")
+        third_top = list(previous_templates[-2:]) == ["T4_ImageTop"] * 2
+        chart = (claim == "table" and slide.get("archetype") in ("results", "ablation")
+                 and comparison_chart(asset))
+        side = len(assets) == 1 and (
+            position_override in ("left", "right") or third_top
+            or claim == "figure" and (aspect < 1.55 or last_top and aspect <= 2.35)
+            or last_top and bool(chart)
+        )
+        if side:
+            ideal = .55 if claim == "table" else aspect * (height - 76) / (width - GAP)
+            options = [.42 + i * .02 for i in range(9)]
+            fraction = min(options, key=lambda f: abs(f - ideal) + .032 * max(
+                0, _estimate_lines(text, (width-GAP)*(1-f)-36, 19) - 13))
+            fraction = min(.58, max(.42, fraction + adjustment))
+            position = position_override or ("left" if previous_side == "right" else "right")
+            template = "T3_ImageLeft" if position == "left" else "T2_ImageRight"
+        elif claim == "table":
             rows = min(len(asset.get("rows", [])), 6)
             columns = len(asset.get("headers", []))
             demand = 40 + rows * (26 + max(0, columns - 4) * 2)
@@ -428,21 +448,13 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
                 fraction = min(.64, max(.54, .63 - .014 * (full_lines - 2) + adjustment))
                 position = "top"
         else:
-            aspect = float(asset.get("aspect_ratio") or 1.2)
-            if aspect >= 1.55:
-                fraction = min(.64, max(.54, .63 - .018 * (full_lines - 2) + adjustment))
-                template, position = "T4_ImageTop", "top"
-            else:
-                ideal = aspect * (height - 76) / (width - GAP)
-                options = [.42 + i * .02 for i in range(9)]
-                fraction = min(options, key=lambda f: abs(f - ideal) + .032 * max(
-                    0, _estimate_lines(text, (width-GAP)*(1-f)-36, 19) - 13))
-                fraction = min(.58, max(.42, fraction + adjustment))
-                position = "left" if previous_side == "right" else "right"
-                template = "T3_ImageLeft" if position == "left" else "T2_ImageRight"
+            fraction = min(.64, max(.54, .63 - .018 * (full_lines - 2) + adjustment))
+            template, position = "T4_ImageTop", "top"
     elif kind:
         position = position_override or ("right" if kind in ("split_panel", "comparison", "hierarchy") else "bottom")
         template = "T14_2Text" if position == "right" else "T1_TextOnly"
+        if position_override is None and list(previous_templates[-2:]) == [template] * 2:
+            position, template = ("bottom", "T1_TextOnly") if position == "right" else ("right", "T14_2Text")
         fraction = min(.52, max(.44, .48 + .012 * (node_count - 3) - .012 * (full_lines - 3) + adjustment))
     inset = 16.
     text_box, visual_box = (x, y, width, height), None
@@ -518,7 +530,8 @@ def compose_slides(slides, trees, figures, tables, client=None):
             continue
         assets = assigned.get(index, [])
         kind, items, relation = diagrams.get(index, (None, [], None))
-        template, layout = solve_geometry(slide, kind, assets, len(items), previous_side)
+        template, layout = solve_geometry(slide, kind, assets, len(items), previous_side,
+                                          previous_templates=[item.template_id for item in output[-2:]])
         if layout.position in ("left", "right") and assets:
             previous_side = layout.position
         paths, captions, table, refs = [], [], None, []
@@ -613,7 +626,7 @@ def refine_rendered_layout(deck, directory, palette):
     with sync_playwright() as engine:
         browser = engine.chromium.launch()
         page = browser.new_page(viewport={"width": 1280, "height": 720})
-        for original in deck.slides:
+        for index, original in enumerate(deck.slides):
             path = directory / f"slide_{original.slide_number:02d}.html"
 
             def probe():
@@ -633,7 +646,8 @@ def refine_rendered_layout(deck, directory, palette):
                            not .58 <= before["effective_occupancy"] <= .82):
                 specs = []
                 if params.position != "none":
-                    specs.extend((delta, None) for delta in (-.045, .045))
+                    locked_side = params.position if len(original.layout_assets) == 1 and params.position in ("left", "right") else None
+                    specs.extend((delta, locked_side) for delta in (-.045, .045))
                 if original.visual_element and params.position in ("right", "bottom"):
                     specs.append((0, "bottom" if params.position == "right" else "right"))
                 assets = [(ref["kind"], original.table_data if ref["kind"] == "table" else ref,
@@ -642,6 +656,13 @@ def refine_rendered_layout(deck, directory, palette):
                     template, candidate = solve_geometry(original.model_dump(), original.visual_element,
                         assets, len(original.visual_items), "right" if params.position == "left" else "left",
                         adjustment=delta, position_override=placement)
+                    neighbors = [s.template_id for s in slides[-2:]] + [template] + [
+                        s.template_id for s in deck.slides[index + 1:index + 3]
+                    ]
+                    if template != original.template_id and any(
+                        a == b == c for a, b, c in zip(neighbors, neighbors[1:], neighbors[2:])
+                    ):
+                        continue
                     variant = original.model_copy(update={"template_id": template, "layout_params": candidate})
                     write(variant)
                     observed = probe()
