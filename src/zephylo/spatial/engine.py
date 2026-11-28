@@ -21,7 +21,7 @@ INSPECT = r"""({width,height,mode}) => {
  const semantic=els.filter(e=>e.matches('[data-spatial="block"],section,article,header,footer,details')||['absolute','fixed'].includes(getComputedStyle(e).position));
  const texts=[];
  const images=els.filter(e=>e.tagName==='IMG');
- const graphics=els.filter(e=>e.matches('table,.ve-box'));
+ const graphics=els.filter(e=>e.matches('table,.ve-box,[data-layout-node]'));
  const charts=[...document.querySelectorAll('[data-result-chart] svg[role=img]')]
    .filter(e=>!e.closest('.arc-ornaments,[aria-hidden=true]')&&visible(e));
  measurements.visible_images=images.filter(e=>e.complete&&e.naturalWidth>0).length;
@@ -30,7 +30,7 @@ INSPECT = r"""({width,height,mode}) => {
  measurements.source_locators=els.filter(e=>e.matches('footer,.cite')&&e.innerText.trim()).length;
  const main=document.querySelector('main')||canvas;
  measurements.content_height_ratio=main.getBoundingClientRect().height/height;
- const area=[...els.filter(e=>e.matches('img,table,.ve-box,h1,p,li')),...charts].reduce((sum,e)=>{
+ const area=[...els.filter(e=>e.matches('img,table,.ve-box,[data-layout-node],h1,p,li')),...charts].reduce((sum,e)=>{
    const r=e.getBoundingClientRect();return sum+Math.max(0,Math.min(width,r.right)-Math.max(0,r.left))*Math.max(0,Math.min(height,r.bottom)-Math.max(0,r.top));
  },0);
  measurements.occupied_area_ratio=Math.min(1,area/(width*height));

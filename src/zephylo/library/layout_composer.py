@@ -1,8 +1,7 @@
 """A10–A12: source-constrained exhibit assignment, discourse grammar and page geometry."""
 
 from collections import Counter
-from itertools import combinations
-from math import log, sqrt
+from math import log
 import json
 import re
 
@@ -354,7 +353,203 @@ def solve_geometry(slide, kind, assets, node_count, previous_side="left", adjust
             if horizontal_flow and i + 1 < node_count:
                 connectors.append((nx + w + 3, ny + h / 2 - 7, gap - 6, 14))
     font = 18 if _estimate_lines(text, text_box[2] - 2 * inset, 20) * 26 > text_box[3] - 38 else 20
+    asset_boxes = []
+    if visual_box and assets:
+        vx, vy, vw, vh = visual_box
+        asset_width = (vw - 16 * (len(assets) - 1)) / len(assets)
+        asset_boxes = [(vx + i * (asset_width + 16), vy, asset_width, vh) for i in range(len(assets))]
     params = LayoutParams(position=position, fraction=round(fraction, 3), text_box=text_box, visual_box=visual_box,
-                          node_boxes=boxes, connectors=connectors, body_font=font,
+                          asset_boxes=asset_boxes, node_boxes=boxes, connectors=connectors, body_font=font,
                           text_lines=int(full_lines), table_rows=rows)
     return template, params
+
+
+
+def compose_slides(slides, trees, figures, tables, client=None):
+    from zephylo.contracts.blueprint import SlideBlueprint
+
+    paragraphs = {pid: text for tree in trees for pid, text in tree["paragraphs"].items()}
+    assigned = assign_exhibits(slides, figures, tables, paragraphs)
+    diagrams = compile_dispositions(slides, trees, assigned, client)
+    previous_side = "left"
+    output = []
+    for index, slide in enumerate(slides):
+        payload = {key: slide[key] for key in ("title", "takeaway", "bullets", "speaker_notes") if key in slide}
+        archetype = slide.get("archetype", "method")
+        if archetype == "title":
+            output.append(SlideBlueprint(slide_number=index + 1, archetype=archetype, template_id="T19_TitleSection",
+                                         source_ids=slide.get("source_ids", []), **payload))
+            continue
+        assets = assigned.get(index, [])
+        kind, items, relation = diagrams.get(index, (None, [], None))
+        template, layout = solve_geometry(slide, kind, assets, len(items), previous_side)
+        if layout.position in ("left", "right") and assets:
+            previous_side = layout.position
+        paths, captions, table, refs = [], [], None, []
+        sources = list(slide.get("source_ids", []))
+        for asset_kind, asset, score in assets:
+            caption = asset.get("clean_caption") or asset.get("caption", "")
+            locator = asset.get("source_id") or (f"page_{asset['page']}" if asset.get("page") else None)
+            if locator and locator not in sources:
+                sources.append(locator)
+            if asset_kind == "figure":
+                paths.append(asset["path"])
+                captions.append(caption)
+            else:
+                table = {**asset, "display_focus": _visible(slide)}
+            refs.append({"id": asset["id"], "identity": exhibit_identity(asset_kind, asset),
+                         "kind": asset_kind, "score": score, "aspect_ratio": asset.get("aspect_ratio"),
+                         "caption": caption})
+        output.append(SlideBlueprint(slide_number=index + 1, archetype=archetype, template_id=template,
+                                     layout_params=layout, layout_assets=refs, layout_relation=relation,
+                                     figure_paths=paths, figure_captions=captions, table_data=table,
+                                     visual_element=kind, visual_items=items, source_ids=sources, **payload))
+    return output
+
+
+# Measured for legacy and composed slides alike. Empty slot wrappers and footer
+# chrome do not count as visible content. Reconstruct object-fit/contain bounds.
+MEASURE_LAYOUT = r"""() => {
+  const canvas = document.querySelector('[data-canvas]');
+  const frame = canvas.getBoundingClientRect();
+  const options = 'main .takeaway, main li, main img, main table, main svg[role=img],'
+      + 'main .svg-chart-wrap svg, main figcaption, main .tbl-caption, main .ve-box, main [data-layout-node]';
+  const cover = !canvas.querySelector('main');
+  const parts = [...canvas.querySelectorAll(options)].filter(el => {
+    const style = getComputedStyle(el);
+    return style.visibility === 'visible' && style.display !== 'none' &&
+      (el.matches('img,svg,table') || el.textContent.trim()) &&
+      (!el.matches('img') || el.naturalWidth);
+  }).map(el => {
+    const rect = el.getBoundingClientRect();
+    let x = rect.left - frame.left, y = rect.top - frame.top, w = rect.width, h = rect.height;
+    if (el.matches('img') && ['contain','scale-down'].includes(getComputedStyle(el).objectFit)) {
+      const scale = Math.min(w / el.naturalWidth, h / el.naturalHeight,
+          getComputedStyle(el).objectFit === 'scale-down' ? 1 : Infinity);
+      const steps = [el.naturalWidth * scale, el.naturalHeight * scale];
+      x += (w - steps[0]) / 2;
+      y += (h - steps[1]) / 2;
+      [w,h] = steps;
+    }
+    return [x,y,x+w,y+h];
+  }).filter(([x,y,r,b]) => r>x && b>y);
+  const limit = canvas.classList.contains('composed') ? 656 : frame.height;
+  const slots = [...canvas.querySelectorAll('.composed-slot')];
+  const overlap = slots.filter(el => el.scrollHeight > el.clientHeight + 3 ||
+    el.scrollWidth > el.clientWidth + 3).map(el => el.classList[1]);
+  const overflow = parts.some(([x,y,r,b]) => y < 0 || x < 0 || r > frame.width + 2 || b > limit + 3);
+  return {cover, parts, width:frame.width, height:frame.height, overflow, overflowing_slots:overlap};
+}"""
+
+
+def measure_layout(page):
+    result = page.evaluate(MEASURE_LAYOUT)
+    rectangles = result.pop("parts")
+    width, height = result.pop("width"), result.pop("height")
+    bottom = max((r[3] for r in rectangles), default=0)
+    bx, by, bw, bh = BODY
+    clipped = [(max(bx, x), max(by, y), min(bx+bw, r), min(by+bh, b)) for x,y,r,b in rectangles]
+    clipped = [r for r in clipped if r[2] > r[0] and r[3] > r[1]]
+    edges = sorted({edge for r in clipped for edge in (r[0], r[2])})
+    area = 0
+    for left, right in zip(edges, edges[1:]):
+        last = by
+        for top, end in sorted((y, b) for x,y,r,b in clipped if x < right and r > left):
+            area += (right-left) * max(0, end-max(top,last))
+            last = max(last, end)
+    return {**result, "bottom_whitespace_ratio": round(max(0, height-bottom)/height, 4) if not result["cover"] else None,
+            "effective_occupancy": round(area / (bw * bh), 4) if not result["cover"] else None}
+
+
+def _layout_loss(metrics):
+    occupancy = metrics["effective_occupancy"]
+    return (int(metrics["overflow"]) + len(metrics["overflowing_slots"]),
+            round(4 * max(0, metrics["bottom_whitespace_ratio"] - .18)
+                  + max(0, .58 - occupancy) + max(0, occupancy - .82), 4))
+
+
+def refine_rendered_layout(deck, directory, palette):
+    """A11/A12: measure candidates in Chromium and persist only measured improvements."""
+    from playwright.sync_api import sync_playwright
+    from zephylo.renderers.deck_html import render_single_slide
+
+    records, slides = [], []
+    with sync_playwright() as engine:
+        browser = engine.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 720})
+        for original in deck.slides:
+            path = directory / f"slide_{original.slide_number:02d}.html"
+
+            def probe():
+                page.goto(path.as_uri(), wait_until="load")
+                page.evaluate("document.fonts.ready")
+                return measure_layout(page)
+
+            def write(blueprint):
+                path.write_text(render_single_slide(blueprint, len(deck.slides), accent=palette.accent,
+                    dialect_name=deck.intent.dialect, appearance=deck.intent.appearance), encoding="utf-8")
+
+            before = final = probe()
+            trials = []
+            selected = original
+            params = original.layout_params
+            if params and (_layout_loss(before)[0] or before["bottom_whitespace_ratio"] > .20 or
+                           not .58 <= before["effective_occupancy"] <= .82):
+                specs = []
+                if params.position != "none":
+                    specs.extend((delta, None) for delta in (-.045, .045))
+                if original.visual_element and params.position in ("right", "bottom"):
+                    specs.append((0, "bottom" if params.position == "right" else "right"))
+                assets = [(ref["kind"], original.table_data if ref["kind"] == "table" else ref,
+                           ref["score"]) for ref in original.layout_assets]
+                for delta, placement in specs:
+                    template, candidate = solve_geometry(original.model_dump(), original.visual_element,
+                        assets, len(original.visual_items), "right" if params.position == "left" else "left",
+                        adjustment=delta, position_override=placement)
+                    variant = original.model_copy(update={"template_id": template, "layout_params": candidate})
+                    write(variant)
+                    observed = probe()
+                    improved = _layout_loss(observed) < _layout_loss(final)
+                    trials.append({"adjustment": delta, "position": candidate.position, "observed": observed,
+                                   "kept": improved})
+                    if improved:
+                        selected, final = variant, observed
+                if params and final["bottom_whitespace_ratio"] > .20 and not _layout_loss(final)[0]:
+                    # Move short copy within its own slot so it finishes lower while
+                    # preserving its local typography and the available capacity.
+                    box = selected.layout_params.text_box
+                    remaining = max(0, box[3] - page_height_of_copy(page, selected, write, probe) - 16)
+                    shift = min(remaining, max(0, (final["bottom_whitespace_ratio"] - .16) * 720))
+                    if shift > 4:
+                        x, y, w, h = box
+                        candidate = selected.layout_params.model_copy(update={"text_box": (x,y+shift,w,h-shift)})
+                        variant = selected.model_copy(update={"layout_params": candidate})
+                        write(variant)
+                        observed = probe()
+                        improved = _layout_loss(observed) < _layout_loss(final)
+                        trials.append({"copy_offset_px": round(shift, 2), "position": candidate.position,
+                                       "observed": observed, "kept": improved})
+                        if improved:
+                            selected, final = variant, observed
+                write(selected)
+            slides.append(selected)
+            records.append({"slide": original.slide_number, "before": before, "after": final, "trials": trials,
+                            "decision": ("cover" if before["cover"] else "needs_repair"
+                                if _layout_loss(final)[0] or final["bottom_whitespace_ratio"] > .20 or
+                                not .58 <= final["effective_occupancy"] <= .82 else "pass")})
+        browser.close()
+    counts = Counter(ref["identity"] for slide in slides for ref in slide.layout_assets)
+    report = {"slides": records, "duplicate_exhibits": {k:v for k,v in counts.items() if v > 1},
+              "adjacent_same_template": [[a.slide_number, b.slide_number] for a,b in zip(slides,slides[1:])
+                                         if a.template_id == b.template_id],
+              "adjacent_same_grammar": [[a.slide_number, b.slide_number] for a,b in zip(slides,slides[1:])
+                                         if a.visual_element and a.visual_element == b.visual_element],
+              "generic_labels": [{"slide": s.slide_number, "label": item["label"]}
+                  for s in slides for item in s.visual_items if PLACEHOLDER.fullmatch(item["label"])]}
+    return deck.model_copy(update={"slides": slides}), report
+
+
+def page_height_of_copy(page, selected, write, probe):
+    write(selected)
+    probe()
+    return page.locator(".composer-copy .text-pane").evaluate("el => el.getBoundingClientRect().height")

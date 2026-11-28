@@ -60,12 +60,11 @@ def _add_picture_fit(
 
 
 
-def _add_result_chart(slide, metrics, accent):
+def _add_result_chart(slide, metrics, accent, bounds=(.65, 1.2, 12, 3.24)):
     data = CategoryChartData()
     data.categories = metrics["labels"]
     data.add_series(metrics["metric"], metrics["values"])
-    chart = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(.65), Inches(1.2),
-                                   Inches(12), Inches(3.24), data).chart
+    chart = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, *(Inches(v) for v in bounds), data).chart
     chart.has_legend = False
     chart.value_axis.minimum_scale = 0
     chart.category_axis.reverse_order = True
@@ -87,22 +86,28 @@ def _add_bullets(
     width: "float",
     height: "float",
     accent: "RGBColor",
+    *,
+    body_font: int | None = None,
 ) -> "None":
     """Add an editable native textbox with takeaway header and bullet points."""
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = box.text_frame
     tf.word_wrap = True
     tf.vertical_anchor = MSO_ANCHOR.TOP
+    if body_font:
+        box.name = "LayoutComposer copy"
+        tf.margin_left = tf.margin_right = Inches(16 / 96)
+        tf.margin_top = Inches(14 / 96)
     first = True
     if takeaway:
         p = tf.paragraphs[0]
         p.text = takeaway
-        p.font.size = Pt(16)
+        p.font.size = Pt((body_font + 2) * .75 if body_font else 16)
         p.font.bold = True
         p.font.color.rgb = accent
         p.space_after = Pt(10)
         first = False
-    for bullet in bullets[:4]:
+    for bullet in (bullets if body_font else bullets[:4]):
         p = tf.paragraphs[0] if first else tf.add_paragraph()
         first = False
         anchor, speech = bullet_parts(bullet)
@@ -113,7 +118,7 @@ def _add_bullets(
             lead.font.bold = True
             lead.font.color.rgb = accent
         p.add_run().text = speech
-        p.font.size = Pt(14)
+        p.font.size = Pt(body_font * .75 if body_font else 14)
         p.font.color.rgb = RGBColor(30, 41, 59)
         p.space_after = Pt(7)
 
@@ -326,6 +331,60 @@ def _arc_text_style(slide, tokens, first_content, cover):
                 run.font.name = paragraph.font.name
 
 
+def _add_composed_body(slide, blueprint, images, chart, accent, tokens, place_picture):
+    params = blueprint.layout_params
+
+    def inches(box):
+        return tuple(value / 96 for value in box)
+
+    _add_bullets(slide, blueprint.takeaway, blueprint.bullets, *inches(params.text_box), accent,
+                 body_font=params.body_font)
+    if blueprint.table_data and params.asset_boxes:
+        x, y, w, h = inches(params.asset_boxes[0])
+        caption = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(.34))
+        paragraph = caption.text_frame.paragraphs[0]
+        paragraph.text = table_caption(blueprint.table_data)
+        paragraph.font.size = Pt(11)
+        if chart:
+            _add_result_chart(slide, chart, accent, (x, y + .34, w, h - .34))
+        else:
+            _add_native_table(slide, blueprint.table_data, x, y + .34, w, h - .34, accent)
+    else:
+        for image, box in zip(images, params.asset_boxes):
+            place_picture(image, *inches(box))
+
+    ink = _rgb(tokens["primitive_ink"]) if tokens else RGBColor(23, 41, 67)
+    fill = _rgb(tokens["primitive_card"]) if tokens else RGBColor(241, 245, 251)
+    for item, box in zip(blueprint.visual_items, params.node_boxes):
+        shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, *(Inches(v) for v in inches(box)))
+        shape.name = "ArcDeck primitive · LayoutComposer node"
+        shape.adjustments[0] = .12
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = fill
+        shape.line.color.rgb = RGBColor(123, 135, 152) if item.get("tone") == "negative" else accent
+        frame = shape.text_frame
+        frame.word_wrap = True
+        frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        frame.margin_left = frame.margin_right = Inches(16 / 96)
+        for index, key in enumerate(("label", "sublabel")):
+            paragraph = frame.paragraphs[0] if not index else frame.add_paragraph()
+            paragraph.text = item[key]
+            paragraph.font.size = Pt(13.5 if index else 15.75)
+            paragraph.font.bold = not index
+            paragraph.font.color.rgb = ink
+            if not index:
+                paragraph.space_after = Pt(6)
+    for box in params.connectors:
+        x, y, w, h = box
+        vertical = h > w
+        shape_type = MSO_SHAPE.DOWN_ARROW if vertical else MSO_SHAPE.RIGHT_ARROW
+        arrow = slide.shapes.add_shape(shape_type, Inches(x / 96), Inches(y / 96), Inches(w / 96), Inches(h / 96))
+        arrow.name = "LayoutComposer connector"
+        arrow.fill.solid()
+        arrow.fill.fore_color.rgb = accent
+        arrow.line.fill.background()
+
+
 def export_deck_pptx(
     deck: "DeckBlueprint",
     out_pptx: "Path",
@@ -426,7 +485,7 @@ def export_deck_pptx(
             def place_picture(image, left, top, width, height):
                 """Preserve the figure and its editable caption in the same slot."""
                 caption = visible_copy(captions.get(image, ""))
-                extra = .48 if caption and tokens else 0
+                extra = .48 if caption and (tokens or bp.layout_params) else 0
                 picture = _add_picture_fit(slide, image, left, top, width, height - extra)
                 if extra:
                     box = slide.shapes.add_textbox(Inches(left), picture.top + picture.height + Inches(.02),
@@ -435,10 +494,12 @@ def export_deck_pptx(
                     paragraph = box.text_frame.paragraphs[0]
                     paragraph.text = caption
                     paragraph.font.size = Pt(10)
-                    paragraph.font.color.rgb = _rgb(tokens["muted"])
+                    paragraph.font.color.rgb = _rgb(tokens["muted"]) if tokens else RGBColor(49, 66, 95)
 
             tpl = bp.template_id
-            if tpl == "T2_ImageRight" and fig_files:
+            if bp.layout_params:
+                _add_composed_body(slide, bp, fig_files, chart, accent, tokens, place_picture)
+            elif tpl == "T2_ImageRight" and fig_files:
                 _add_bullets(slide, bp.takeaway, bp.bullets, .65, 1.25, 4.68, 5.4, accent)
                 place_picture(fig_files[0], 5.63, 1.25, 7.02, 5.4)
             elif tpl == "T3_ImageLeft" and fig_files:

@@ -171,6 +171,9 @@ def build_deck_blueprint(
     tables_by_id: "dict[str, dict[str, Any]] | None" = None,
     intent: "PresentationIntent | None" = None,
     rsi_priors: "dict[str, Any] | None" = None,
+    rst_trees=None,
+    source_figures=(),
+    composer_client=None,
 ) -> "DeckBlueprint":
     """Convert a refined deck outline into a compatibility-checked 14-template DeckBlueprint."""
     active_intent = intent or PresentationIntent()
@@ -188,6 +191,14 @@ def build_deck_blueprint(
             "appearance": ArcDeckAppearance(**(defaults | appearance)),
         })
     raw_slides = list(deck_outline.get("slides", []))
+    if rst_trees is not None:
+        from zephylo.library.layout_composer import compose_slides
+        from zephylo.narrative.figure_matcher import filter_assets
+
+        assets = filter_assets(list(source_figures), list(tables_map.values()))
+        slides = compose_slides(raw_slides, rst_trees, assets["figures"], assets["tables"], composer_client)
+        deck = DeckBlueprint(title=str(deck_outline.get("title", "Presentation")), intent=active_intent, slides=slides)
+        return deck.model_copy(update={"carp_score": evaluate_carp_plus(deck)})
 
     blueprints: list[SlideBlueprint] = []
     prev_tpl: str | None = None

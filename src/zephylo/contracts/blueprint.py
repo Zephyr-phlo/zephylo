@@ -59,6 +59,7 @@ class LayoutParams(StrictModel):
     fraction: float = Field(ge=0, le=1)
     text_box: tuple[float, float, float, float]
     visual_box: tuple[float, float, float, float] | None = None
+    asset_boxes: list[tuple[float, float, float, float]] = Field(default_factory=list)
     node_boxes: list[tuple[float, float, float, float]] = Field(default_factory=list)
     connectors: list[tuple[float, float, float, float]] = Field(default_factory=list)
     body_font: int = Field(ge=18)

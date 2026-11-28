@@ -192,6 +192,51 @@ def _arc_html(appearance, slide_number, cover):
     return ":root{" + ";".join(styles) + "}", metrics, '<div class="arc-ornaments" aria-hidden="true">' + "".join(shapes) + '</div>'
 
 
+
+COMPOSER_CSS = """
+.canvas.composed{position:relative}
+.canvas.composed main{position:absolute;inset:0;display:block;pointer-events:none}
+.composed-slot{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);pointer-events:auto;min-width:0;min-height:0}
+.composed .text-pane{width:100%;min-height:0;padding:14px 16px}
+.composed .text-pane .bullets{font-size:var(--body-font);gap:9px;line-height:1.24}
+.composed .text-pane .takeaway{font-size:calc(var(--body-font) + 2px);margin:0 0 11px;line-height:1.21}
+.composed .img-pane,.composed .result-chart{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+.composed .img-pane img,.composed .result-chart svg{height:0;flex:1;width:100%;min-height:0;max-height:none;object-fit:contain}
+.composed .native-table-wrap{height:100%;display:flex;flex-direction:column;justify-content:center}
+.composed .academic-table th,.composed .academic-table td{padding:4px 8px}
+.composer-node{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;
+color:var(--arc-primitive_ink,#172943);background:var(--arc-primitive_card,#f1f5fb);
+border:1px solid var(--arc-primitive_edge,#bdcee3);border-top:4px solid var(--arc-accent,var(--accent))}
+.composer-node[data-tone=negative]{border-top-color:#7b8798}
+.composer-node strong{font-size:21px;line-height:1.12}
+.composer-node span{font-size:18px;line-height:1.17}
+.composer-arrow{color:var(--arc-accent,var(--accent));font-weight:700;text-align:center;font-size:20px;line-height:14px}
+.composed footer{grid-row:3}
+"""
+
+
+def _layout_slot(box, html, class_name="", attributes=""):
+    x, y, w, h = box
+    style = f"--lx:{x:.3f}px;--ly:{y:.3f}px;--lw:{w:.3f}px;--lh:{h:.3f}px"
+    return f'<div class="composed-slot {class_name}" style="{style}" {attributes}>{html}</div>'
+
+
+def _composed_inner(slide, figures, table_html):
+    params = slide.layout_params
+    text = _render_text_pane(slide)
+    result = [_layout_slot(params.text_box, text, "composer-copy")]
+    assets = [table_html] if table_html else figures
+    for box, content, source in zip(params.asset_boxes, assets, slide.layout_assets):
+        result.append(_layout_slot(box, content, "composer-exhibit",
+                                   f'data-exhibit-id="{escape(source["identity"], quote=True)}"'))
+    for box, item in zip(params.node_boxes, slide.visual_items):
+        label, detail = escape(item["label"]), escape(item["sublabel"])
+        tone = item.get("tone") if item.get("tone") in ("positive", "negative") else "neutral"
+        result.append(_layout_slot(box, f"<strong>{label}</strong><span>{detail}</span>", "composer-node",
+                                   f'data-tone="{tone}" data-layout-node data-spatial="block"'))
+    result.extend(_layout_slot(box, "→", "composer-arrow", 'aria-hidden="true"') for box in params.connectors)
+    return "".join(result)
+
 def render_single_slide(
     slide: "SlideBlueprint",
     total_slides: "int",
@@ -215,6 +260,9 @@ def render_single_slide(
         arc_vars, style_data, decorations = _arc_html(appearance, slide.slide_number, tpl == "T19_TitleSection")
         vars_css += arc_vars
         style_class = " arcdeck"
+    if slide.layout_params:
+        style_class += " composed"
+        vars_css += f":root{{--body-font:{slide.layout_params.body_font}px}}"
     sources_str = " · ".join(s.replace("page_", "p.") for s in slide.source_ids[:5]) or "Source grounded"
     footer = (
         f'<footer data-spatial="block"><span>Sources: {escape(sources_str)}</span>'
@@ -261,7 +309,9 @@ def render_single_slide(
             else ""
         )
 
-        if tpl == "T14_2Text":
+        if slide.layout_params:
+            inner = _composed_inner(slide, figs, table_html)
+        elif tpl == "T14_2Text":
             mid = max(1, len(slide.bullets) // 2)
             inner = _render_text_pane(slide, slide.bullets[:mid]) + _render_text_pane(
                 slide.model_copy(update={"takeaway": ""}), slide.bullets[mid:]
@@ -303,7 +353,7 @@ def render_single_slide(
 
     return (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        f"<title>{escape(slide.title)}</title><style>{vars_css}{DECK_CSS}{ARC_CSS if appearance else ""}</style></head>"
+        f"<title>{escape(slide.title)}</title><style>{vars_css}{DECK_CSS}{ARC_CSS if appearance else ""}{COMPOSER_CSS if slide.layout_params else ""}</style></head>"
         f"<body>{body}</body></html>"
     )
 
