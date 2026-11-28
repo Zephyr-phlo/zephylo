@@ -445,6 +445,15 @@ def _extract_page_tables(
     return extracted
 
 
+def _join_confirmed_title_wraps(title, first_page_text):
+    """Join a line-wrapped word when the first page also spells it without a hyphen."""
+    def recover(match):
+        combined = match[1] + match[2]
+        return combined if re.search(rf"\b{re.escape(combined)}\b", first_page_text, re.I) else match[0]
+
+    return re.sub(r"([^\W\d_]+)-[ \t]*\n[ \t]*([^\W\d_]+)", recover, title)
+
+
 def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
     """Extract page evidence, academic sections, structured tables, and 3x figures."""
     out_dir = Path(out_dir)
@@ -493,7 +502,7 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
             # Preserve all small-cap companions inside the selected largest-font lines.
             y0 = min(span["bbox"][1] for span in title_spans)
             band = fitz.Rect(0, y0 - 2, doc[0].rect.width, title_bottom + 1)
-            title = doc[0].get_text(sort=True, clip=band)
+            title = _join_confirmed_title_wraps(doc[0].get_text(sort=True, clip=band), doc[0].get_text())
         else:
             title = ""
         title = " ".join(clean_pdf_text(title).split())

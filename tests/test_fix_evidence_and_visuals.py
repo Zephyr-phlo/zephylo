@@ -1,11 +1,10 @@
-from pathlib import Path
-
 import pymupdf
 from pptx import Presentation
 
 from zephylo.contracts.blueprint import DeckBlueprint, PresentationIntent, SlideBlueprint
 from zephylo.library.result_exhibits import comparison_chart
 from zephylo.narrative.commitment_coverage import bind_requirements, place_requirements
+from zephylo.narrative.pdf_extractor import _join_confirmed_title_wraps
 from zephylo.narrative.pdf_figures import figure_regions
 from zephylo.renderers.deck_html import render_single_slide
 from zephylo.renderers.pptx_exporter import export_deck_pptx
@@ -65,3 +64,10 @@ def test_bind_and_place_real_edu_without_discarding_unsupported_requirement():
              "bullets": [], "matched_tables": [], "matched_figures": []}
     assert place_requirements([{}, slide], talk, {}, {})[0]["status"] == "placed"
     assert slide["bullets"] == ["**Evidence:** " + proof]
+
+
+
+def test_title_wraps_require_a_confirmed_spelling():
+    assert _join_confirmed_title_wraps("LARGE LAN-\n GUAGE MODELS", "A language model") == "LARGE LANGUAGE MODELS"
+    source = "We use low-rank updates."
+    assert _join_confirmed_title_wraps("LOW-\nRANK UPDATES", source) == "LOW-\nRANK UPDATES"
