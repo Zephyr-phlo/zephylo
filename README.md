@@ -176,6 +176,17 @@ Zephylo v1.2 upgrades the pipeline from single-call extraction to **five special
      PYTHONPATH=src .venv/bin/python scripts/pre_evolve_all.py --modalities poster slide
      ```
    - Users then continue personalizing each isolated space (`Slide / Poster / Web / Video`) via preferences and explicit space feedback (`POST /api/spaces/<modality>/feedback`).
+
+## v2.0 · Full ArcDeck × ReDeck Native Structural Integration
+
+Zephylo v2.0 closes all 8 structural gaps from ArcDeck (13-agent discourse & SlideGen) and ReDeck (Pattern Library & unified repair):
+
+1. **Structured Academic PDF Extraction** (`narrative/pdf_extractor.py`): Small-Caps title recovery, section segmentation (`sections.json`), bordered + booktabs three-line table extraction (`tables.json`), and 3× auto-trimmed figures with geometry orientation (`wide` / `square` / `tall`).
+2. **Semantic Asset Matching & Visual Gap Detection** (`narrative/figure_matcher.py`): binds figures/tables per section and assigns programmatic visual elements so no slide is bare text.
+3. **Section-Level RST + Narrative Refinement Loop** (`narrative/section_rst.py`, `narrative/deck_refiner.py`): builds 8–12 slide arcs with per-slide Speaker Notes through a bounded Critic → Reviser → Judge loop.
+4. **14 Preset Slide Templates × 18 Programmatic Visual Primitives × ReDeck Dialects** (`library/slide_templates.py`, `library/visual_primitives.py`): `T1–T12 + T14 + T19`, automatic `T1→T14` pairing, CARP+ 7-principle critic, zero-baseline SVG bar charts, and academic three-line tables.
+5. **Interactive Multi-Slide Deck + Native Editable `.pptx` Export** (`renderers/deck_html.py`, `renderers/pptx_exporter.py`): exports `slides/index.html` plus a 16:9 widescreen `slides/presentation.pptx` with editable textboxes, native PowerPoint tables, aspect-preserving figures, visual cards, and native Speaker Notes.
+6. **4-Probe Evaluator & `Issue Identity` Unified Repair** (`contracts/issues.py`, `evaluation/probes.py`, `spatial/unified_repair.py`): tracks deterministic `issue_id` resolution across spatial, visual, content, and coherence probes with a bounded 6-step transactional rollback controller.
 - `POST /api/spaces/<modality>/preferences`: validated partial JSON preference update.
 - `POST /api/spaces/<modality>/rsi/evolve`: one isolated, evidence-guided proposal round.
 

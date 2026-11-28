@@ -172,6 +172,27 @@ def run_paper_pipeline(
     progress("extract")
     try:
         pack = extract_source_pack(Path(pdf_path), out)
+        from zephylo.narrative.figure_matcher import match_assets_to_sections
+        from zephylo.narrative.section_rst import parse_sections_rst
+        from zephylo.narrative.deck_refiner import plan_and_refine_deck
+        from zephylo.library import build_deck_blueprint
+        from zephylo.library.visual_primitives import (
+            render_native_table,
+            render_svg_bar_chart,
+        )
+        from zephylo.renderers.deck_html import render_deck
+        from zephylo.renderers.pptx_exporter import export_deck_pptx
+
+        extracted_sections = json.loads((out / "narrative/sections.json").read_text())
+        extracted_tables = json.loads((out / "narrative/tables.json").read_text())
+        extracted_meta = json.loads((out / "narrative/metadata.json").read_text())
+        tables_by_id = {tbl["id"]: tbl for tbl in extracted_tables}
+        matched_assets = match_assets_to_sections(
+            extracted_sections,
+            extracted_meta.get("figures", []),
+            extracted_tables,
+            out_path=out / "narrative/matched_assets.json",
+        )
         kind = archetype(pack.title + " " + pack.sources[0].excerpt[:1500])
         store = (
             Path(rsi_store_dir)
@@ -238,6 +259,7 @@ def run_paper_pipeline(
         repairs = []
         episodes = []
         outputs = {}
+        pptx_output: str | None = None
         save(out / "episode_trace.json", episodes)
         from zephylo.renderers import slide_html, poster_html, web_html
 
@@ -430,33 +452,52 @@ def run_paper_pipeline(
                     marker2 = '<div class="column" data-column="2">'
                     if marker2 in html:
                         html = html.replace(marker2, marker2 + fig2_card, 1)
-            if mode == Mode.SLIDE and metadata.get("figures"):
-                from zephylo.renderers.poster_html import _extract_kpis
-
-                lead_fig = metadata["figures"][0]
-                slide_kpis = _extract_kpis(plan)
-                kpi_banner = (
-                    '<div class="slide-kpi"><strong>'
-                    + escape(slide_kpis[0][0])
-                    + "</strong><span>"
-                    + escape(slide_kpis[0][1])
-                    + "</span></div>"
-                    if slide_kpis
-                    else ""
+                elif extracted_tables:
+                    tbl_html = render_native_table(extracted_tables[0])
+                    chart_html = render_svg_bar_chart(
+                        extracted_tables[0], accent=scoped_colors.accent
+                    )
+                    if tbl_html or chart_html:
+                        tbl_card = (
+                            '<section class="card fig-secondary" data-spatial="block">'
+                            "<h2>Quantitative Results</h2>"
+                            + tbl_html
+                            + chart_html
+                            + "</section>"
+                        )
+                        marker2 = '<div class="column" data-column="2">'
+                        if marker2 in html:
+                            html = html.replace(marker2, marker2 + tbl_card, 1)
+            if mode == Mode.SLIDE:
+                section_rst = parse_sections_rst(
+                    extracted_sections,
+                    client=client,
+                    out_path=out / "narrative/section_rst.json",
                 )
-                fig_panel = (
-                    '<aside class="slide-visual" data-spatial="block">'
-                    + kpi_banner
-                    + '<figure><img src="../'
-                    + escape(lead_fig["path"], quote=True)
-                    + '" alt="'
-                    + escape(clean_caption(lead_fig["caption"], 120), quote=True)
-                    + '"><figcaption>'
-                    + escape(clean_caption(lead_fig["caption"], 120))
-                    + "</figcaption></figure></aside>"
+                target_slide_count = int(preferences.get("slide_target_count", 10))
+                deck_outline = plan_and_refine_deck(
+                    title=pack.title,
+                    rst_trees=section_rst,
+                    matched_assets=matched_assets,
+                    target_slides=target_slide_count,
+                    client=client,
+                    out_path=out / "narrative/deck_outline.json",
                 )
-                html = html.replace("<main>", '<main class="split-layout">', 1)
-                html = html.replace("<!--SLIDE_VISUAL-->", fig_panel, 1)
+                deck_blueprint = build_deck_blueprint(
+                    deck_outline,
+                    tables_by_id=tables_by_id,
+                    rsi_priors=scoped_priors,
+                )
+                render_deck(deck_blueprint, directory, palette=scoped_colors)
+                pptx_path = export_deck_pptx(
+                    deck_blueprint,
+                    directory / "presentation.pptx",
+                    assets_root=out,
+                    accent_hex=scoped_colors.accent,
+                )
+                pptx_output = str(pptx_path)
+                # Keep slide_01.html validated through the spatial repair gate
+                html = path.read_text(encoding="utf-8")
             if mode == Mode.WEB and metadata["figures"]:
                 gallery = (
                     '<section class="card"><h2>Source figures</h2>'
@@ -617,6 +658,7 @@ def run_paper_pipeline(
         return {
             "status": status,
             "outputs": outputs,
+            "pptx": pptx_output,
             "episodes": episodes,
             "policy_id": policy.policy_id,
         }

@@ -131,17 +131,19 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
-          "spatial_clean_rate": 0.5,
-          "efficiency_score": 0.6666666666666666
+          "quiz_retention": 0.7599999999999999,
+          "spatial_clean_rate": 0.6666666666666666,
+          "efficiency_score": 0.7777777777777778
         },
         "episode_ids": [
+          "4320269ea5044c0a99b8391a04f2352f",
           "b1b2565034f74d54b49b4d8f03713433",
           "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
           "upload_8ad241f585c2",
-          "upload_a9325456d5e0"
+          "upload_a9325456d5e0",
+          "v2_live_flashattn"
         ],
         "rules": [
           "每页正文不超过 120 词",
@@ -205,17 +207,19 @@
         "evaluation_status": "measured",
         "scores": {
           "scientific_rigor": 1.0,
-          "quiz_retention": 1.0,
-          "spatial_clean_rate": 0.5,
-          "efficiency_score": 0.6666666666666666
+          "quiz_retention": 0.7599999999999999,
+          "spatial_clean_rate": 0.6666666666666666,
+          "efficiency_score": 0.7777777777777778
         },
         "episode_ids": [
+          "4320269ea5044c0a99b8391a04f2352f",
           "b1b2565034f74d54b49b4d8f03713433",
           "bb93cb29f19b49cf9140f952242f95a4"
         ],
         "evaluation_dataset": [
           "upload_8ad241f585c2",
-          "upload_a9325456d5e0"
+          "upload_a9325456d5e0",
+          "v2_live_flashattn"
         ],
         "rules": [
           "每页正文不超过 120 词",
@@ -226,40 +230,44 @@
       }
     ],
     "history": [],
-    "spatial_clean_rate": 0.75
+    "spatial_clean_rate": 0.7777777777777778
   },
   "recent_runs": [
     {
-      "episode_id": "2925c1279ec44a5e93cf12fd5bc5988e",
-      "paper_id": "pipeline_vggt_verified",
+      "episode_id": "4320269ea5044c0a99b8391a04f2352f",
+      "paper_id": "v2_live_flashattn",
       "mode": "slide",
       "spatial_blockers": 0,
-      "quiz_score": 0.24937304075235112,
+      "quiz_score": 0.27999999999999997,
       "fidelity": 1.0,
       "cost": 0.0,
       "scores": {
         "scientific_rigor": 1.0,
-        "quiz_retention": 0.24937304075235112,
+        "quiz_retention": 0.27999999999999997,
         "spatial_clean_rate": 1.0,
         "efficiency_score": 1.0
       },
       "stage_gradients": {
         "extract": [
-          "Ablation/Trade-off: no grounded answer found; retain an explicit unreported boundary and inspect source pages.",
           "Failure Boundary: no grounded answer found; retain an explicit unreported boundary and inspect source pages."
         ],
         "plan": [
-          "Core Thesis: only 72% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Primary Metric/Comparator: only 27% lexical evidence retained; protect its source-backed nucleus before pruning.",
-          "Key Mechanism: only 25% lexical evidence retained; protect its source-backed nucleus before pruning."
+          "Core Thesis: only 20% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Primary Metric/Comparator: only 20% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Key Mechanism: only 11% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Ablation/Trade-off: only 16% lexical evidence retained; protect its source-backed nucleus before pruning.",
+          "Core Thesis: Mentions IO-aware computation but omits tiling and avoiding materialization of the attention matrix in GPU HBM.",
+          "Primary Metric/Comparator: Omits the GPT-2 medium A100 benchmark and the 7.3 ms versus 41.7 ms runtime comparison.",
+          "Key Mechanism: Omits the running maximum m(x) and normalization statistic ℓ(x) used for blockwise softmax.",
+          "Ablation/Trade-off: Omits the increased computation and reduced HBM traffic trade-off, including all reported values."
         ],
         "render": []
       },
-      "policy_id": "gen0_cv_3d",
+      "policy_id": "slide-baseline",
       "failure_stage": "extract",
       "failure_relation": null,
       "evidence": [
-        "runs/pipeline_vggt_verified/slides/slide_01.html",
+        "benchmarks/runs/v2_live_flashattn/slides/slide_01.html",
         "Deterministic lexical quiz proxy; not human validation"
       ],
       "repairs": []

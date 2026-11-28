@@ -284,6 +284,7 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         "brain_calls": first(["brain_calls.json"]),
         "deliverables": {
             "slides": slides,
+            "pptx": asset(["presentation.pptx"]),
             "poster": asset(["poster_4k.png", "poster_redeck.png"]),
             "web": asset(["web/index.html", "web_vggt/index.html"]),
             "video": asset(["presentation.mp4"]),

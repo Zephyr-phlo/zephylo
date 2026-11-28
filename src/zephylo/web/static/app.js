@@ -327,7 +327,11 @@ function deliverable() {
     container.innerHTML = '<p class="muted">尚未生成此成品</p>';
     return;
   }
-  container.innerHTML = `<p><a href="${url}" target="_blank" rel="noopener">在新窗口打开 ↗</a>　<a href="${url}" download>下载 ↓</a></p>`;
+  const pptxLink =
+    tab === "slides" && deliverables.pptx
+      ? `　<a class="accent-button" style="padding:5px 12px;font-size:12px;text-decoration:none" href="${esc(deliverables.pptx)}" download>下载可编辑 .pptx ↓</a>`
+      : "";
+  container.innerHTML = `<p><a href="${url}" target="_blank" rel="noopener">在新窗口打开 ↗</a>　<a href="${url}" download>下载 ↓</a>${pptxLink}</p>`;
   if (tab === "slides") {
     container.innerHTML += `<div class="tabs"><button id="prev" aria-label="上一页">←</button><span>${slide + 1} / ${deliverables.slides.length}</span><button id="next" aria-label="下一页">→</button></div><iframe class="viewer" title="Slide preview" sandbox="allow-scripts allow-same-origin" src="${url}"></iframe>`;
     const frame = container.querySelector("iframe");
