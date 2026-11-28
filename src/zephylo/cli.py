@@ -56,6 +56,14 @@ def main(argv: "list[str] | None" = None) -> int:
         }
         run.add_argument(flag, *flags.get(key, ()), type=type(choices[0]), choices=choices)
     run.add_argument("--offline", action="store_true")
+    benchmark = commands.add_parser("eval", help="Run fresh fixed-split PDF benchmarks")
+    benchmark.add_argument("--split", choices=["train", "val", "all"], required=True)
+    benchmark.add_argument("--out", type=Path, required=True)
+    benchmark.add_argument("--limit", type=int)
+    benchmark.add_argument("--papers")
+    benchmark.add_argument("--jobs", type=int, default=1)
+    benchmark.add_argument("--offline", action="store_true")
+
     evolve = commands.add_parser("rsi-evolve")
     evolve.add_argument("--store", type=Path, default=Path("data/rsi"))
     pre = commands.add_parser(
@@ -96,6 +104,12 @@ def main(argv: "list[str] | None" = None) -> int:
 
             print(ZephyloRSI(args.store).evolve_once().model_dump_json(indent=2))
             return 0
+        if args.command == "eval":
+            from zephylo.evaluation.benchmark import evaluate
+
+            root = Path(__file__).resolve().parents[2] / "benchmarks/papers"
+            report = evaluate(root, args.out, args.split, args.papers, args.limit, args.jobs, args.offline)
+            return int(any(row["failed"] for row in report["papers"]))
         if args.command == "run":
             from zephylo.pipeline.runner import run_paper_pipeline
 
