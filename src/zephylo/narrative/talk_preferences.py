@@ -1,6 +1,6 @@
 """Defaults and measurable speaker-note targets for a research talk."""
 
-from zephylo.narrative.slide_quality import words
+from zephylo.narrative.slide_quality import similarity, words
 
 DEFAULT_AUDIENCE = "expert peers / advisors"
 DEFAULT_DURATION = 15
@@ -29,6 +29,8 @@ def talk_preferences(values):
 
 def notes_range(contract):
     count, minutes = contract["target_slides"], contract["duration_minutes"]
+    if minutes == DEFAULT_DURATION and 10 <= count <= 12:
+        return 160, 195
     words_per_slide = minutes * SPOKEN_WORDS_PER_MINUTE / count
     return round(words_per_slide * .95), round(words_per_slide * 1.05)
 
@@ -36,10 +38,14 @@ def notes_range(contract):
 def notes_instruction(contract):
     low, high = notes_range(contract)
     minutes = contract["duration_minutes"]
+    target = ("Aim for 175–190 per page and 1,850–2,150 in the 11-slide talk. "
+              if (low, high) == (160, 195) else f"Aim for {minutes * SPOKEN_WORDS_PER_MINUTE} words in total. ")
     return (
-        f"Write {low}–{high} spoken words per slide and about "
-        f"{minutes * SPOKEN_WORDS_PER_MINUTE} words across the full talk. "
-        "Use natural transitions and source-backed interpretations suitable for this audience. "
+        f"Write complete academic speaker notes of {low}–{high} spoken words per slide. " + target +
+        "Bridge from the previous slide, state the slide's claim, walk through the figure or quantitative "
+        "evidence with the comparator and conditions where available, then set up the next slide. "
+        "For the cover use the research question as the opening, and for the final slide close the argument. "
+        "Use named exhibits and supported evidence. Keep technical content and avoid filler. "
     )
 
 

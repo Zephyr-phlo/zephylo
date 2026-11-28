@@ -10,7 +10,7 @@ from zephylo.narrative.contract_planner import copy_valid, plan_contract_deck
 from zephylo.narrative.editorial import editorial_pass
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.talk_preferences import notes_instruction, notes_range, talk_delivery
-from zephylo.narrative.slide_quality import bullet_parts, visible_copy, visible_issues, words
+from zephylo.narrative.slide_quality import bullet_parts, similarity, visible_copy, visible_issues, words
 from zephylo.narrative.talk_contract import BACKGROUND_LABEL, BACKGROUND_PURPOSE, numbers_supported
 from zephylo.library.result_exhibits import OWN_ROW, QUANTITY, comparison_chart, quantitative_title
 from zephylo.library.visual_primitives import table_excerpt
@@ -345,10 +345,76 @@ def release_passes(judge):
 
 
 
+def ask_narrative_judge(client, markdown, packet):
+    return client.complete_json(
+        "A8 Independent Narrative Judge. Evaluate the revised deck independently against the full "
+        "Markdown talk commitment and cited EDU evidence. Return JSON {score:0–10,decision:'pass' "
+        "or 'revise',dimension_scores:{all six keys},must_fix:[{severity:'high'/'medium'/'low',issue, "
+        "details,action,targets:[stable slide_id],requirement_id (when linked to a contract requirement)}],"
+        "green_flags:[specific positive findings],summary}. "
+        f"Six dimension keys: {DIMENSIONS}. Reject unsupported results, major commitment omissions or "
+        "broken progression. Pass only when score is at least 7.5 and there is no high severity must_fix. "
+        "Treat critique as context and independently verify whether the revised artifact resolved it. "
+        + BACKGROUND_REVIEW + "\n"
+        + markdown + "\n" + json.dumps(packet, ensure_ascii=False),
+        dict, role="narrative_judge", timeout=150,
+    )
+
+
+def check_independent_judgment(raw, slides):
+    """Apply shared A8 evidence checks before any generation-specific gates."""
+    findings = (background_findings(slides, raw.get("background_coverage"))
+                if any(slide.get("role") == "intro" for slide in slides)
+                else [{"severity": "high", "issue": f"The deck lacks a {BACKGROUND_LABEL} page."}])
+    result = {**raw, "must_fix": [*raw["must_fix"], *findings]}
+    result["independent_passed"] = release_passes(result)
+    return result
+
+
+def supplement_speaker_notes(draft, evidence, low, high):
+    """Complete short notes using distinct, intact sentences from linked evidence."""
+    from zephylo.narrative.commitment_builder import source_sentences
+    import re
+
+    lines = [line for line in re.split(r"(?<=[.!?])\s+(?=[A-Z])", draft) if line.strip()]
+    if len(words(draft)) > high:
+        kept = []
+        for line in lines:
+            if len(words(" ".join([*kept, line]))) > high:
+                break
+            kept.append(line)
+        if len(words(" ".join(kept))) >= low:
+            return " ".join(kept) + ("" if kept[-1][-1] in ".!?" else ".")
+        return draft
+    # The evidence pack ends with structured exhibit JSON. It is kept for numeric
+    # validation but excluded from the spoken fallback.
+    text = evidence.split(" [{", 1)[0].split(" []", 1)[0]
+    for candidate in source_sentences(visible_copy(text)):
+        if not candidate.endswith((".", "!", "?")) or not 8 <= len(words(candidate)) <= 48:
+            continue
+        if any(mark in candidate for mark in ("{", "}", "[", "]", " ∈ ", " = ")) or any(
+            similarity(candidate, line) > .55 for line in lines
+        ):
+            continue
+        insert_at = len(lines)
+        if lines and re.match(r"^(?:Next|Now|With that|This leads)", lines[-1], re.I):
+            insert_at -= 1
+        extended = [*lines[:insert_at], candidate, *lines[insert_at:]]
+        length = len(words(" ".join(extended)))
+        if length > high:
+            continue
+        lines = extended
+        if length >= min(high, low + 12):
+            break
+    return " ".join(lines) or draft
+
+
 def prepare_speaker_notes(slides, contract, client, evidence):
     """Regenerate incomplete notes using the linked paper evidence before A6 review."""
     low, high = notes_range(contract)
     targets = {slide["slide_id"]: slide for slide in slides if not low <= len(words(slide["speaker_notes"])) <= high}
+    if not targets and sum(len(words(s["speaker_notes"])) for s in slides) / 140 < contract["duration_minutes"] * .85:
+        targets = {s["slide_id"]: s for s in slides if len(words(s["speaker_notes"])) < min(high, low + 12)}
     if not targets:
         return []
     context = {sid: {"title": slide["title"], "takeaway": slide["takeaway"],
@@ -363,14 +429,22 @@ def prepare_speaker_notes(slides, contract, client, evidence):
     )
     notes = raw.get("notes") if isinstance(raw, dict) else None
     if not isinstance(notes, dict):
-        return []
+        notes = {}
     changes = []
     for sid, slide in targets.items():
         candidate = notes.get(sid)
-        if (isinstance(candidate, str) and low <= len(words(candidate)) <= high
-                and numbers_supported(candidate, context[sid]["evidence"])):
+        grounding = context[sid]["evidence"]
+        before = slide["speaker_notes"]
+        if not isinstance(candidate, str) or not numbers_supported(candidate, grounding):
+            candidate = before
+        candidate = supplement_speaker_notes(candidate, grounding, low, high)
+        if not low <= len(words(candidate)) <= high:
+            supplemented = supplement_speaker_notes(before, grounding, low, high)
+            if low <= len(words(supplemented)) <= high:
+                candidate = supplemented
+        if low <= len(words(candidate)) <= high and candidate.strip() != before:
             changes.append({"slide": slide["slide_number"], "field": "speaker_notes", "operation": "tighten",
-                            "before": slide["speaker_notes"], "after": candidate.strip()})
+                            "before": before, "after": candidate.strip()})
             slide["speaker_notes"] = candidate.strip()
     return changes
 
@@ -605,6 +679,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         if talk.get("must_include"):
             coverage = place_requirements(slides, talk, tables, figures)
         apply_result_story(slides, contract, tables)
+        if online and changes:
+            changes.extend(prepare_speaker_notes(slides, talk, client, slide_evidence))
         apply_commitment_cards()
         structural_issues = []
         inventory = Counter(pid for slide in slides[1:] for pid in slide["paragraph_ids"])
@@ -622,31 +698,15 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         judge_status = "independent_rule_review"
         raw = None
         if online:
-            raw = client.complete_json(
-                "A8 Independent Narrative Judge. Evaluate the revised deck independently against the full "
-                "Markdown talk commitment and cited EDU evidence. Return JSON {score:0–10,decision:'pass' "
-                "or 'revise',dimension_scores:{all six keys},must_fix:[{severity:'high'/'medium'/'low',issue, "
-                "details,action,targets:[stable slide_id],requirement_id (when linked to a contract requirement)}],"
-                "green_flags:[specific positive findings],summary}. "
-                f"Six dimension keys: {DIMENSIONS}. Reject unsupported results, major commitment omissions or "
-                "broken progression. Pass only when score is at least 7.5 and there is no high severity must_fix. "
-                "Treat critique as context and independently verify whether the revised artifact resolved it. "
-                + BACKGROUND_REVIEW + "\n"
-                + markdown + "\n" + json.dumps({
-                    "slides": with_exhibits(slides), "priority_fixes": fixes, "quotas": planning["quotas"],
-                    "commitment_coverage": coverage,
-                    "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
-                    "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
-                }, ensure_ascii=False),
-                dict, role="narrative_judge", timeout=150,
-            )
+            raw = ask_narrative_judge(client, markdown, {
+                "slides": with_exhibits(slides), "priority_fixes": fixes, "quotas": planning["quotas"],
+                "commitment_coverage": coverage,
+                "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
+                "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
+            })
             judge_status = client.last_status
         if valid_judgment(raw):
-            judge = raw
-            if any(slide.get("role") == "intro" for slide in slides):
-                structural_issues.extend(background_findings(slides, judge.get("background_coverage")))
-            else:
-                structural_issues.append({"severity": "high", "issue": f"The deck lacks a {BACKGROUND_LABEL} page."})
+            judge = check_independent_judgment(raw, slides)
         elif online:
             judge = {"score": 0, "decision": "revise", "dimension_scores": dict.fromkeys(DIMENSIONS, 0),
                      "must_fix": [{"severity": "high", "issue": "Independent judgment unavailable or invalid."}],

@@ -96,6 +96,8 @@ def _evaluate_one(task):
     if rounds:
         judge = rounds[-1].get("judge") or {}
         row["narrative"] = {"passed": outline.get("passed"), "rounds": len(rounds), "score": judge.get("score"),
+                            "independent_passed": judge.get("independent_passed"),
+                            "judge_status": rounds[-1].get("judge_status"),
                             "must_fix": judge.get("must_fix", [])}
         row["narrative"]["must_fix_categories_all_rounds"] = dict(Counter(
             a8_issue_category(fix["issue"])
@@ -159,6 +161,8 @@ def write_report(out, report):
         "style": {key: sum(row.get("style", {}).get(key, 0) for row in scored)
                   for key in ("visual_pages", "visual_pages_at_target")},
         "a8_must_fix_categories_all_rounds": dict(a8_categories),
+        "a8_independent_pass": sum(row.get("narrative", {}).get("independent_passed") is True for row in rows),
+        "a8_independent_scored": sum(row.get("narrative", {}).get("independent_passed") is not None for row in rows),
         "review_calls": review_counts,
         "talk_delivery": {gate: sum(bool((row.get("talk_delivery") or {}).get(gate)) for row in rows)
                           for gate in ("page_range_pass", "duration_pass")},
@@ -199,6 +203,7 @@ def write_report(out, report):
     lines += ["", "## Rendered visual focus", "",
               f"- Visual pages meeting the main visual area target: {style['visual_pages_at_target']}/{style['visual_pages']}",
               "- Page details are in rendered_quality.json.",
+              f"- Independently judged A8 passes: {summary['a8_independent_pass']}/{summary['a8_independent_scored']}",
               "", "## A8 findings across all rounds", ""]
     lines.extend(f"- {kind}: {count}" for kind, count in sorted(a8_categories.items()))
     for key in ("elapsed_seconds", "calls"):

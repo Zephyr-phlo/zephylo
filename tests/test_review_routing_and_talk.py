@@ -47,7 +47,7 @@ def test_talk_default_and_delivery_measurements(tmp_path):
     assert manager.read("slide", "preferences")["slide_target_count"] == 11
     edited = manager.save_preferences("slide", {"target_audience": "Lab members", "duration_minutes": 18})
     assert (edited["target_audience"], edited["duration_minutes"]) == ("Lab members", 18)
-    assert notes_range({"duration_minutes": 15, "target_slides": 11}) == (181, 200)
+    assert notes_range({"duration_minutes": 15, "target_slides": 11}) == (160, 195)
     delivery = talk_delivery([{"speaker_notes": "evidence " * 191}] * 11, 15)
     assert delivery["page_range_pass"] and delivery["duration_pass"]
     assert delivery["estimated_minutes"] == 15.01

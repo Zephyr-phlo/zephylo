@@ -65,7 +65,7 @@ def _add_result_chart(slide, metrics, accent):
     data.categories = metrics["labels"]
     data.add_series(metrics["metric"], metrics["values"])
     chart = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(.65), Inches(1.2),
-                                   Inches(12), Inches(3.06), data).chart
+                                   Inches(12), Inches(3.24), data).chart
     chart.has_legend = False
     chart.value_axis.minimum_scale = 0
     chart.category_axis.reverse_order = True
@@ -439,16 +439,16 @@ def export_deck_pptx(
 
             tpl = bp.template_id
             if tpl == "T2_ImageRight" and fig_files:
-                _add_bullets(slide, bp.takeaway, bp.bullets, 0.65, 1.25, 5.5, 5.1, accent)
-                place_picture(fig_files[0], 6.45, 1.25, 6.2, 5.1)
+                _add_bullets(slide, bp.takeaway, bp.bullets, .65, 1.25, 4.68, 5.4, accent)
+                place_picture(fig_files[0], 5.63, 1.25, 7.02, 5.4)
             elif tpl == "T3_ImageLeft" and fig_files:
-                place_picture(fig_files[0], 0.65, 1.25, 6.2, 5.1)
-                _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.25, 5.55, 5.1, accent)
+                place_picture(fig_files[0], .65, 1.25, 7.02, 5.4)
+                _add_bullets(slide, bp.takeaway, bp.bullets, 7.97, 1.25, 4.68, 5.4, accent)
             elif tpl == "T4_ImageTop":
                 text_top = 4.65
                 if chart:
                     _add_result_chart(slide, chart, accent)
-                    text_top = 4.34
+                    text_top = 4.57
                 elif bp.table_data:
                     caption = slide.shapes.add_textbox(Inches(.65), Inches(1.25), Inches(12), Inches(.43))
                     caption.text_frame.word_wrap = True
@@ -457,12 +457,11 @@ def export_deck_pptx(
                     paragraph.font.size = Pt(11)
                     paragraph.font.color.rgb = RGBColor(49, 66, 95)
                     rows = table_excerpt(bp.table_data)[1]
-                    table_height = min(2.45, .37 * (len(rows) + 1)) if tokens else 2.45
+                    table_height = min(2.69, .37 * (len(rows) + 1))
                     _add_native_table(slide, bp.table_data, .65, 1.8, 12, table_height, accent)
-                    if tokens:
-                        text_top = 1.8 + table_height + .23
+                    text_top = 4.65
                 elif fig_files:
-                    place_picture(fig_files[0], 0.65, 1.25, 12.0, 3.0)
+                    place_picture(fig_files[0], 0.65, 1.25, 12.0, 3.24)
                 _add_bullets(slide, bp.takeaway, bp.bullets, .65, text_top, 12, 6.65 - text_top, accent)
             elif tpl == "T7_2x2_BottomImage" and fig_files:
                 _add_bullets(slide, bp.takeaway, bp.bullets[:1], .65, 1.25, 5.75, 2.25, accent)

@@ -32,9 +32,12 @@ header h1{font-size:28px;line-height:1.18;margin:0;color:#0F172A;letter-spacing:
 main{min-height:0;display:grid;gap:26px;align-items:stretch}
 .tpl-t1 main{grid-template-columns:1fr;grid-template-rows:auto 1fr}
 .tpl-t14 main{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}.tpl-t14 .ve-box{grid-column:1/-1}
-.tpl-t2 main{grid-template-columns:0.86fr 1.14fr}
-.tpl-t3 main{grid-template-columns:1.14fr 0.86fr}
-.tpl-t4 main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;gap:13px}
+.tpl-t2 main{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.tpl-t3 main{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.tpl-t4 main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:13px}
+.top-exhibit{display:flex;min-height:0;flex-direction:column;align-items:stretch}
+.top-exhibit>.img-pane,.top-exhibit>.result-chart{min-height:0;flex:1}
+.top-exhibit>.result-chart{display:flex;flex-direction:column}
 .tpl-t5 main,.tpl-t6 main,.tpl-t7 main,.tpl-t8 main{grid-template-columns:1fr 1fr;grid-template-rows:1.15fr 0.85fr}
 .tpl-t11 main{grid-template-columns:0.9fr 1.1fr}
 .tpl-t12 main{grid-template-columns:1.1fr 0.9fr}
@@ -48,7 +51,7 @@ main{min-height:0;display:grid;gap:26px;align-items:stretch}
 .img-stack{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
 .img-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:16px;min-width:0;min-height:0}
 .img-pane img,.img-stack img,.img-row img{max-width:100%;max-height:390px;object-fit:contain;border-radius:8px;background:#FFFFFF}
-.tpl-t4 .img-pane img{max-height:310px}
+.tpl-t2 .img-pane img,.tpl-t3 .img-pane img,.tpl-t4 .img-pane img{width:100%;max-height:none;flex:1}
 .tpl-t5 .img-pane img,.tpl-t11 .img-stack img,.tpl-t12 .img-stack img{max-height:210px}
 figcaption{font-size:13px;color:#475569;text-align:center;line-height:1.35}
 .ve-box{width:100%;min-height:0}
@@ -83,7 +86,7 @@ figcaption{font-size:13px;color:#475569;text-align:center;line-height:1.35}
 .academic-table tr.best-row td{font-weight:700;color:var(--accent);background:#F8FAFC;border-bottom:2px solid #0F172A}
 .svg-chart-wrap{width:100%;max-height:220px}
 .result-chart{margin:0;padding:6px 16px;background:var(--arc-card,#fff);border-radius:12px}
-.result-chart svg{width:100%;height:clamp(226px,40vh,300px);fill:var(--arc-ink,#10213a)}
+.result-chart svg{width:100%;height:100%;min-height:0;flex:1;fill:var(--arc-ink,#10213a)}
 [data-metric-emphasis]{color:var(--arc-accent,var(--accent));font-weight:750}
 footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569;border-top:1px solid #E2E8F0;padding-top:6px}
 
@@ -97,7 +100,7 @@ header h1{font-size:33px;line-height:1.12}
 .tpl-t2 .img-pane,.tpl-t3 .img-pane{justify-content:flex-start;align-self:stretch}
 figure.img-pane{margin:0;background:#fff;border:1px solid #e0e7f1;border-radius:12px;padding:10px}
 .img-pane img{min-height:0;flex:0 1 auto}
-.tpl-t4 .img-pane img{max-height:310px}
+.tpl-t2 .img-pane img,.tpl-t3 .img-pane img,.tpl-t4 .img-pane img{width:100%;max-height:none;flex:1}
 .tpl-t5 .img-pane img,.tpl-t6 .img-pane img,.tpl-t7 .img-pane img,.tpl-t8 .img-pane img,.tpl-t10 .img-pane img{max-height:207px}
 .tpl-t14 main{grid-template-rows:auto auto;align-content:start}
 .tpl-t1 main{grid-template-rows:auto auto;align-content:start;gap:28px}
@@ -269,7 +272,7 @@ def render_single_slide(
             inner = figs[0] + _render_text_pane(slide)
         elif tpl == "T4_ImageTop":
             top = table_html if table_html else (figs[0] if figs else ve_html)
-            inner = f"<div>{top}</div>" + _render_text_pane(slide)
+            inner = f'<div class="top-exhibit">{top}</div>' + _render_text_pane(slide)
         elif tpl in ("T5_TwoImages2", "T6_2x2_TopImage", "T7_2x2_BottomImage"):
             graphic = '<div class="img-row" style="grid-column:1/-1">' + "".join(figs[:2]) + '</div>'
             if tpl == "T5_TwoImages2":
