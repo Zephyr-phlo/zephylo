@@ -43,7 +43,13 @@ def main(argv: "list[str] | None" = None) -> int:
     run = commands.add_parser("run", help="Execute the complete PDF pipeline")
     run.add_argument("pdf", type=Path)
     run.add_argument("--out", type=Path, required=True)
+    run.add_argument("--pipeline", choices=["v3", "legacy"], default="v3")
     run.add_argument("--mode", choices=["all", "slide", "poster", "web", "video"], default="all")
+    run.add_argument("--target-slides", type=int, default=11)
+    run.add_argument("--audience", default="expert conference audience")
+    run.add_argument("--minutes", type=int, default=15)
+    run.add_argument("--confirm-outline", action="store_true")
+    run.add_argument("--no-inspect", action="store_true")
     run.add_argument(
         "--palette", choices=["auto", "bio-teal", "crimson", "indigo", "slate"], default="auto"
     )
@@ -160,14 +166,32 @@ def main(argv: "list[str] | None" = None) -> int:
             report = evaluate(root, args.out, args.split, args.papers, args.limit, args.jobs, args.offline)
             return int(any(row["failed"] for row in report["papers"]))
         if args.command == "run":
+            modalities = (
+                ("slide", "poster", "web", "video") if args.mode == "all" else (args.mode,)
+            )
+            if args.pipeline == "v3":
+                from zephylo.pipeline.v3.runner import run_v3_pipeline
+
+                result = run_v3_pipeline(
+                    args.pdf,
+                    args.out,
+                    modalities=modalities,
+                    target_slides=args.target_slides,
+                    audience=args.audience,
+                    minutes=args.minutes,
+                    confirm_outline=args.confirm_outline,
+                    inspect=not args.no_inspect,
+                    deterministic_tts=args.offline,
+                )
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["status"] in ("complete", "awaiting_confirmation") else 1
+
             from zephylo.pipeline.runner import run_paper_pipeline
 
             result = run_paper_pipeline(
                 args.pdf,
                 args.out,
-                modalities=(
-                    ("slide", "poster", "web", "video") if args.mode == "all" else (args.mode,)
-                ),
+                modalities=modalities,
                 palette=args.palette,
                 offline=args.offline,
                 rsi_store_dir=args.rsi_store,
