@@ -1,26 +1,64 @@
-"""Zephylo poster html: Swiss Editorial 3-column academic poster with KPI strip."""
+"""Zephylo poster html: Structured binary-tree academic poster with KPI banner and closed-loop geometry repair."""
 
-import re
-from typing import TYPE_CHECKING
+from dataclasses import asdict, dataclass
 from html import escape
-from zephylo.renderers.common import card, document, heading, evidence_footer, check_compatibility
+import json
+from pathlib import Path
+import re
+from typing import TYPE_CHECKING, Any
+
+from playwright.sync_api import sync_playwright
+
+from zephylo.contracts.narrative import Mode
+from zephylo.renderers.common import card, check_compatibility, document, evidence_footer, heading
+from zephylo.renderers.multimodal_core import (
+    FigureAsset,
+    KPIItem,
+    MultimodalBundle,
+    TableAsset,
+    load_multimodal_bundle,
+    render_clean_table_html,
+    render_zero_baseline_chart_svg,
+    strip_markdown_bold,
+    truncate_sentence,
+)
+from zephylo.spatial.engine import SpatialEngine
 
 if TYPE_CHECKING:
-    from zephylo.contracts.narrative import NarrativePlan
     from zephylo.contracts.design import DesignProgram
+    from zephylo.contracts.narrative import NarrativePlan
+
+A0_WIDTH_PT: float = (1189.0 / 25.4) * 72.0
+POSTER_WIDTH_PX: int = 2000
+POSTER_HEIGHT_PX: int = 1415
+PT_PER_CSS_PX: float = A0_WIDTH_PT / POSTER_WIDTH_PX
 
 
-def _extract_kpis(plan: "NarrativePlan") -> "list[tuple[str, str]]":
-    """Extract up to 3 distinct, grounded quantitative highlights across nodes."""
+@dataclass
+class PosterTuning:
+    """Parameterized CSS geometry knobs adjusted by the closed-loop repair controller."""
+
+    body_px: float = 17.0
+    h2_px: float = 21.5
+    line_height: float = 1.36
+    card_pad_y: float = 14.0
+    card_pad_x: float = 18.0
+    grid_gap: float = 16.0
+    hero_img_h: float = 315.0
+    side_img_h: float = 235.0
+    bullet_chars: int = 155
+    table_rows: int = 5
+
+
+def _extract_legacy_kpis(plan: "NarrativePlan") -> list[tuple[str, str]]:
+    """Extract up to 3 grounded quantitative highlights from a legacy NarrativePlan."""
     kpis: list[tuple[str, str]] = []
     seen_labels: set[str] = set()
     delta_pat = re.compile(
         r"(?:from\s+)?(\d+(?:\.\d+)?)\s*(?:GB|ms|%|×|x)?\s*(?:to|→|-)\s*(\d+(?:\.\d+)?\s*(?:GB|ms|%|×|x|TB/s|GFLOPs))\b",
         re.I,
     )
-    single_pat = re.compile(
-        r"\b(\d+(?:\.\d+)?\s*(?:%|×|x|GB|ms|TB/s|GFLOPs))\b"
-    )
+    single_pat = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:%|×|x|GB|ms|TB/s|GFLOPs))\b")
     for node in plan.nodes:
         if node.title in seen_labels:
             continue
@@ -38,31 +76,26 @@ def _extract_kpis(plan: "NarrativePlan") -> "list[tuple[str, str]]":
     return kpis
 
 
-def render(plan: "NarrativePlan", program: "DesignProgram") -> "str":
-    """Render the validated narrative and design program as a Swiss Editorial poster."""
-    check_compatibility(plan, program)
+def _render_legacy_poster(plan: "NarrativePlan", program: "DesignProgram") -> str:
+    """Render legacy 3-column poster when v2.2 narrative bundle is absent."""
     columns: list[list[str]] = [[], [], []]
     loads = [0, 0, 0]
     for node in plan.nodes:
         target = min(range(3), key=lambda i: loads[i])
         columns[target].append(card(node))
         loads[target] += node.word_cost
-    for column_index, column in enumerate(columns):
-        if not column:
-            column.append(
+    for col in columns:
+        if not col:
+            col.append(
                 '<section class="card" data-spatial="block"><h2>Source Provenance</h2><p>'
                 + escape(plan.sources[0].locator)
                 + '</p><span class="cite">Verified excerpt</span></section>'
             )
-    kpis = _extract_kpis(plan)
+    kpis = _extract_legacy_kpis(plan)
     kpi_html = (
         '<section class="kpi-strip" data-spatial="block">'
         + "".join(
-            '<div class="kpi-item"><strong>'
-            + escape(val)
-            + "</strong><span>"
-            + escape(label)
-            + "</span></div>"
+            f'<div class="kpi-item"><strong>{escape(val)}</strong><span>{escape(label)}</span></div>'
             for val, label in kpis
         )
         + "</section>"
@@ -72,36 +105,1044 @@ def render(plan: "NarrativePlan", program: "DesignProgram") -> "str":
     rows_css = "108px 92px 1fr 40px" if kpis else "114px 1fr 40px"
     css = f""".canvas{{width:2000px;height:1415px;padding:40px 56px 32px;display:grid;grid-template-rows:{rows_css};gap:22px;background:#FFFFFF}}
     header{{display:flex;flex-direction:column;justify-content:center;gap:4px;border-bottom:3px solid var(--accent);padding-bottom:10px}}
-    .eyebrow{{font-size:13px;font-weight:700;letter-spacing:0.16em;color:var(--accent)}}
+    .eyebrow{{font-size:15px;font-weight:700;letter-spacing:0.14em;color:var(--accent)}}
     header h1{{font-size:40px;line-height:1.12;margin:0;color:#0F172A;letter-spacing:-0.02em;overflow-wrap:anywhere}}
     .kpi-strip{{display:grid;grid-template-columns:repeat({max(1, len(kpis))},minmax(0,1fr));gap:22px;align-items:stretch}}
     .kpi-item{{background:#F8FAFC;border-left:4px solid var(--accent);border-radius:6px;padding:12px 20px;display:flex;flex-direction:column;justify-content:center;gap:3px}}
-    .kpi-item strong{{font-size:38px;line-height:1.05;color:var(--accent);letter-spacing:-0.02em}}
+    .kpi-item strong{{font-size:36px;line-height:1.05;color:var(--accent);letter-spacing:-0.02em}}
     .kpi-item span{{font-size:16px;color:#475569;font-weight:600}}
-    main{{display:grid;grid-template-columns:0.92fr 1.36fr 1.06fr;gap:32px;min-height:0;align-items:stretch}}
+    main{{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:32px;min-height:0;align-items:stretch}}
     .column{{display:flex;flex-direction:column;gap:18px;min-width:0}}
-    .column .card{{flex:1;background:#FFFFFF;border:0;border-top:1px solid #CBD5E1;padding:14px 0 4px;display:flex;flex-direction:column;gap:8px;min-height:0}}
-    .card.fig-hero{{flex:1.75;background:#FFFFFF;border:0;border-top:3px solid var(--accent);padding:14px 0 6px}}
-    .card.fig-secondary{{flex:1.35;background:#FFFFFF;border:0;border-top:1px solid #CBD5E1;padding:14px 0 6px}}
-    .card h2{{font-size:26px;line-height:1.2;color:#0F172A;margin:0;letter-spacing:-0.01em}}
-    .card.fig-hero h2{{color:var(--accent);font-size:28px}}
-    .card p{{font-size:21px;line-height:1.46;margin:0;color:#334155}}
-    .card figure{{margin:2px 0 0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0}}
-    .card figure img{{width:100%;max-height:540px;object-fit:contain;border-radius:6px;background:#FFFFFF}}
-    .card.fig-secondary figure img{{max-height:400px}}
-    .card figcaption{{font-size:14px;line-height:1.35;color:#475569;text-align:center}}
-    footer{{border-top:1px solid #E2E8F0;padding-top:8px;align-self:stretch;font-size:13px;color:#475569}}.cite{{font-size:13px;color:#475569;margin-top:4px}}"""
+    .column .card{{flex:1;background:#FFFFFF;border:0;border-top:2px solid #CBD5E1;padding:14px 0 4px;display:flex;flex-direction:column;gap:8px;min-height:0}}
+    .card h2{{font-size:25px;line-height:1.2;color:#0F172A;margin:0;letter-spacing:-0.01em}}
+    .card p{{font-size:20px;line-height:1.44;margin:0;color:#334155}}
+    footer{{border-top:1px solid #E2E8F0;padding-top:8px;align-self:stretch;font-size:15px;color:#475569}}
+    .cite{{font-size:15px;color:#475569;margin-top:4px}}"""
     body = (
         '<div class="canvas" data-canvas="poster">'
         + heading(plan)
         + kpi_html
         + "<main>"
         + "".join(
-            '<div class="column" data-column="' + str(column_index) + '">' + "".join(col) + "</div>"
-            for column_index, col in enumerate(columns)
+            f'<div class="column" data-column="{idx}">{"".join(col)}</div>'
+            for idx, col in enumerate(columns)
         )
         + "</main>"
         + evidence_footer(plan)
         + "</div>"
     )
     return document(plan.title, program, css, body)
+
+
+def _fig_number_key(fig: FigureAsset) -> str:
+    """Extract canonical 'Figure N' prefix to prevent duplicate sub-crop selection."""
+    m = re.match(r"(?i)^fig(?:ure|\.)?\s*(\d+)", fig.caption)
+    return f"fig_{m.group(1)}" if m else fig.id
+
+
+def _select_poster_exhibits(
+    bundle: MultimodalBundle,
+    accent: str = "#4338CA",
+) -> tuple[FigureAsset | None, FigureAsset | None, FigureAsset | None, TableAsset | None, TableAsset | None]:
+    """Assign hero method figure, secondary concept figure, and experimental figure/tables without duplication."""
+    used_figs: set[str] = set()
+    used_fig_nums: set[str] = set()
+
+    def mark(fig: FigureAsset | None) -> None:
+        if fig is not None:
+            used_figs.add(fig.id)
+            used_fig_nums.add(_fig_number_key(fig))
+
+    method_figs = sorted(
+        [f for f in bundle.figures if f.role == "method"],
+        key=lambda f: (
+            1 if re.search(r"overview|architecture|condition", f.caption, re.I) else 0,
+            1 if f.match_score > 0 else 0,
+            -abs(f.aspect_ratio - 1.8),
+        ),
+        reverse=True,
+    )
+    hero_fig = method_figs[0] if method_figs else (bundle.figures[0] if bundle.figures else None)
+    mark(hero_fig)
+
+    exp_candidates = [
+        f
+        for f in bundle.figures
+        if f.id not in used_figs and _fig_number_key(f) not in used_fig_nums and f.role in ("experiments", "ablation")
+    ]
+    if not exp_candidates:
+        exp_candidates = [f for f in bundle.figures if f.id not in used_figs and _fig_number_key(f) not in used_fig_nums]
+    exp_fig = (
+        sorted(exp_candidates, key=lambda f: (f.match_score, 1 if 0.8 <= f.aspect_ratio <= 3.6 else 0), reverse=True)[0]
+        if exp_candidates
+        else None
+    )
+    mark(exp_fig)
+
+    intro_candidates = [
+        f
+        for f in bundle.figures
+        if f.id not in used_figs and _fig_number_key(f) not in used_fig_nums and 0.75 <= f.aspect_ratio <= 3.8
+    ]
+    concept_fig = (
+        sorted(intro_candidates, key=lambda f: (f.match_score, 1 if len(f.caption) < 340 else 0), reverse=True)[0]
+        if intro_candidates
+        else None
+    )
+
+    main_tbl: TableAsset | None = None
+    sec_tbl: TableAsset | None = None
+    if bundle.tables:
+        scored_tbls = sorted(
+            bundle.tables,
+            key=lambda t: (
+                1 if bool(render_zero_baseline_chart_svg(t, accent=accent)) else 0,
+                1 if re.search(r"compar|state.of.the.art|bleu|fid|imagenet|accuracy", t.caption, re.I) else 0,
+                t.match_score,
+            ),
+            reverse=True,
+        )
+        main_tbl = scored_tbls[0]
+        if len(scored_tbls) > 1:
+            # Prefer architectural complexity or variant table for secondary exhibit
+            rest_tbls = scored_tbls[1:]
+            sec_tbl = sorted(
+                rest_tbls,
+                key=lambda t: (1 if len(t.headers) <= 6 and len(t.rows) <= 8 else 0, t.match_score),
+                reverse=True,
+            )[0]
+    return hero_fig, concept_fig, exp_fig, main_tbl, sec_tbl
+
+
+def _render_bullet_list(items: list[str], max_items: int, max_chars: int) -> str:
+    """Render concise bold-lead bullets for poster zones."""
+    lis: list[str] = []
+    for raw in items[:max_items]:
+        lead, body = strip_markdown_bold(raw)
+        clipped = truncate_sentence(body, max_chars)
+        if lead:
+            lis.append(f"<li><strong>{escape(lead)}:</strong> {escape(clipped)}</li>")
+        else:
+            lis.append(f"<li>{escape(clipped)}</li>")
+    return f'<ul class="zone-bullets">{"".join(lis)}</ul>' if lis else ""
+
+
+def _render_process_svg(bundle: MultimodalBundle, accent: str) -> str:
+    """Render a crisp 3-stage vector architecture pipeline when fewer than 3 figures exist."""
+    stages = [
+        ("01 · Bottleneck & Input", truncate_sentence(bundle.problem_statement, 56)),
+        ("02 · Core Mechanism", truncate_sentence(bundle.method_summary, 56)),
+        ("03 · Verified Scope", truncate_sentence(bundle.one_line_gist, 56)),
+    ]
+    boxes: list[str] = []
+    for idx, (head, desc) in enumerate(stages):
+        y = 14 + idx * 78
+        boxes.append(
+            f'<rect x="14" y="{y}" width="492" height="62" rx="8" fill="#FFFFFF" stroke="{accent}" stroke-width="2"/>'
+            f'<text x="30" y="{y + 25}" font-size="15" font-weight="700" fill="{accent}">{escape(head)}</text>'
+            f'<text x="30" y="{y + 47}" font-size="14.5" fill="#1E293B">{escape(desc[:58])}</text>'
+        )
+        if idx < 2:
+            boxes.append(
+                f'<line x1="260" y1="{y + 62}" x2="260" y2="{y + 78}" stroke="{accent}" stroke-width="2.5"/>'
+            )
+    return (
+        '<div class="svg-chart-wrap" data-spatial="block">'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 246" width="100%" role="img" aria-label="Method workflow diagram">'
+        + "".join(boxes)
+        + "</svg></div>"
+    )
+
+
+def _render_kpi_cards(kpis: list[KPIItem], bundle: MultimodalBundle) -> str:
+    """Render 3 prominent KPI cards inside the top academic banner."""
+    items = list(kpis[:3])
+    while len(items) < 3:
+        fallback_idx = len(items)
+        if fallback_idx == 0:
+            items.append(KPIItem(value=f"{len(bundle.figures)} Figs", label="Visual Evidence", context="Grounded paper exhibits", source_id="p. 1"))
+        elif fallback_idx == 1:
+            items.append(KPIItem(value=f"{len(bundle.tables)} Tables", label="Quantitative Benchmarks", context="Controlled comparisons", source_id="p. 1"))
+        else:
+            items.append(KPIItem(value=f"{len(bundle.beats)} Stages", label="Narrative Spine", context="End-to-end verified scope", source_id="p. 1"))
+    cards: list[str] = []
+    for item in items[:3]:
+        src_badge = f' · {escape(item.source_id)}' if item.source_id else ""
+        cards.append(
+            '<div class="kpi-card">'
+            f'<div class="kpi-val">{escape(item.value)}</div>'
+            f'<div class="kpi-lbl">{escape(truncate_sentence(item.label, 38))}{src_badge}</div>'
+            f'<div class="kpi-ctx">{escape(truncate_sentence(item.context, 66))}</div>'
+            "</div>"
+        )
+    return f'<div class="kpi-grid">{"".join(cards)}</div>'
+
+
+def render_v22_poster(
+    bundle: MultimodalBundle,
+    program: "DesignProgram",
+    *,
+    html_dir: Path | None = None,
+    tuning: PosterTuning | None = None,
+) -> str:
+    """Render structured A0-proportioned academic poster from v2.2 MultimodalBundle."""
+    cfg = tuning or PosterTuning()
+    accent = program.palette.accent
+    hero_fig, concept_fig, exp_fig, main_tbl, sec_tbl = _select_poster_exhibits(bundle, accent=accent)
+
+    # Adaptive binary-tree column proportions based on hero figure geometry
+    col_weights = "0.90fr 1.28fr 1.00fr" if (hero_fig and hero_fig.aspect_ratio >= 1.15) else "0.92fr 1.22fr 1.02fr"
+
+    authors_txt = ", ".join(bundle.authors[:8]) + (" et al." if len(bundle.authors) > 8 else "")
+    aff_txt = " · ".join(bundle.affiliations[:3])
+    meta_parts = [p for p in (authors_txt, aff_txt) if p]
+    author_line = " — ".join(meta_parts) if meta_parts else "Grounded Research Synthesis"
+    repo_clean = re.sub(r"^https?://", "", bundle.code_url) if bundle.code_url else ""
+    repo_pill = f'<span class="meta-pill code-pill">{escape(repo_clean)}</span>' if repo_clean else ""
+
+    title_px = 34 if len(bundle.title) <= 68 else (30 if len(bundle.title) <= 95 else 27)
+    header_html = (
+        '<header class="poster-banner" data-spatial="block">'
+        '<div class="banner-left">'
+        f'<div class="banner-pills"><span class="meta-pill">{escape(bundle.domain_tag)}</span>{repo_pill}</div>'
+        f"<h1>{escape(bundle.title)}</h1>"
+        f'<p class="banner-authors">{escape(truncate_sentence(author_line, 165))}</p>'
+        f'<p class="banner-gist">{escape(truncate_sentence(bundle.one_line_gist, 195))}</p>'
+        "</div>"
+        + _render_kpi_cards(bundle.kpis, bundle)
+        + "</header>"
+    )
+
+    # === Column 0: Problem & Motivation + Secondary Concept / Attention Exhibit ===
+    intro_beats = [b for b in bundle.beats if b.role in ("abstract", "overview", "intro", "problem")]
+    prob_bullets: list[str] = []
+    if bundle.problem_statement:
+        prob_bullets.append(f"**Motivation:** {bundle.problem_statement}")
+    for b in intro_beats[:2]:
+        for bul in b.bullets[:2]:
+            if len(prob_bullets) < 3:
+                prob_bullets.append(bul)
+    if len(prob_bullets) < 3 and bundle.contributions:
+        prob_bullets.append(f"**Contribution:** {bundle.contributions[0]}")
+
+    thesis_callout = (
+        '<div class="thesis-box">'
+        '<span class="thesis-label">CORE THESIS</span>'
+        f'<p>{escape(truncate_sentence(bundle.core_thesis, cfg.bullet_chars + 35))}</p>'
+        "</div>"
+    )
+    zone_0a = (
+        '<section class="poster-zone" style="flex:0.84" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">01</span><h2>Background &amp; Research Motivation</h2></div>'
+        + thesis_callout
+        + _render_bullet_list(prob_bullets, 3, cfg.bullet_chars)
+        + "</section>"
+    )
+
+    if concept_fig is not None:
+        c_href = bundle.asset_href(concept_fig, html_dir)
+        c_cap = f"{concept_fig.short_caption} ({concept_fig.source_id.replace('page_', 'p. ')})"
+        concept_visual = (
+            '<figure class="poster-fig">'
+            f'<img class="side-img" src="{escape(c_href, quote=True)}" alt="{escape(concept_fig.short_caption, quote=True)}">'
+            f"<figcaption>{escape(truncate_sentence(c_cap, 125))}</figcaption></figure>"
+        )
+    elif sec_tbl is not None:
+        concept_visual = render_clean_table_html(sec_tbl, max_rows=4, max_cols=4)
+    else:
+        concept_visual = _render_process_svg(bundle, accent)
+
+    method_beats = [b for b in bundle.beats if b.role == "method"]
+    mech_note = method_beats[0].takeaway if method_beats else bundle.method_summary
+    zone_0b = (
+        '<section class="poster-zone visual-zone" style="flex:1.36" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">02</span><h2>Formulation &amp; Key Mechanism</h2></div>'
+        + concept_visual
+        + f'<p class="zone-summary">{escape(truncate_sentence(mech_note, cfg.bullet_chars + 10))}</p>'
+        + "</section>"
+    )
+
+    # === Column 1: Core Method Architecture (Hero) + Quantitative Benchmark & Zero-Baseline Chart ===
+    method_bullets: list[str] = []
+    for mb in method_beats[:2]:
+        for bul in mb.bullets[:2]:
+            if len(method_bullets) < 3:
+                method_bullets.append(bul)
+    if not method_bullets:
+        method_bullets = [f"**Design:** {c}" for c in bundle.contributions[:3]]
+
+    if hero_fig is not None:
+        h_href = bundle.asset_href(hero_fig, html_dir)
+        h_cap = f"{hero_fig.short_caption} ({hero_fig.source_id.replace('page_', 'p. ')})"
+        if hero_fig.aspect_ratio < 0.95:
+            # Tall architecture figure (e.g., Transformer Fig. 1): side-by-side internal binary split
+            hero_inner = (
+                '<div class="hero-split-side">'
+                '<figure class="poster-fig tall-fig">'
+                f'<img class="hero-tall-img" src="{escape(h_href, quote=True)}" alt="{escape(hero_fig.short_caption, quote=True)}">'
+                f"<figcaption>{escape(truncate_sentence(h_cap, 95))}</figcaption></figure>"
+                '<div class="hero-side-copy">'
+                f'<p class="zone-lead">{escape(truncate_sentence(bundle.core_thesis, cfg.bullet_chars + 25))}</p>'
+                + _render_bullet_list(method_bullets, 3, cfg.bullet_chars)
+                + "</div></div>"
+            )
+        else:
+            hero_inner = (
+                '<figure class="poster-fig">'
+                f'<img class="hero-img" src="{escape(h_href, quote=True)}" alt="{escape(hero_fig.short_caption, quote=True)}">'
+                f"<figcaption>{escape(truncate_sentence(h_cap, 135))}</figcaption></figure>"
+                + _render_bullet_list(method_bullets, 2, cfg.bullet_chars)
+            )
+    else:
+        hero_inner = _render_process_svg(bundle, accent) + _render_bullet_list(method_bullets, 3, cfg.bullet_chars)
+
+    zone_1a = (
+        '<section class="poster-zone hero-zone" style="flex:1.18" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">03</span><h2>Core Architecture &amp; Method Overview</h2></div>'
+        + hero_inner
+        + "</section>"
+    )
+
+    data_parts: list[str] = []
+    if main_tbl is not None:
+        chart_svg = render_zero_baseline_chart_svg(main_tbl, accent=accent)
+        tbl_rows_budget = min(cfg.table_rows, 4 if chart_svg else 5)
+        tbl_html = render_clean_table_html(main_tbl, max_rows=tbl_rows_budget, max_cols=6)
+        data_parts.append(tbl_html)
+        if chart_svg:
+            data_parts.append(chart_svg)
+    elif exp_fig is not None:
+        e_href = bundle.asset_href(exp_fig, html_dir)
+        data_parts.append(
+            '<figure class="poster-fig">'
+            f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(exp_fig.short_caption, quote=True)}">'
+            f"<figcaption>{escape(truncate_sentence(exp_fig.short_caption, 120))}</figcaption></figure>"
+        )
+    exp_beats = [b for b in bundle.beats if b.role in ("experiments", "results")]
+    if exp_beats and len(data_parts) == 1:
+        data_parts.append(f'<p class="zone-summary">{escape(truncate_sentence(exp_beats[0].takeaway, cfg.bullet_chars + 25))}</p>')
+
+    zone_1b = (
+        '<section class="poster-zone data-zone" style="flex:1.12" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">04</span><h2>Primary Quantitative Evaluation</h2></div>'
+        + "".join(data_parts)
+        + "</section>"
+    )
+
+    # === Column 2: Ablations / Scaling Plot + Scope Boundaries + Take-Home Messages ===
+    col2_visual = ""
+    if exp_fig is not None and main_tbl is not None:
+        e_href = bundle.asset_href(exp_fig, html_dir)
+        e_cap = f"{exp_fig.short_caption} ({exp_fig.source_id.replace('page_', 'p. ')})"
+        col2_visual = (
+            '<figure class="poster-fig">'
+            f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(exp_fig.short_caption, quote=True)}">'
+            f"<figcaption>{escape(truncate_sentence(e_cap, 120))}</figcaption></figure>"
+        )
+    elif main_tbl is not None:
+        chart_svg_alt = render_zero_baseline_chart_svg(main_tbl, accent=accent)
+        if chart_svg_alt:
+            col2_visual = chart_svg_alt
+        elif sec_tbl is not None:
+            col2_visual = render_clean_table_html(sec_tbl, max_rows=4, max_cols=4)
+
+    ablation_bullets: list[str] = []
+    for eb in exp_beats[1:3] or exp_beats[:1]:
+        if eb.bullets:
+            ablation_bullets.append(eb.bullets[0])
+    if bundle.limitations:
+        ablation_bullets.append(f"**Boundary:** {bundle.limitations[0]}")
+
+    zone_2a = (
+        '<section class="poster-zone visual-zone" style="flex:1.22" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">05</span><h2>Scaling, Ablations &amp; Scope Boundaries</h2></div>'
+        + col2_visual
+        + _render_bullet_list(ablation_bullets, 2, cfg.bullet_chars)
+        + "</section>"
+    )
+
+    takehomes = bundle.takeaways[:3] or bundle.contributions[:3]
+    th_items: list[str] = []
+    for idx, th in enumerate(takehomes[:3], start=1):
+        th_items.append(
+            '<div class="th-item">'
+            f'<span class="th-idx">{idx}</span>'
+            f'<p>{escape(truncate_sentence(th, cfg.bullet_chars + 15))}</p>'
+            "</div>"
+        )
+    zone_2b = (
+        '<section class="poster-zone takehome-zone" style="flex:0.92" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">06</span><h2>Take-Home Messages</h2></div>'
+        f'<div class="takehome-list">{"".join(th_items)}</div>'
+        "</section>"
+    )
+
+    prov_pages = " · ".join(sid.replace("page_", "p. ") for sid in bundle.source_ids[:8]) or "p. 1"
+    footer_html = (
+        '<footer class="poster-footer" data-spatial="block">'
+        f'<span>Sources: {escape(prov_pages)}</span>'
+        f'<span>Zephylo v2.2 Grounded Academic Poster · {escape(bundle.domain_tag)}</span>'
+        "</footer>"
+    )
+
+    css = f"""
+    :root {{
+      --p-body: {cfg.body_px:.2f}px;
+      --p-h2: {cfg.h2_px:.2f}px;
+      --p-lh: {cfg.line_height:.3f};
+      --p-pady: {cfg.card_pad_y:.1f}px;
+      --p-padx: {cfg.card_pad_x:.1f}px;
+      --p-gap: {cfg.grid_gap:.1f}px;
+      --p-hero-h: {cfg.hero_img_h:.1f}px;
+      --p-side-h: {cfg.side_img_h:.1f}px;
+    }}
+    .canvas {{
+      width: 2000px;
+      height: 1415px;
+      padding: 24px 32px 20px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+      background-color: #EEF2F7;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }}
+    header.poster-banner {{
+      background-color: #0F172A;
+      background-image: linear-gradient(125deg, #0F172A 0%, #1E293B 68%, #1E1B4B 100%);
+      border-bottom: 5px solid var(--accent);
+      border-radius: 14px;
+      padding: 18px 24px;
+      display: grid;
+      grid-template-columns: 1.32fr 1fr;
+      gap: 22px;
+      align-items: center;
+      color: #F8FAFC;
+    }}
+    .banner-left {{ display: flex; flex-direction: column; gap: 6px; min-width: 0; }}
+    .banner-pills {{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }}
+    .meta-pill {{
+      background-color: #1E293B;
+      border: 1px solid #475569;
+      color: #E2E8F0;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }}
+    .code-pill {{ color: #93C5FD; border-color: #3B82F6; }}
+    header.poster-banner h1 {{
+      font-size: {title_px}px;
+      line-height: 1.13;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }}
+    .banner-authors {{
+      font-size: 15.5px;
+      line-height: 1.3;
+      color: #CBD5E1;
+      font-weight: 600;
+      margin: 0;
+    }}
+    .banner-gist {{
+      font-size: 15.5px;
+      line-height: 1.32;
+      color: #E2E8F0;
+      border-left: 3px solid #38BDF8;
+      padding-left: 10px;
+      margin: 2px 0 0;
+    }}
+    .kpi-grid {{
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }}
+    .kpi-card {{
+      background-color: #1E293B;
+      border: 1px solid #334155;
+      border-top: 4px solid #38BDF8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }}
+    .kpi-val {{
+      font-size: 29px;
+      font-weight: 800;
+      line-height: 1.08;
+      color: #38BDF8;
+      letter-spacing: -0.02em;
+    }}
+    .kpi-lbl {{
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.24;
+      color: #F8FAFC;
+    }}
+    .kpi-ctx {{
+      font-size: 14.5px;
+      line-height: 1.26;
+      color: #CBD5E1;
+    }}
+    main {{
+      display: grid;
+      grid-template-columns: {col_weights};
+      gap: var(--p-gap);
+      min-height: 0;
+      align-items: stretch;
+    }}
+    .column {{
+      display: flex;
+      flex-direction: column;
+      gap: var(--p-gap);
+      min-width: 0;
+      min-height: 0;
+    }}
+    .poster-zone {{
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: var(--p-pady) var(--p-padx);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+    }}
+    .thesis-box {{
+      background-color: #F8FAFC;
+      border: 1px solid #DBEAFE;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }}
+    .thesis-label {{
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }}
+    .thesis-box p {{
+      font-size: var(--p-body);
+      line-height: var(--p-lh);
+      color: #0F172A;
+      margin: 0;
+    }}
+    .poster-zone.hero-zone {{
+      border-top-width: 5px;
+      background-color: #FFFFFF;
+    }}
+    .poster-zone.takehome-zone {{
+      background-color: #F8FAFC;
+      border-top: 4px solid #0F172A;
+    }}
+    .zone-head {{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 6px;
+    }}
+    .zone-tag {{
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }}
+    .poster-zone h2 {{
+      font-size: var(--p-h2);
+      line-height: 1.18;
+      color: #0F172A;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }}
+    .zone-bullets {{
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      flex: 1;
+      gap: 8px;
+      font-size: var(--p-body);
+      line-height: var(--p-lh);
+      color: #1E293B;
+    }}
+    .zone-bullets li {{ overflow-wrap: anywhere; }}
+    .zone-bullets strong {{ color: #0F172A; }}
+    .zone-lead, .zone-summary {{
+      font-size: var(--p-body);
+      line-height: var(--p-lh);
+      color: #1E293B;
+      margin: 0;
+    }}
+    .zone-summary {{
+      background-color: #F8FAFC;
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 6px;
+    }}
+    .poster-fig {{
+      margin: 0;
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+    }}
+    .poster-fig img.hero-img {{
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: var(--p-hero-h);
+      object-fit: contain;
+      background-color: #FFFFFF;
+      border-radius: 4px;
+    }}
+    .poster-fig img.side-img {{
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: var(--p-side-h);
+      object-fit: contain;
+      background-color: #FFFFFF;
+      border-radius: 4px;
+    }}
+    .hero-split-side {{
+      display: grid;
+      grid-template-columns: 0.96fr 1.04fr;
+      gap: 14px;
+      align-items: stretch;
+      flex: 1 1 0;
+      min-height: 0;
+    }}
+    .hero-split-side .tall-fig img.hero-tall-img {{
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: calc(var(--p-hero-h) + 85px);
+      object-fit: contain;
+      background-color: #FFFFFF;
+    }}
+    .hero-side-copy {{
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 10px;
+      min-width: 0;
+    }}
+    .poster-fig figcaption {{
+      font-size: 14.5px;
+      line-height: 1.28;
+      color: #334155;
+      text-align: center;
+    }}
+    .native-table-wrap {{
+      width: 100%;
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 8px 12px;
+    }}
+    .tbl-caption {{
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1E293B;
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }}
+    .academic-table {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      background-color: #FFFFFF;
+    }}
+    .academic-table th {{
+      border-top: 2px solid #0F172A;
+      border-bottom: 1.5px solid #0F172A;
+      padding: 4px 6px;
+      text-align: left;
+      color: #0F172A;
+      font-weight: 700;
+      font-size: 14.5px;
+    }}
+    .academic-table td {{
+      padding: 4px 6px;
+      color: #1E293B;
+      border-bottom: 1px solid #E2E8F0;
+      font-size: 14.5px;
+    }}
+    .academic-table tbody tr:last-child td {{ border-bottom: 2px solid #0F172A; }}
+    .academic-table tr.best-row td,
+    .academic-table th.best-col,
+    .academic-table td.best-col {{
+      background-color: #EFF6FF;
+      color: #0F172A;
+      font-weight: 700;
+    }}
+    .svg-chart-wrap {{
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }}
+    .svg-chart-wrap svg {{
+      width: 100%;
+      height: 100%;
+      max-height: 185px;
+    }}
+    .takehome-list {{
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+      justify-content: space-around;
+    }}
+    .th-item {{
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }}
+    .th-idx {{
+      min-width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }}
+    .th-item p {{
+      font-size: var(--p-body);
+      line-height: var(--p-lh);
+      color: #0F172A;
+      margin: 0;
+    }}
+    footer.poster-footer {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #CBD5E1;
+      padding-top: 6px;
+      font-size: 14.5px;
+      color: #334155;
+      font-weight: 600;
+    }}
+    """
+
+    body = (
+        '<div class="canvas" data-canvas="poster">'
+        + header_html
+        + "<main>"
+        + f'<div class="column" data-column="0">{zone_0a}{zone_0b}</div>'
+        + f'<div class="column" data-column="1">{zone_1a}{zone_1b}</div>'
+        + f'<div class="column" data-column="2">{zone_2a}{zone_2b}</div>'
+        + "</main>"
+        + footer_html
+        + "</div>"
+    )
+    return document(bundle.title, program, css, body)
+
+
+def render(
+    plan: "NarrativePlan",
+    program: "DesignProgram",
+    *,
+    run_dir: str | Path | None = None,
+    html_dir: Path | None = None,
+    tuning: PosterTuning | None = None,
+) -> str:
+    """Render validated narrative and design program as a structured A0 poster."""
+    check_compatibility(plan, program)
+    if run_dir is not None:
+        bundle = load_multimodal_bundle(run_dir=run_dir, plan=plan)
+        if bundle.has_v22:
+            return render_v22_poster(bundle, program, html_dir=html_dir, tuning=tuning)
+    return _render_legacy_poster(plan, program)
+
+
+POSTER_GEOMETRY_JS = r"""() => {
+  const W = 2000, H = 1415;
+  const scrollW = document.documentElement.scrollWidth;
+  const scrollH = document.documentElement.scrollHeight;
+  const canvas = document.querySelector('[data-canvas="poster"]') || document.body;
+  const cRect = canvas.getBoundingClientRect();
+  const footer = document.querySelector('footer');
+  const fRect = footer ? footer.getBoundingClientRect() : {top: H, bottom: H};
+  const canvasBottomSlack = Math.max(0, H - fRect.bottom) / H;
+
+  const cols = [...document.querySelectorAll('[data-column]')];
+  const colSlacks = cols.map(col => {
+    const zones = [...col.querySelectorAll('.poster-zone, .card')];
+    let unused = 0;
+    for (const z of zones) {
+      const zRect = z.getBoundingClientRect();
+      const kids = [...z.children];
+      if (!kids.length) continue;
+      const usedH = kids.reduce((acc, k) => acc + k.getBoundingClientRect().height, 0);
+      const pad = 28 + Math.max(0, kids.length - 1) * 10;
+      unused += Math.max(0, zRect.height - usedH - pad);
+    }
+    return unused / H;
+  });
+  const meanInnerSlack = colSlacks.length ? colSlacks.reduce((a, b) => a + b, 0) / colSlacks.length : 0;
+  const bottomWhitespaceRatio = Math.max(canvasBottomSlack, meanInnerSlack);
+
+  const bodyNodes = [...document.querySelectorAll('.zone-bullets li, .zone-lead, .zone-summary, .th-item p, .card p')];
+  const bodySizes = bodyNodes.map(el => parseFloat(getComputedStyle(el).fontSize)).filter(v => v > 0);
+  const minBodyPx = bodySizes.length ? Math.min(...bodySizes) : 16;
+
+  const allTextEls = [...document.body.querySelectorAll('*')].filter(el => {
+    for (const n of el.childNodes) {
+      if (n.nodeType === Node.TEXT_NODE && n.textContent.trim()) return true;
+    }
+    return false;
+  });
+  const allSizes = allTextEls.map(el => parseFloat(getComputedStyle(el).fontSize)).filter(v => v > 0);
+  const minAnyPx = allSizes.length ? Math.min(...allSizes) : minBodyPx;
+
+  const visualSelectors = '.kpi-grid, .poster-fig, .native-table-wrap, .svg-chart-wrap, .thesis-box, .takehome-list';
+  const visualBoxes = [...document.querySelectorAll(visualSelectors)];
+  const visualArea = visualBoxes.reduce((sum, el) => {
+    const r = el.getBoundingClientRect();
+    const w = Math.max(0, Math.min(W, r.right) - Math.max(0, r.left));
+    const h = Math.max(0, Math.min(H, r.bottom) - Math.max(0, r.top));
+    return sum + w * h;
+  }, 0);
+
+  return {
+    scroll_width: scrollW,
+    scroll_height: scrollH,
+    canvas_width: Math.round(cRect.width),
+    canvas_height: Math.round(cRect.height),
+    overflow_x: scrollW > W + 1,
+    overflow_y: scrollH > H + 1,
+    canvas_bottom_slack: Number(canvasBottomSlack.toFixed(4)),
+    mean_inner_slack: Number(meanInnerSlack.toFixed(4)),
+    bottom_whitespace_ratio: Number(bottomWhitespaceRatio.toFixed(4)),
+    min_body_font_px: Number(minBodyPx.toFixed(2)),
+    min_any_font_px: Number(minAnyPx.toFixed(2)),
+    visual_area_ratio: Number((visualArea / (W * H)).toFixed(4)),
+  };
+}"""
+
+
+def inspect_poster_geometry(html_path: Path) -> dict[str, Any]:
+    """Measure live A0-viewport poster geometry, A0 font point conversion, and SpatialEngine blockers."""
+    spatial = SpatialEngine().check(html_path, Mode.POSTER)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": POSTER_WIDTH_PX, "height": POSTER_HEIGHT_PX})
+            page.route(
+                "**/*",
+                lambda route: route.abort() if route.request.url.startswith(("http:", "https:")) else route.continue_(),
+            )
+            page.goto(html_path.resolve().as_uri(), wait_until="load")
+            page.evaluate("document.fonts.ready")
+            metrics = page.evaluate(POSTER_GEOMETRY_JS)
+        finally:
+            browser.close()
+    min_body_a0_pt = round(float(metrics["min_body_font_px"]) * PT_PER_CSS_PX, 2)
+    min_any_a0_pt = round(float(metrics["min_any_font_px"]) * PT_PER_CSS_PX, 2)
+    return {
+        **metrics,
+        "min_body_font_a0_pt": min_body_a0_pt,
+        "min_any_font_a0_pt": min_any_a0_pt,
+        "a0_font_gate_passed": min_body_a0_pt >= 24.0,
+        "spatial_blockers": spatial.blockers,
+        "violation_kinds": sorted({v.kind for v in spatial.violations}),
+        "column_bottom_delta": round(
+            next((v for k, v in spatial.measurements.items() if k.endswith(":column_bottom_delta")), 0.0), 2
+        ),
+        "footer_gap": round(
+            next((v for k, v in spatial.measurements.items() if k.endswith(":footer_gap")), 0.0), 2
+        ),
+    }
+
+
+def render_and_repair_poster(
+    bundle: MultimodalBundle,
+    program: "DesignProgram",
+    out_poster_dir: str | Path,
+    *,
+    max_rounds: int = 3,
+    export_assets: bool = True,
+) -> dict[str, Any]:
+    """Render v2.2 poster, run up to 3 closed-loop Playwright geometry repair rounds, and export 4K PNG / A0 PDF."""
+    poster_dir = Path(out_poster_dir).resolve()
+    poster_dir.mkdir(parents=True, exist_ok=True)
+    html_path = poster_dir / "poster.html"
+    trace_path = poster_dir / "poster_repair_trace.json"
+
+    tuning = PosterTuning()
+    html_path.write_text(
+        render_v22_poster(bundle, program, html_dir=poster_dir, tuning=tuning),
+        encoding="utf-8",
+    )
+    current_metrics = inspect_poster_geometry(html_path)
+    best_tuning = PosterTuning(**asdict(tuning))
+    best_metrics = dict(current_metrics)
+
+    rounds_log: list[dict[str, Any]] = []
+
+    for round_idx in range(1, max_rounds + 1):
+        has_overflow = (
+            current_metrics["spatial_blockers"] > 0
+            or current_metrics["overflow_x"]
+            or current_metrics["overflow_y"]
+        )
+        font_too_small = current_metrics["min_body_font_a0_pt"] < 24.0
+        excess_whitespace = current_metrics["bottom_whitespace_ratio"] > 0.12
+        low_visual_ratio = current_metrics["visual_area_ratio"] < 0.40
+
+        if not (has_overflow or font_too_small or excess_whitespace or low_visual_ratio):
+            break
+
+        before_tuning = asdict(tuning)
+        before_metrics = dict(current_metrics)
+        candidate = PosterTuning(**asdict(tuning))
+
+        if has_overflow:
+            action = "shrink_to_resolve_overflow"
+            candidate.hero_img_h = max(190.0, round(candidate.hero_img_h * 0.86, 1))
+            candidate.side_img_h = max(150.0, round(candidate.side_img_h * 0.85, 1))
+            candidate.card_pad_y = max(9.0, round(candidate.card_pad_y - 2.0, 1))
+            candidate.grid_gap = max(12.0, round(candidate.grid_gap - 1.5, 1))
+            candidate.line_height = max(1.25, round(candidate.line_height - 0.04, 3))
+            candidate.body_px = max(15.2, round(candidate.body_px - 0.8, 2))
+            candidate.h2_px = max(18.5, round(candidate.h2_px - 1.0, 2))
+            candidate.bullet_chars = max(105, candidate.bullet_chars - 22)
+            candidate.table_rows = max(4, candidate.table_rows - 1)
+        elif font_too_small:
+            action = "enforce_a0_24pt_minimum_font"
+            candidate.body_px = max(15.5, round(candidate.body_px + 1.5, 2))
+        elif excess_whitespace:
+            action = "expand_visuals_and_typography_to_reduce_whitespace"
+            candidate.hero_img_h = min(410.0, round(candidate.hero_img_h * 1.14, 1))
+            candidate.side_img_h = min(320.0, round(candidate.side_img_h * 1.14, 1))
+            candidate.body_px = min(18.0, round(candidate.body_px + 0.5, 2))
+            candidate.line_height = min(1.42, round(candidate.line_height + 0.02, 3))
+            candidate.card_pad_y = min(17.0, round(candidate.card_pad_y + 1.5, 1))
+        else:
+            action = "rebalance_visual_to_text_area"
+            candidate.hero_img_h = min(420.0, round(candidate.hero_img_h * 1.15, 1))
+            candidate.side_img_h = min(330.0, round(candidate.side_img_h * 1.15, 1))
+            candidate.bullet_chars = max(125, candidate.bullet_chars - 15)
+
+        html_path.write_text(
+            render_v22_poster(bundle, program, html_dir=poster_dir, tuning=candidate),
+            encoding="utf-8",
+        )
+        after_metrics = inspect_poster_geometry(html_path)
+
+        improved_overflow = after_metrics["spatial_blockers"] <= before_metrics["spatial_blockers"]
+        no_new_overflow = after_metrics["spatial_blockers"] == 0 and not after_metrics["overflow_x"] and not after_metrics["overflow_y"]
+        accepted = (has_overflow and improved_overflow) or ((not has_overflow) and no_new_overflow)
+
+        if accepted:
+            tuning = candidate
+            current_metrics = after_metrics
+            best_tuning = PosterTuning(**asdict(candidate))
+            best_metrics = dict(after_metrics)
+        else:
+            # Roll back candidate that introduced overflow
+            html_path.write_text(
+                render_v22_poster(bundle, program, html_dir=poster_dir, tuning=best_tuning),
+                encoding="utf-8",
+            )
+            current_metrics = dict(best_metrics)
+
+        rounds_log.append(
+            {
+                "round": round_idx,
+                "action": action,
+                "accepted": accepted,
+                "tuning_before": before_tuning,
+                "tuning_after": asdict(tuning),
+                "metrics_before": before_metrics,
+                "metrics_after": after_metrics,
+            }
+        )
+        if not accepted and not has_overflow:
+            break
+
+    trace_payload = {
+        "paper_title": bundle.title,
+        "converged": (
+            best_metrics["spatial_blockers"] == 0
+            and not best_metrics["overflow_x"]
+            and not best_metrics["overflow_y"]
+            and best_metrics["bottom_whitespace_ratio"] <= 0.12
+            and best_metrics["min_body_font_a0_pt"] >= 24.0
+        ),
+        "rounds_executed": len(rounds_log),
+        "final_tuning": asdict(best_tuning),
+        "final_metrics": best_metrics,
+        "rounds": rounds_log,
+    }
+    trace_path.write_text(json.dumps(trace_payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    if export_assets:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            try:
+                page = browser.new_page(
+                    viewport={"width": POSTER_WIDTH_PX, "height": POSTER_HEIGHT_PX},
+                    device_scale_factor=2,
+                )
+                page.route(
+                    "**/*",
+                    lambda route: route.abort() if route.request.url.startswith(("http:", "https:")) else route.continue_(),
+                )
+                page.goto(html_path.as_uri(), wait_until="load")
+                page.evaluate("document.fonts.ready")
+                page.screenshot(path=str(poster_dir / "poster_4k.png"))
+                page.pdf(
+                    path=str(poster_dir / "poster_A0.pdf"),
+                    width="1189mm",
+                    height="841mm",
+                    print_background=True,
+                    scale=1,
+                    prefer_css_page_size=False,
+                )
+            finally:
+                browser.close()
+
+    return trace_payload
