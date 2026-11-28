@@ -210,6 +210,8 @@ def contract_markdown(contract):
             f"- Goal: {talk['goal']}"]
     for label, values in (("Must-Include", talk["must_include"]), ("Must-Avoid", talk["must_avoid"])):
         rows += [f"### {label}", *[f"- {reference(value)}" for value in values]]
+    if talk.get("speaker_notes_only"):
+        rows += ["### Speaker Notes Only", *[f"- {reference(item)}" for item in talk["speaker_notes_only"]]]
     rows += ["", "## 2) Core Content", f"- Thesis: {reference(core['thesis'])}"]
     for label, field in (
         ("Key Takeaways", "key_takeaways"), ("Core Contributions", "core_contributions"),

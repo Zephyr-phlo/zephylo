@@ -30,7 +30,7 @@ def source_sentences(text):
     ]
 
 
-def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, target=DEFAULT_SLIDE_COUNT, audience=DEFAULT_AUDIENCE, duration=DEFAULT_DURATION):
+def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, target=DEFAULT_SLIDE_COUNT, audience=DEFAULT_AUDIENCE, duration=DEFAULT_DURATION, trees=None, figures=()):
     """Build a five-part contract grounded in extracted evidence."""
     records = {}
     groups = {name: [] for name in ("claims", "anchors", "assumptions", "boundaries")}
@@ -154,6 +154,9 @@ def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, tar
     from zephylo.narrative.talk_contract import assemble_contract, contract_markdown
 
     assemble_contract(result, pack, sections, records, client, target, audience, duration)
+    if trees is not None:
+        from zephylo.narrative.commitment_coverage import bind_requirements
+        bind_requirements(result, trees, tables, figures)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "commitments.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "commitments.md").write_text(contract_markdown(result), encoding="utf-8")

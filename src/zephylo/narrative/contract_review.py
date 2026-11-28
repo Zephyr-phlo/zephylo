@@ -5,6 +5,7 @@ from copy import deepcopy
 import json
 
 from zephylo.narrative.commitment_cards import commitment_card_selector
+from zephylo.narrative.commitment_coverage import place_requirements
 from zephylo.narrative.contract_planner import copy_valid, plan_contract_deck
 from zephylo.narrative.editorial import editorial_pass
 from zephylo.narrative.rst_hierarchy import leaves
@@ -364,6 +365,9 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
             slide["visual_items"] = cards
             slide["visual_element"] = "callout_cards" if cards else None
 
+    talk = contract["talk_contract"]
+    figures = {ref["id"]: ref for section in assets for ref in section.get("matched_figures", [])}
+    coverage = place_requirements(slides, talk, tables, figures) if talk.get("must_include") else []
     apply_commitment_cards()
 
     def with_exhibits(deck):
@@ -396,7 +400,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
 
     def snapshot():
         return {
-            "title": title, "slide_count": len(slides), "slides": slides, "planning": planning,
+            "title": title, "slide_count": len(slides), "slides": slides, "planning": planning, "commitment_coverage": coverage,
             "talk_delivery": talk_delivery(slides, talk["duration_minutes"]),
             "refinement_rounds": history, "passed": bool(history and history[-1]["passed"]), "preserve_sections": True,
             "editorial": {"status": ("online" if all(s.get("editorial_validated") for s in slides[1:])
@@ -413,7 +417,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         feedback = history or seeded_history
         previous = feedback[-1]["judge"] if feedback else None
         packet = {
-            "slides": current, "quotas": planning["quotas"],
+            "slides": current, "quotas": planning["quotas"], "commitment_coverage": coverage,
             "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
         }
         fixes = []
@@ -536,6 +540,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                     changes.extend(edits)
                     rejected.extend(discarded)
 
+        if talk.get("must_include"):
+            coverage = place_requirements(slides, talk, tables, figures)
         apply_commitment_cards()
         structural_issues = []
         inventory = Counter(pid for slide in slides[1:] for pid in slide["paragraph_ids"])
@@ -564,6 +570,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 + BACKGROUND_REVIEW + "\n"
                 + markdown + "\n" + json.dumps({
                     "slides": with_exhibits(slides), "priority_fixes": fixes, "quotas": planning["quotas"],
+                    "commitment_coverage": coverage,
                     "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
                     "evidence": {slide["slide_id"]: slide_evidence(slide) for slide in slides[1:]},
                 }, ensure_ascii=False),

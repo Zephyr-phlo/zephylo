@@ -249,12 +249,16 @@ def run_paper_pipeline(
                 )
         ir = make_narrative(pack, client, directives)
         save(out / "narrative/rst_tree.json", ir.model_dump(mode="json"))
+        section_rst = parse_sections_rst(
+            extracted_sections, client=client, out_path=out / "narrative/section_rst.json"
+        ) if Mode.SLIDE in modes else None
         progress("commitments")
         talk = talk_preferences((space_context or {}).get("slide", {}).get("preferences", {}))
         talk_target = talk["slide_target_count"]
         commitments = build_commitments(
             pack, extracted_sections, extracted_tables, out / "narrative", client,
             target=talk_target, audience=talk["target_audience"], duration=talk["duration_minutes"],
+            trees=section_rst, figures=extracted_meta.get("figures", []),
         )
         source_text = "\n".join(source.excerpt for source in pack.sources)
         save(out / "active_policy.json", policy.model_dump(mode="json"))
@@ -479,11 +483,6 @@ def run_paper_pipeline(
                         )
                         html = html.replace(marker, marker + card, 1)
             if mode == Mode.SLIDE:
-                section_rst = parse_sections_rst(
-                    extracted_sections,
-                    client=client,
-                    out_path=out / "narrative/section_rst.json",
-                )
                 target_slide_count = talk_target
                 progress("narrative_review", modality=mode.value)
                 deck_outline = plan_and_refine_deck(
