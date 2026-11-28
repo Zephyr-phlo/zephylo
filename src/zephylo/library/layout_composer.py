@@ -98,8 +98,10 @@ def assign_exhibits(slides, figures, tables, paragraphs, tau=TAU):
         for asset in assets:
             candidates.setdefault(exhibit_identity(kind, asset), (kind, asset))
     assets = list(candidates.values())
-    texts = [_tokens((asset.get("caption") or asset.get("clean_caption", "")) + " " + " ".join(
-        str(h) for h in asset.get("headers", []))) for _, asset in assets]
+    texts = [_tokens(" ".join([asset.get("caption") or asset.get("clean_caption", ""),
+                              *(str(header) for header in asset.get("headers", [])),
+                              *(str(row[0]) for row in asset.get("rows", []) if row)]))
+             for _, asset in assets]
     frequency = Counter(term for tokens in texts for term in tokens)
     importance = {term: 1 + log((len(assets) + 1) / (count + 1)) for term, count in frequency.items()}
     slots, weights = [], []
@@ -186,7 +188,7 @@ NON_TERM = set((
     "that have measurements accordingly generally especially important significant although however then thus only "
     "therefore instead nevertheless accordingly simply typically usually basically moreover hence contrast like here "
     "there meanwhile while wherein where whereas furthermore rather also first second third another one two goal "
-    "idea approach tab appendix fig make note"
+    "idea goals main proof proofs downstream asymptotically task know approach tab appendix fig make note"
 ).split())
 DANGLING = {"exact", "efficient", "larger", "approximately", "only", "backward", "forward", "using",
             "called", "than", "each", "at", "into", "with", "the", "a", "an"}
