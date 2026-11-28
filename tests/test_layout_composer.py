@@ -1,0 +1,127 @@
+from types import SimpleNamespace
+
+import pytest
+from playwright.sync_api import sync_playwright
+from pptx import Presentation
+
+from zephylo.library.layout_composer import (
+    assign_exhibits, compile_dispositions, maximum_weight_assignment, measure_layout,
+    refine_rendered_layout, solve_geometry,
+)
+from zephylo.library.slide_templates import build_deck_blueprint
+from zephylo.renderers.deck_html import render_deck
+from zephylo.renderers.pptx_exporter import export_deck_pptx
+
+
+def slide(title="Image patches preserve their locality", **fields):
+    return {"title": title, "takeaway": "The design retains local information.",
+            "archetype": "method", "bullets": ["**Inputs:** Expose distinct regions to the encoder."], **fields}
+
+
+def local_tree(relation):
+    paragraphs = {
+        "m_0": "Patch Flatten computes a sequence of low dimensional vectors.",
+        "m_1": "Linear Projection produces dense patch embeddings for the encoder.",
+        "m_2": "Transformer Encoder uses global attention across input embeddings.",
+    }
+    return {"paragraphs": paragraphs, "root": "g2", "groups": {
+        "g1": {"type": "multinuc", "relation": "joint", "left": "m_0", "right": "m_1"},
+        "g2": {"type": "multinuc", "relation": relation, "left": "g1", "right": "m_2"},
+    }}
+
+
+def test_hungarian_finds_global_optimum_and_abstains():
+    assert set(maximum_weight_assignment([[.9, .8], [.77, 0], [0, 0]])) == {(0, 1), (1, 0)}
+    assert maximum_weight_assignment([[0, 0]]) == []
+
+
+def test_unique_assets_and_unrelated_table_is_not_eligible():
+    a = slide("GPT-2 language modeling throughput", archetype="results",
+              takeaway="GPT-2 validation perplexity with autoregressive language modeling", source_ids=["page_5"])
+    b = slide("Long document classification improves F1", archetype="results",
+              takeaway="Long document classification evaluation micro F1", source_ids=["page_5"])
+    table = {"id": "table_a", "caption": "Table 5: Long document classification evaluation",
+             "headers": ["Dataset", "F1"], "rows": [["IMDB", "33.0"]], "page": 5}
+    assignments = assign_exhibits([a, b, b], [], [table, dict(table, id="table_duplicates")], {})
+    assert len(assignments) == 1
+    assert set(assignments).issubset({1, 2})
+    assert next(iter(assignments.values()))[0][1]["id"] == "table_a"
+
+
+def test_two_image_slots_never_reuse_a_logical_figure():
+    method = slide("Patch flatten, linear projection and encoder attention",
+                   takeaway="Patch flatten and linear projection precede encoder attention",
+                   source_ids=["page_2"])
+    assets = [
+        {"id": "img1a", "caption": "Figure 1: Patch flatten and linear projection architecture", "page": 2},
+        {"id": "img1b", "caption": "Fig. 1: Patch flatten and linear projection architecture", "page": 2},
+        {"id": "img2", "caption": "Figure 2: Encoder attention and linear projection architecture", "page": 2},
+    ]
+    records = assign_exhibits([method], assets, [], {})
+    assert {row[1]["id"] for row in records[0]} == {"img1a", "img2"}
+    assert len(records[0]) == 2
+
+
+def test_local_sequence_compiles_into_distinct_adjacent_grammars():
+    tree = local_tree("sequence")
+    body = slide(paragraph_ids=list(tree["paragraphs"]))
+    result = compile_dispositions([body, body], [tree], {})
+    assert [result[i][0] for i in result] == ["process_flow", "timeline"]
+    assert [node["label"] for node in result[0][1]] == ["Patch Flatten", "Linear Projection", "Transformer Encoder"]
+    assert result[0][2] == "sequence"
+
+
+def test_local_contrast_rejects_generic_nodes_and_uses_supported_polarity():
+    tree = local_tree("contrast")
+    drafts = [
+        {"label": "Evidence 1", "sublabel": "a sequence of low dimensional vectors", "paragraph_id": "m_0"},
+        {"label": "Patch Flatten", "sublabel": "sequence of low dimensional vectors", "paragraph_id": "m_0",
+         "tone": "negative"},
+        {"label": "Linear Projection", "sublabel": "dense patch embeddings for the encoder", "paragraph_id": "m_1",
+         "tone": "positive"},
+        {"label": "Transformer Encoder", "sublabel": "global attention across input embeddings", "paragraph_id": "m_2"},
+    ]
+    client = SimpleNamespace(offline=False, complete_json=lambda *_args, **_kwargs: {"0": drafts})
+    result = compile_dispositions([slide(paragraph_ids=list(tree["paragraphs"]))], [tree], {}, client)
+    kind, nodes, relation = result[0]
+    assert kind == "comparison" and relation == "contrast"
+    assert len(nodes) == 3
+    assert all(node["label"] != "Evidence 1" for node in nodes)
+
+
+def test_geometry_accounts_for_aspect_and_text_lines():
+    data = slide()
+    wide = [("figure", {"aspect_ratio": 2.3}, .6)]
+    portrait = [("figure", {"aspect_ratio": .85}, .6)]
+    _, sparse = solve_geometry(data, None, wide, 0)
+    _, dense = solve_geometry(dict(data, bullets=data["bullets"] * 5), None, wide, 0)
+    assert sparse.position == "top" and .54 <= dense.fraction < sparse.fraction <= .64
+    assert solve_geometry(data, None, portrait, 0, "left")[1].position == "right"
+    assert solve_geometry(data, None, portrait, 0, "right")[1].position == "left"
+
+
+def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
+    tree = local_tree("sequence")
+    deck = build_deck_blueprint({"title": "Test", "slides": [
+        slide("Example report", archetype="title"), slide(paragraph_ids=list(tree["paragraphs"])),
+    ]}, rst_trees=[tree])
+    render_deck(deck, tmp_path)
+    deck, report = refine_rendered_layout(deck, tmp_path, SimpleNamespace(accent="#4338CA"))
+    pptx = export_deck_pptx(deck, tmp_path / "deck.pptx", assets_root=tmp_path)
+    native = list(Presentation(pptx).slides[1].shapes)
+    with sync_playwright() as engine:
+        browser = engine.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 720})
+        page.goto((tmp_path / "slide_02.html").as_uri())
+        boxes = page.locator("[data-layout-node]").evaluate_all(
+            "nodes => nodes.map(el => {const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})")
+        assert measure_layout(page) == report["slides"][1]["after"]
+        browser.close()
+    nodes = [shape for shape in native if shape.name.endswith("LayoutComposer node")]
+    assert len(nodes) == len(boxes) == 3
+    for shape, html, planned in zip(nodes, boxes, deck.slides[1].layout_params.node_boxes):
+        pptx_box = [getattr(shape, field) / 9525 for field in ("left", "top", "width", "height")]
+        assert html == pytest.approx(planned, abs=.02)
+        assert pptx_box == pytest.approx(planned, abs=.02)
+        assert shape.has_text_frame
+    assert len([shape for shape in native if shape.name == "LayoutComposer connector"]) == 2

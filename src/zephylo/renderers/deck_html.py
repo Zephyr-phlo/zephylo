@@ -138,7 +138,7 @@ def _render_text_pane(slide: "SlideBlueprint", bullets: "list[str] | None" = Non
         return "<div></div>"
     ul = (
         '<ul class="bullets">'
-        + "".join(f"<li>{_styled_bullet(b)}</li>" for b in items[:4])
+        + "".join(f"<li>{_styled_bullet(b)}</li>" for b in (items if slide.layout_params else items[:4]))
         + "</ul>"
         if items
         else ""
@@ -194,7 +194,8 @@ def _arc_html(appearance, slide_number, cover):
 
 
 COMPOSER_CSS = """
-.canvas.composed{position:relative}
+.canvas.composed{position:relative;border-top:0}
+.canvas.composed:not(.arcdeck){box-shadow:inset 0 6px var(--accent)}
 .canvas.composed main{position:static;display:block;min-height:0}
 .composed-slot{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);pointer-events:auto;min-width:0;min-height:0}
 .composed .text-pane{width:100%;min-height:0;padding:14px 16px}
