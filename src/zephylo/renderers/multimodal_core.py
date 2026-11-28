@@ -183,16 +183,101 @@ def strip_markdown_bold(text: str) -> tuple[str, str]:
     return "", plain
 
 
+DANGLING_TAILS: frozenset[str] = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "between",
+        "by",
+        "for",
+        "from",
+        "in",
+        "into",
+        "is",
+        "of",
+        "on",
+        "or",
+        "over",
+        "than",
+        "that",
+        "the",
+        "their",
+        "through",
+        "to",
+        "under",
+        "using",
+        "versus",
+        "via",
+        "vs",
+        "when",
+        "where",
+        "while",
+        "with",
+        "within",
+    }
+)
+
+
 def truncate_sentence(text: str, max_chars: int = 180) -> str:
-    """Keep complete sentences within max_chars, falling back to clean word boundary."""
+    """Compress text to a grammatically complete sentence or independent clause without '...' truncation."""
     cleaned = clean_pdf_text(re.sub(r"\*\*([^*]+)\*\*", r"\1", text))
+    if not cleaned:
+        return ""
+    # Strip inline numeric citation brackets and verbose cross-references that bloat academic sentences
+    cleaned = re.sub(r"\s*\[[0-9,\s–-]+\]", "", cleaned)
+    cleaned = re.sub(r"\s*\((?:see\s+)?(?:Sec\.|Fig\.|Tab\.|Appendix)[^)]*\)", "", cleaned, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip().rstrip(",")
     if len(cleaned) <= max_chars:
         return cleaned
-    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
-    if sentences and 24 <= len(sentences[0]) <= max_chars:
-        return sentences[0]
-    cut = cleaned[: max_chars - 1].rsplit(" ", 1)[0].rstrip(",;:")
-    return cut + "…"
+
+    prefix = ""
+    rest = cleaned
+    lead_match = re.match(r"(?i)^((?:Table|Figure|Fig\.)\s+\d+[.:]\s*)", cleaned)
+    if lead_match:
+        prefix = lead_match.group(1)
+        rest = cleaned[lead_match.end() :]
+
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", rest)
+    first_sent = (prefix + sentences[0]).strip() if sentences else cleaned
+    had_period = first_sent.endswith(".")
+    if len(first_sent) <= max_chars:
+        return first_sent
+
+    # Split at clean independent clause boundaries without ever chopping mid-phrase
+    clause_seps = (
+        "; ",
+        ": ",
+        " — ",
+        ", while ",
+        ", whereas ",
+        ", although ",
+        ", outperforming ",
+        ", confirming ",
+        ", supporting ",
+        ", improving ",
+        ", establishing ",
+        ", where ",
+        ", which ",
+    )
+    body_core = first_sent[len(prefix) :] if prefix else first_sent
+    best_clause = ""
+    for sep in clause_seps:
+        idx = body_core.find(sep)
+        if idx >= 24:
+            candidate = (prefix + body_core[:idx]).strip().rstrip(",;:")
+            last_word = re.sub(r"[^A-Za-z]", "", candidate.split()[-1]).casefold() if candidate.split() else ""
+            if last_word not in DANGLING_TAILS:
+                if had_period and not candidate.endswith((".", "!", "?")):
+                    candidate += "."
+                if len(candidate) <= max_chars:
+                    return candidate
+                if not best_clause or len(candidate) < len(best_clause):
+                    best_clause = candidate
+    return best_clause or first_sent
 
 
 def _is_corrupted_smallcaps_title(title: str) -> bool:
@@ -485,7 +570,19 @@ def _extract_kpis(
             match = pat.search(text)
             if match:
                 val = fmt.format(match.group(1).replace(" ", ""))
-                push(KPIItem(value=val, label=default_label, context=truncate_sentence(text, 76), source_id=_format_source_id(sids)))
+                # Extract the specific sentence containing the match for clean, untruncated context
+                matched_sent = next(
+                    (s for s in re.split(r"(?<=[.!?])\s+", text) if pat.search(s)),
+                    text,
+                )
+                push(
+                    KPIItem(
+                        value=val,
+                        label=default_label,
+                        context=truncate_sentence(matched_sent, 92),
+                        source_id=_format_source_id(sids),
+                    )
+                )
 
     for tbl in tables:
         headers = tbl.headers
@@ -682,6 +779,27 @@ def _synthesize_bibtex(title: str, authors: list[str], venue: str, source_dir: P
     return "\n".join(lines)
 
 
+def _infer_beat_role(raw_slide: dict[str, Any], beat_idx: int, total_body: int) -> str:
+    """Infer semantic narrative role when upstream PDF section roles collapsed into 'abstract'."""
+    role = str(raw_slide.get("role") or raw_slide.get("archetype") or "section").casefold()
+    arch = str(raw_slide.get("archetype") or "").casefold()
+    if role not in ("abstract", "other", "section"):
+        return role
+    if arch and arch not in ("abstract", "overview", "title"):
+        return arch
+    if beat_idx <= 2:
+        return "overview"
+    title_blob = (str(raw_slide.get("title", "")) + " " + str(raw_slide.get("takeaway", ""))).casefold()
+    if beat_idx == total_body or any(k in title_blob for k in ("limit", "future", "open research", "boundar", "takeaway", "conclu")):
+        return "limitations" if "limit" in title_blob or "boundar" in title_blob else "conclusion"
+    if any(k in title_blob for k in ("patch", "projection", "encoder", "decoder", "architecture", "attention", "conditioning", "token", "mechanism", "head")):
+        if not any(k in title_blob for k in ("benchmark", "vtab", "jft", "bleu", "fid", "versus", "comparison")):
+            return "method"
+    if any(k in title_blob for k in ("benchmark", "transfer", "comparison", "compute", "accuracy", "scale", "dataset", "ablation", "spatial organization")):
+        return "experiments"
+    return "method" if beat_idx <= max(3, total_body // 2) else "experiments"
+
+
 def _build_beats(
     commitments: dict[str, Any],
     deck_outline: dict[str, Any],
@@ -696,11 +814,13 @@ def _build_beats(
     beats: list[SectionBeat] = []
 
     slides = deck_outline.get("slides", [])
-    if slides:
-        for raw_slide in slides:
-            if raw_slide.get("archetype") == "title" or raw_slide.get("slide_number") == 1:
-                continue
-            role = str(raw_slide.get("role") or raw_slide.get("archetype") or "section")
+    body_slides = [
+        s for s in slides if s.get("archetype") != "title" and s.get("slide_number") != 1
+    ]
+    if body_slides:
+        total_body = len(body_slides)
+        for idx_b, raw_slide in enumerate(body_slides, start=1):
+            role = _infer_beat_role(raw_slide, idx_b, total_body)
             beat_figs: list[FigureAsset] = []
             for mfig in raw_slide.get("matched_figures", []):
                 fid = str(mfig.get("id", ""))
@@ -1014,7 +1134,9 @@ def render_clean_table_html(
         tds: list[str] = []
         for col_idx, cell in enumerate(padded):
             td_cls = ' class="best-col"' if col_idx in own_col_idxs else ""
-            tds.append(f"<td{td_cls}>{escape(cell)}</td>")
+            col_name = headers[col_idx] if col_idx < len(headers) and headers[col_idx] else "Item"
+            data_lbl = f' data-label="{escape(col_name, quote=True)}"' if sortable else ""
+            tds.append(f"<td{td_cls}{data_lbl}>{escape(cell)}</td>")
         body_trs.append(f"<tr{tr_cls}>{''.join(tds)}</tr>")
 
     cap_text = table.short_caption
@@ -1025,6 +1147,20 @@ def render_clean_table_html(
         f"<thead><tr>{''.join(th_cells)}</tr></thead>"
         f"<tbody>{''.join(body_trs)}</tbody></table></div>"
     )
+
+
+def _format_bar_label(raw_label: str) -> str:
+    """Clean and abbreviate model names cleanly without slicing mid-parenthesis."""
+    cleaned = re.sub(r"\s*\[[0-9,\s]+\]", "", raw_label).strip()
+    cleaned = re.sub(r"\(base model\)", "(base)", cleaned, flags=re.I)
+    cleaned = re.sub(r"\(big model\)", "(big)", cleaned, flags=re.I)
+    cleaned = re.sub(r"\bEnsemble\b", "Ens.", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if len(cleaned) <= 26:
+        return cleaned
+    # Drop trailing parenthetical note rather than slicing inside parentheses
+    no_paren = re.sub(r"\s*\([^)]*\)\s*$", "", cleaned).strip()
+    return no_paren[:26] if no_paren else cleaned[:26]
 
 
 def render_zero_baseline_chart_svg(table: TableAsset, accent: str = "#4338CA") -> str:
@@ -1051,9 +1187,9 @@ def render_zero_baseline_chart_svg(table: TableAsset, accent: str = "#4338CA") -
                 val = float(m.group(1))
                 paren = re.search(r"\(([^)]+)\)", headers[col_idx])
                 prefix = re.sub(r"\s*\([^)]*\)", "", headers[col_idx]).strip()
-                short_label = f"{paren.group(1)}" if (paren and "ours" in prefix.casefold()) else (prefix[:20] or headers[col_idx][:20])
+                short_label = f"{paren.group(1)}" if (paren and "ours" in prefix.casefold()) else (prefix or headers[col_idx])
                 raw_disp = m.group(1)
-                bars_data.append((short_label[:22], val, raw_disp, col_idx in own_cols))
+                bars_data.append((_format_bar_label(short_label), val, raw_disp, col_idx in own_cols))
     else:
         # Model-as-row orientation (e.g., LDM Table 3 or Attention Table 2)
         for col_idx in range(1, len(headers)):
@@ -1071,7 +1207,7 @@ def render_zero_baseline_chart_svg(table: TableAsset, accent: str = "#4338CA") -
                 if multi_bleu and len(nums) == 1 and val > 33.0:
                     # Skip EN-FR-only rows when charting EN-DE first column
                     continue
-                label = re.sub(r"\s*\[\d+\]", "", row[0]).strip()[:22]
+                label = _format_bar_label(row[0])
                 is_own = bool(re.search(r"\bours\b|transformer|vit-|ldm-", row[0], re.I))
                 cand.append((label, val, nums[0], is_own))
             if len(cand) >= 3 and any(item[3] for item in cand):
@@ -1083,13 +1219,13 @@ def render_zero_baseline_chart_svg(table: TableAsset, accent: str = "#4338CA") -
         return ""
 
     max_val = max(v for _, v, _, _ in bars_data) or 1.0
-    width = 620
+    width = 650
     row_h = 30
     top_pad = 36
     bottom_pad = 22
     height = top_pad + len(bars_data) * row_h + bottom_pad
-    x0 = 196
-    span = 340
+    x0 = 222
+    span = 342
 
     lower_better = "↓" in metric_title or "fid" in metric_title.casefold() or "ppl" in metric_title.casefold()
     dir_note = " (lower is better)" if lower_better else ""

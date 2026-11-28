@@ -38,15 +38,15 @@ PT_PER_CSS_PX: float = A0_WIDTH_PT / POSTER_WIDTH_PX
 class PosterTuning:
     """Parameterized CSS geometry knobs adjusted by the closed-loop repair controller."""
 
-    body_px: float = 17.0
-    h2_px: float = 21.5
-    line_height: float = 1.36
-    card_pad_y: float = 14.0
-    card_pad_x: float = 18.0
-    grid_gap: float = 16.0
-    hero_img_h: float = 315.0
-    side_img_h: float = 235.0
-    bullet_chars: int = 155
+    body_px: float = 16.0
+    h2_px: float = 21.0
+    line_height: float = 1.33
+    card_pad_y: float = 12.5
+    card_pad_x: float = 17.0
+    grid_gap: float = 15.0
+    hero_img_h: float = 305.0
+    side_img_h: float = 228.0
+    bullet_chars: int = 165
     table_rows: int = 5
 
 
@@ -254,6 +254,12 @@ def _render_process_svg(bundle: MultimodalBundle, accent: str) -> str:
     )
 
 
+def _text_fingerprint(text: str) -> str:
+    """Create a normalized key to prevent repeating identical claims across poster zones."""
+    _, plain = strip_markdown_bold(text)
+    return re.sub(r"[^a-z0-9]+", "", plain.casefold())[:64]
+
+
 def _render_kpi_cards(kpis: list[KPIItem], bundle: MultimodalBundle) -> str:
     """Render 3 prominent KPI cards inside the top academic banner."""
     items = list(kpis[:3])
@@ -267,12 +273,12 @@ def _render_kpi_cards(kpis: list[KPIItem], bundle: MultimodalBundle) -> str:
             items.append(KPIItem(value=f"{len(bundle.beats)} Stages", label="Narrative Spine", context="End-to-end verified scope", source_id="p. 1"))
     cards: list[str] = []
     for item in items[:3]:
-        src_badge = f' · {escape(item.source_id)}' if item.source_id else ""
+        src_badge = f" · {escape(item.source_id)}" if item.source_id else ""
         cards.append(
             '<div class="kpi-card">'
             f'<div class="kpi-val">{escape(item.value)}</div>'
-            f'<div class="kpi-lbl">{escape(truncate_sentence(item.label, 38))}{src_badge}</div>'
-            f'<div class="kpi-ctx">{escape(truncate_sentence(item.context, 66))}</div>'
+            f'<div class="kpi-lbl">{escape(truncate_sentence(item.label, 42))}{src_badge}</div>'
+            f'<div class="kpi-ctx">{escape(truncate_sentence(item.context, 88))}</div>'
             "</div>"
         )
     return f'<div class="kpi-grid">{"".join(cards)}</div>'
@@ -289,51 +295,67 @@ def render_v22_poster(
     cfg = tuning or PosterTuning()
     accent = program.palette.accent
     hero_fig, concept_fig, exp_fig, main_tbl, sec_tbl = _select_poster_exhibits(bundle, accent=accent)
+    used_claims: set[str] = set()
+
+    def claim_once(text: str) -> bool:
+        fp = _text_fingerprint(text)
+        if not fp or fp in used_claims:
+            return False
+        used_claims.add(fp)
+        return True
 
     # Adaptive binary-tree column proportions based on hero figure geometry
     col_weights = "0.90fr 1.28fr 1.00fr" if (hero_fig and hero_fig.aspect_ratio >= 1.15) else "0.92fr 1.22fr 1.02fr"
 
-    authors_txt = ", ".join(bundle.authors[:8]) + (" et al." if len(bundle.authors) > 8 else "")
-    aff_txt = " · ".join(bundle.affiliations[:3])
+    authors_txt = ", ".join(bundle.authors[:7]) + (" et al." if len(bundle.authors) > 7 else "")
+    aff_txt = " · ".join(bundle.affiliations[:2])
     meta_parts = [p for p in (authors_txt, aff_txt) if p]
     author_line = " — ".join(meta_parts) if meta_parts else "Grounded Research Synthesis"
     repo_clean = re.sub(r"^https?://", "", bundle.code_url) if bundle.code_url else ""
     repo_pill = f'<span class="meta-pill code-pill">{escape(repo_clean)}</span>' if repo_clean else ""
 
+    gist_line = truncate_sentence(bundle.one_line_gist, 185)
+    claim_once(gist_line)
     title_px = 34 if len(bundle.title) <= 68 else (30 if len(bundle.title) <= 95 else 27)
     header_html = (
         '<header class="poster-banner" data-spatial="block">'
         '<div class="banner-left">'
         f'<div class="banner-pills"><span class="meta-pill">{escape(bundle.domain_tag)}</span>{repo_pill}</div>'
         f"<h1>{escape(bundle.title)}</h1>"
-        f'<p class="banner-authors">{escape(truncate_sentence(author_line, 165))}</p>'
-        f'<p class="banner-gist">{escape(truncate_sentence(bundle.one_line_gist, 195))}</p>'
+        f'<p class="banner-authors">{escape(author_line)}</p>'
+        f'<p class="banner-gist">{escape(gist_line)}</p>'
         "</div>"
         + _render_kpi_cards(bundle.kpis, bundle)
         + "</header>"
     )
 
-    # === Column 0: Problem & Motivation + Secondary Concept / Attention Exhibit ===
+    # === Column 0: Background & Research Significance + Formulation Exhibit ===
+    thesis_text = truncate_sentence(bundle.core_thesis, cfg.bullet_chars + 35)
+    if not claim_once(thesis_text) and bundle.contributions:
+        thesis_text = truncate_sentence(bundle.contributions[0], cfg.bullet_chars + 35)
+        claim_once(thesis_text)
+
     intro_beats = [b for b in bundle.beats if b.role in ("abstract", "overview", "intro", "problem")]
     prob_bullets: list[str] = []
-    if bundle.problem_statement:
-        prob_bullets.append(f"**Motivation:** {bundle.problem_statement}")
+    if bundle.problem_statement and claim_once(bundle.problem_statement):
+        prob_bullets.append(f"**Significance:** {bundle.problem_statement}")
     for b in intro_beats[:2]:
         for bul in b.bullets[:2]:
-            if len(prob_bullets) < 3:
+            if len(prob_bullets) < 3 and claim_once(bul):
                 prob_bullets.append(bul)
-    if len(prob_bullets) < 3 and bundle.contributions:
-        prob_bullets.append(f"**Contribution:** {bundle.contributions[0]}")
+    for contrib in bundle.contributions:
+        if len(prob_bullets) < 3 and claim_once(contrib):
+            prob_bullets.append(f"**Contribution:** {contrib}")
 
     thesis_callout = (
         '<div class="thesis-box">'
         '<span class="thesis-label">CORE THESIS</span>'
-        f'<p>{escape(truncate_sentence(bundle.core_thesis, cfg.bullet_chars + 35))}</p>'
+        f"<p>{escape(thesis_text)}</p>"
         "</div>"
     )
     zone_0a = (
-        '<section class="poster-zone" style="flex:0.84" data-spatial="block">'
-        '<div class="zone-head"><span class="zone-tag">01</span><h2>Background &amp; Research Motivation</h2></div>'
+        '<section class="poster-zone" style="flex:0.86" data-spatial="block">'
+        '<div class="zone-head"><span class="zone-tag">01</span><h2>Background &amp; Research Significance</h2></div>'
         + thesis_callout
         + _render_bullet_list(prob_bullets, 3, cfg.bullet_chars)
         + "</section>"
@@ -345,7 +367,7 @@ def render_v22_poster(
         concept_visual = (
             '<figure class="poster-fig">'
             f'<img class="side-img" src="{escape(c_href, quote=True)}" alt="{escape(concept_fig.short_caption, quote=True)}">'
-            f"<figcaption>{escape(truncate_sentence(c_cap, 125))}</figcaption></figure>"
+            f"<figcaption>{escape(truncate_sentence(c_cap, 130))}</figcaption></figure>"
         )
     elif sec_tbl is not None:
         concept_visual = render_clean_table_html(sec_tbl, max_rows=4, max_cols=4)
@@ -353,36 +375,41 @@ def render_v22_poster(
         concept_visual = _render_process_svg(bundle, accent)
 
     method_beats = [b for b in bundle.beats if b.role == "method"]
-    mech_note = method_beats[0].takeaway if method_beats else bundle.method_summary
+    mech_candidates = [b.takeaway for b in method_beats if b.takeaway] + [bundle.method_summary]
+    mech_note = next((m for m in mech_candidates if claim_once(m)), bundle.method_summary)
     zone_0b = (
-        '<section class="poster-zone visual-zone" style="flex:1.36" data-spatial="block">'
+        '<section class="poster-zone visual-zone" style="flex:1.34" data-spatial="block">'
         '<div class="zone-head"><span class="zone-tag">02</span><h2>Formulation &amp; Key Mechanism</h2></div>'
         + concept_visual
-        + f'<p class="zone-summary">{escape(truncate_sentence(mech_note, cfg.bullet_chars + 10))}</p>'
+        + f'<p class="zone-summary">{escape(truncate_sentence(mech_note, cfg.bullet_chars + 15))}</p>'
         + "</section>"
     )
 
     # === Column 1: Core Method Architecture (Hero) + Quantitative Benchmark & Zero-Baseline Chart ===
     method_bullets: list[str] = []
-    for mb in method_beats[:2]:
+    for mb in method_beats[:3]:
         for bul in mb.bullets[:2]:
-            if len(method_bullets) < 3:
+            if len(method_bullets) < 3 and claim_once(bul):
                 method_bullets.append(bul)
-    if not method_bullets:
-        method_bullets = [f"**Design:** {c}" for c in bundle.contributions[:3]]
+    for contrib in bundle.contributions:
+        if len(method_bullets) < 3 and claim_once(contrib):
+            method_bullets.append(f"**Design:** {contrib}")
+
+    arch_lead_pool = [b.takeaway for b in method_beats[1:] if b.takeaway] + [bundle.method_summary] + bundle.contributions
+    arch_lead = next((c for c in arch_lead_pool if claim_once(c)), method_beats[0].title if method_beats else bundle.method_summary)
 
     if hero_fig is not None:
         h_href = bundle.asset_href(hero_fig, html_dir)
         h_cap = f"{hero_fig.short_caption} ({hero_fig.source_id.replace('page_', 'p. ')})"
         if hero_fig.aspect_ratio < 0.95:
-            # Tall architecture figure (e.g., Transformer Fig. 1): side-by-side internal binary split
+            # Tall architecture figure (e.g., Transformer Fig. 1): side-by-side internal binary split with deduplicated mechanism lead
             hero_inner = (
                 '<div class="hero-split-side">'
                 '<figure class="poster-fig tall-fig">'
                 f'<img class="hero-tall-img" src="{escape(h_href, quote=True)}" alt="{escape(hero_fig.short_caption, quote=True)}">'
-                f"<figcaption>{escape(truncate_sentence(h_cap, 95))}</figcaption></figure>"
+                f"<figcaption>{escape(truncate_sentence(h_cap, 105))}</figcaption></figure>"
                 '<div class="hero-side-copy">'
-                f'<p class="zone-lead">{escape(truncate_sentence(bundle.core_thesis, cfg.bullet_chars + 25))}</p>'
+                f'<p class="zone-lead">{escape(truncate_sentence(arch_lead, cfg.bullet_chars + 20))}</p>'
                 + _render_bullet_list(method_bullets, 3, cfg.bullet_chars)
                 + "</div></div>"
             )
@@ -416,11 +443,12 @@ def render_v22_poster(
         data_parts.append(
             '<figure class="poster-fig">'
             f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(exp_fig.short_caption, quote=True)}">'
-            f"<figcaption>{escape(truncate_sentence(exp_fig.short_caption, 120))}</figcaption></figure>"
+            f"<figcaption>{escape(truncate_sentence(exp_fig.short_caption, 125))}</figcaption></figure>"
         )
     exp_beats = [b for b in bundle.beats if b.role in ("experiments", "results")]
     if exp_beats and len(data_parts) == 1:
-        data_parts.append(f'<p class="zone-summary">{escape(truncate_sentence(exp_beats[0].takeaway, cfg.bullet_chars + 25))}</p>')
+        exp_note = next((b.takeaway for b in exp_beats if claim_once(b.takeaway)), exp_beats[0].takeaway)
+        data_parts.append(f'<p class="zone-summary">{escape(truncate_sentence(exp_note, cfg.bullet_chars + 20))}</p>')
 
     zone_1b = (
         '<section class="poster-zone data-zone" style="flex:1.12" data-spatial="block">'
@@ -437,7 +465,7 @@ def render_v22_poster(
         col2_visual = (
             '<figure class="poster-fig">'
             f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(exp_fig.short_caption, quote=True)}">'
-            f"<figcaption>{escape(truncate_sentence(e_cap, 120))}</figcaption></figure>"
+            f"<figcaption>{escape(truncate_sentence(e_cap, 125))}</figcaption></figure>"
         )
     elif main_tbl is not None:
         chart_svg_alt = render_zero_baseline_chart_svg(main_tbl, accent=accent)
@@ -448,10 +476,12 @@ def render_v22_poster(
 
     ablation_bullets: list[str] = []
     for eb in exp_beats[1:3] or exp_beats[:1]:
-        if eb.bullets:
-            ablation_bullets.append(eb.bullets[0])
-    if bundle.limitations:
-        ablation_bullets.append(f"**Boundary:** {bundle.limitations[0]}")
+        for bul in eb.bullets:
+            if len(ablation_bullets) < 1 and claim_once(bul):
+                ablation_bullets.append(bul)
+    for lim in bundle.limitations:
+        if len(ablation_bullets) < 2 and claim_once(lim):
+            ablation_bullets.append(f"**Boundary:** {lim}")
 
     zone_2a = (
         '<section class="poster-zone visual-zone" style="flex:1.22" data-spatial="block">'
@@ -461,13 +491,19 @@ def render_v22_poster(
         + "</section>"
     )
 
-    takehomes = bundle.takeaways[:3] or bundle.contributions[:3]
+    takehome_pool = bundle.takeaways + bundle.contributions
+    takehomes: list[str] = []
+    for cand_th in takehome_pool:
+        if len(takehomes) < 3 and claim_once(cand_th):
+            takehomes.append(cand_th)
+    if not takehomes:
+        takehomes = bundle.takeaways[:3]
     th_items: list[str] = []
     for idx, th in enumerate(takehomes[:3], start=1):
         th_items.append(
             '<div class="th-item">'
             f'<span class="th-idx">{idx}</span>'
-            f'<p>{escape(truncate_sentence(th, cfg.bullet_chars + 15))}</p>'
+            f"<p>{escape(truncate_sentence(th, cfg.bullet_chars + 20))}</p>"
             "</div>"
         )
     zone_2b = (
