@@ -55,3 +55,30 @@ def test_r1_rejects_partial_external_data():
     with pytest.raises(ValueError, match="four measured"):
         r1_fitness(external_alignment=None, rendered_quality=.5, visual_win_rate=1, efficiency=1)
     assert r1_fitness(external_alignment=.5, rendered_quality=.5, visual_win_rate=1, efficiency=1) == pytest.approx(.65)
+
+
+@pytest.mark.parametrize("index, expected", [(30, [36, 94]), (36, [30, 94]), (94, [30, 36]), (1, [30, 36, 94])])
+def test_style_reference_is_dev_only_and_excludes_own_deck(index, expected):
+    from zephylo.evaluation.style_references import reference_pages_for
+
+    _, split = documents(ROOT / "benchmarks" / "arcbench")
+    references = reference_pages_for(index)
+    assert list(references) == expected
+    assert set(references).issubset(split["dev"])
+    assert all(tuple(pages) == ("cover", "method", "results", "closing") for pages in references.values())
+
+
+def test_pairwise_keeps_references_out_of_candidates_and_paper_claims(monkeypatch, tmp_path):
+    calls = []
+    def response(client, role, instruction, payload, images, schema=None):
+        calls.append(images)
+        assert "outside the two candidates" in instruction
+        assert "Never use it as evidence" in instruction
+        assert set(payload) == {"A", "B", "paper"}
+        return {"winner": "A"}
+    monkeypatch.setattr("zephylo.evaluation.arcbench.ask", response)
+    ref = tmp_path / "style.jpg"
+    result = preference(None, ("one", "a", []), ("two", "b", []), "source", 3, 42,
+                        references=[{"index": 36, "image": str(ref)}])
+    assert calls == [[ref]] * 3
+    assert result["reference_ids"] == [36]

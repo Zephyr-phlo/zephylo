@@ -16,6 +16,7 @@ import sys
 import pymupdf
 from PIL import Image, ImageDraw
 
+from zephylo.evaluation.style_references import REFERENCE_PAGES, REFERENCE_VERSION, render_reference_sheets
 from zephylo.pipeline.llm_client import LLMClient, review_call_stats
 from zephylo.narrative.talk_preferences import DEFAULT_AUDIENCE, DEFAULT_DURATION
 from zephylo.rsi.gepa_evolver import save
@@ -264,7 +265,7 @@ def judge_deck(client, text, images):
     return {key: max(1, 10 * sum(checks[key])) for key in CHECKLISTS}, checks
 
 
-def preference(client, left, right, paper, repeats, seed):
+def preference(client, left, right, paper, repeats, seed, *, references=()):
     rng = random.Random(seed)
     votes = []
     orientations = [False, True] * (repeats // 2) + [rng.choice([True, False])]
@@ -272,12 +273,22 @@ def preference(client, left, right, paper, repeats, seed):
     for swap in orientations:
         a, b = (right, left) if swap else (left, right)
         narrative = paper is not None
-        raw = ask(client, "arcbench_preference",
-                  "Choose A or B. Return JSON winner and reasons with page numbers. "
-                  + ("Judge source-faithful narrative flow against the source paper." if narrative else
-                     f"Judge holistic presentation quality using slide images. The first {len(a[2])} images are A, the rest B."),
+        candidates = [] if narrative else [*a[2], *b[2]]
+        instruction = "Choose A or B. Return JSON winner and reasons with page numbers. "
+        instruction += ("Judge source-faithful narrative flow against the source paper." if narrative else
+                        f"Judge holistic presentation quality. The first {len(a[2])} images are A, "
+                        f"and the next {len(b[2])} images are B.")
+        if references:
+            instruction += (
+                f" The final {len(references)} images contain style references, outside the two candidates. "
+                "Use them to calibrate visual hierarchy, density and focus in the holistic comparison, "
+                "or the clarity and progression of narrative beats in the narrative comparison. "
+                "Treat reference content as unrelated to the current paper. Never use it as evidence, "
+                "favor a candidate for sharing its topic, or vote for a reference."
+            )
+        raw = ask(client, "arcbench_preference", instruction,
                   {"A": a[1], "B": b[1]} | ({"paper": paper} if narrative else {}),
-                  () if narrative else [*a[2], *b[2]], object_schema({
+                  [*candidates, *(Path(item["image"]) for item in references)], object_schema({
                       "winner": {"type": "string", "enum": ["A", "B"]},
                       "reasons": {"type": "array", "items": {"type": "string"}},
                   }))
@@ -285,7 +296,8 @@ def preference(client, left, right, paper, repeats, seed):
             raise ValueError("Invalid pairwise winner")
         votes.append({"order": [a[0], b[0]], "winner": (a if raw["winner"] == "A" else b)[0],
                       "reasons": raw.get("reasons")})
-    return {"winner": Counter(v["winner"] for v in votes).most_common(1)[0][0], "votes": votes}
+    return {"winner": Counter(v["winner"] for v in votes).most_common(1)[0][0], "votes": votes,
+            "reference_ids": [item["index"] for item in references]}
 
 
 def generate(system, paper, directory, config):
@@ -404,6 +416,8 @@ def evaluate_paper(task):
         except Exception as exc:
             errors["judge"] = f"{type(exc).__name__}: {exc}"
         row["status"] = "complete" if "quiz" in row and "judge" in row and not errors else "incomplete"
+    references = None
+    reference_error = None
     for system in ("arcdeck", "author"):
         if system not in config["systems"] or "zephylo" not in config["systems"]:
             continue
@@ -412,9 +426,19 @@ def evaluate_paper(task):
             result["pairwise"][key] = {"error": "A required deck is unavailable"}
             continue
         try:
+            if reference_error is not None:
+                raise ValueError(reference_error)
+            if references is None:
+                try:
+                    references = render_reference_sheets(lambda ref: source_file(root, "slide", ref), index,
+                                                         directory / "style_references")
+                except (OSError, RuntimeError, ValueError) as exc:
+                    reference_error = f"Style reference preparation failed: {exc}"
+                    raise ValueError(reference_error) from exc
+                result["style_references"] = references
             result["pairwise"][key] = preference(judge, decks["zephylo"], decks[system],
                                                  paper_text if system == "arcdeck" else None,
-                                                 config["repeats"], 42 + index)
+                                                 config["repeats"], 42 + index, references=references)
         except Exception as exc:
             result["pairwise"][key] = {"error": f"{type(exc).__name__}: {exc}"}
     result["review_calls"] = review_call_stats(writer.call_log + judge.call_log, config["generator"][0])
@@ -430,6 +454,8 @@ def summarize(out, report):
     lines = ["# ArcBench", "", f"Split: {report['split']}. Processed: {len(report['papers'])}/{report['selected']}.",
              "Perplexity not reproduced. ROUGE-L is token-level F1 × 100.",
              "Checklists are a fixed local implementation of §4.2. Model results are not numerically comparable to the paper.",
+             f"Pairwise style references: {report.get('pairwise_reference_version', 'unrecorded')}. "
+             "The evaluated paper’s own author deck is excluded from its reference inputs.",
              "Generated decks use fixed settings and master 1. Author PDFs retain their original appearance.",
              "Generation and assessment models: " + ", ".join(
                  f"{key}={'/'.join(report['config'][key])}" for key in ("generator", "writer", "judge")),
@@ -493,6 +519,8 @@ def summarize(out, report):
 def run(root, out, split, config, jobs=1, limit=None, ids=None):
     root, out = root.resolve(), out.resolve()
     rows, assignments = documents(root)
+    if not REFERENCE_PAGES.keys() <= set(assignments["dev"]):
+        raise ValueError("Style reference decks must all belong to the frozen dev split")
     if jobs < 1 or limit is not None and limit < 1:
         raise ValueError("Jobs and limit must be positive")
     if config["writer"] == config["judge"]:
@@ -510,7 +538,8 @@ def run(root, out, split, config, jobs=1, limit=None, ids=None):
                     for kind, column in (("paper", "Paper PDF URL"), ("slide", "Slides URL"))
                     if not source_file(root, kind, i)]
     report = {"protocol": PROTOCOL, "split": split, "selected": len(selected), "config": config,
-              "excluded": assignments["excluded"], "missing_sources": availability, "papers": []}
+              "excluded": assignments["excluded"], "missing_sources": availability, "papers": [],
+              "pairwise_reference_version": REFERENCE_VERSION, "pairwise_reference_pages": REFERENCE_PAGES}
     summarize(out, report)
     from concurrent.futures import as_completed
     with ProcessPoolExecutor(max_workers=jobs) as executor:
