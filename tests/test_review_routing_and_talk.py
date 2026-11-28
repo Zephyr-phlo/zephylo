@@ -154,3 +154,45 @@ def test_a6_routes_missing_significance_to_reviser_and_a8_vetoes_release(monkeyp
     assert "research significance" in prompts["narrative"]
     assert any(item.get("check") == "significance" for item in review["judge"]["must_fix"])
     assert not output["passed"]
+
+
+def test_same_provider_independent_model_is_recorded_per_call(tmp_path, monkeypatch):
+    from zephylo.pipeline import llm_client
+
+    monkeypatch.delenv("ZEPHYLO_PROVIDER", raising=False)
+    monkeypatch.delenv("ZEPHYLO_REVIEW_PROVIDER", raising=False)
+    monkeypatch.delenv("ZEPHYLO_REVIEW_MODEL", raising=False)
+    monkeypatch.setattr(llm_client, "detect_local_bridges", lambda: {
+        "codex_cli": True, "antigravity_sdk": False, "antigravity_cli": False,
+    })
+    llm_client.save_brain_settings(
+        {"provider": "codex", "codex_model": "generation", "review_provider": "codex", "review_model": "reviewer"},
+        root=tmp_path,
+    )
+    client = llm_client.LLMClient(root=tmp_path)
+    used = []
+
+    def response(prompt, *, role, **kwargs):
+        used.append(client.model_for_role(role))
+        if prompt == "error":
+            raise TimeoutError
+        return {"ok": True}
+
+    monkeypatch.setattr(client, "_complete_codex", response)
+    client.complete_json("generation", dict, role="narrative")
+    client.complete_json("review", dict, role="narrative_judge")
+    client.complete_json("error", dict, role="vision_judge")
+    assert used == ["generation", "reviewer", "reviewer"]
+    assert [row["separate_model_review"] for row in client.call_log] == [False, True, False]
+    assert llm_client.review_call_stats(client.call_log, "codex", "generation")["separation_rate"] == .5
+
+
+def test_note_completion_preserves_the_transition_and_uses_source_once():
+    from zephylo.narrative.contract_review import supplement_speaker_notes
+
+    source = "Resolution improves when the attention mechanism conditions on longer image sequences."
+    transition = "Next, turn to the experimental results."
+    draft = f"Here we describe our experimental setup. {transition}"
+    notes = supplement_speaker_notes(draft, f"{source} {source}", 16, 36)
+    assert notes.count(source) == 1
+    assert notes.endswith(transition)
