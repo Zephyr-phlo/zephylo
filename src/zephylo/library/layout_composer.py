@@ -220,7 +220,8 @@ def valid_node_label(label):
             return False
     return (tokens[0] not in NON_TERM | STOP | CLAUSE_OPENERS
             and tokens[-1] not in NON_TERM | STOP | CLAUSE_OPENERS
-            and not any(token in {"we", "they", "ours", "which", "that"} or ACTION.fullmatch(token)
+            and not any(token in {"we", "they", "ours", "which", "that", "thus", "than", "compared"}
+                        or ACTION.fullmatch(token)
                         for token in tokens)
             and not re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label))
 
@@ -257,13 +258,25 @@ def _source_nodes(evidence, visible):
     """Collect verifiable technical subject–predicate pairs from local source clauses."""
     source_rank = _tokens(" ".join(visible))
     candidates = {}
+
+    def remember(label, detail, pid):
+        item = {"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"}
+        key = tuple(words(label))
+        if _valid_node(item, evidence, visible) and key not in candidates:
+            score = 3 * len(_tokens(label) & source_rank) + len(_tokens(detail) & source_rank)
+            candidates[key] = (score, item)
+
     for pid, text in evidence.items():
-        for clause in re.split(r"(?<=[.!?])\s+(?=[A-Z])|[;:()]|,\s+(?=while|whereas|which|when|but)", visible_copy(text)):
+        cleaned = visible_copy(text)
+        for match in re.finditer(r"\b(?:use|apply|adopt) (?:the |a |an )?"
+                                 r"([A-Za-z][\w-]*(?: +[\w-]+){0,3}) *, which ([^.;,]+)", cleaned):
+            remember(match[1], match[2], pid)
+        for clause in re.split(r"(?<=[.!?])\s+(?=[A-Z])|[;:()]|,\s+(?=while|whereas|which|when|but)", cleaned):
             clause = clause.strip(" ,.")
-            if FORMULA_LABEL.search(clause):
-                continue
             for verb in ACTION.finditer(clause):
                 subject = clause[:verb.start()].strip(" ,")
+                if FORMULA_LABEL.search(subject):
+                    continue
                 predicate = clause[verb.end():].strip(" ,")
                 predicate = re.split(r",|\s+(?:and then|rather than|in order to)\b", predicate, maxsplit=1)[0]
                 phrase = re.findall(r"[A-Za-z][\w-]*", subject)
@@ -284,11 +297,7 @@ def _source_nodes(evidence, visible):
                     or not all(ch.isascii() or ch in "–‑" for ch in label)
                     or re.match(r"^(?:also|then|however|especially|we)\b", subject, re.I)):
                     continue
-                item = {"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"}
-                key = tuple(words(label))
-                if _valid_node(item, evidence, visible) and key not in candidates:
-                    score = 3 * len(_tokens(label) & source_rank) + len(_tokens(detail) & source_rank)
-                    candidates[key] = (score, item)
+                remember(label, detail, pid)
     # Ranking filters out peripheral claims. Emission preserves passage order.
     selected = {key for key, _ in sorted(candidates.items(), key=lambda pair: -pair[1][0])[:12]}
     return [item for key, (_, item) in candidates.items() if key in selected]
@@ -350,6 +359,9 @@ def compile_dispositions(slides, trees, assignments, client=None):
             diagrams[index] = (None, [], packet["relation"])
             continue
         family = FAMILIES[packet["relation"]]
+        if packet["relation"] == "sequence" and _role(slide) in ("experiments", "results", "ablation", "limitations", "conclusion"):
+            # A sequence of source paragraphs can report parallel outcomes or constraints.
+            family = FAMILIES["elaboration"]
         if sum(bool(METRIC.search(n["sublabel"])) for n in nodes) >= 3:
             family = ("stats_callout", *family)
         elif any(FORMULA.search(n["sublabel"]) for n in nodes):
