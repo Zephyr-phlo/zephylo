@@ -52,6 +52,20 @@ class PresentationIntent(StrictModel):
     export_pptx: bool = True
 
 
+class LayoutParams(StrictModel):
+    """A10 shared native canvas coordinates in points on the 1280×720 grid."""
+
+    position: str
+    fraction: float = Field(ge=0, le=1)
+    text_box: tuple[float, float, float, float]
+    visual_box: tuple[float, float, float, float] | None = None
+    node_boxes: list[tuple[float, float, float, float]] = Field(default_factory=list)
+    connectors: list[tuple[float, float, float, float]] = Field(default_factory=list)
+    body_font: int = Field(ge=18)
+    text_lines: int = 0
+    table_rows: int = 0
+
+
 class SlideBlueprint(StrictModel):
     """Typed per-slide blueprint binding template, visual primitive, assets, and sources."""
 
@@ -68,6 +82,9 @@ class SlideBlueprint(StrictModel):
     visual_element: str | None = None
     visual_items: list[dict[str, Any]] = Field(default_factory=list)
     speaker_notes: str = ""
+    layout_params: LayoutParams | None = None
+    layout_assets: list[dict[str, Any]] = Field(default_factory=list)
+    layout_relation: str | None = None
 
 
 class DeckBlueprint(StrictModel):
