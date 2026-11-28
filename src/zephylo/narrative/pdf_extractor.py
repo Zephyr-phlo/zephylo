@@ -13,7 +13,8 @@ import re
 from pathlib import Path
 from typing import Any
 import fitz
-from zephylo.narrative.slide_quality import clean_pdf_text
+from zephylo.narrative.pdf_figures import FIGURE_CAPTION, figure_regions
+from zephylo.narrative.slide_quality import clean_pdf_text, similarity
 from zephylo.contracts.narrative import SourcePack, Source
 
 
@@ -451,6 +452,7 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
     figures: list[dict[str, Any]] = []
     tables: list[dict[str, Any]] = []
     headings: set[str] = set()
+    caption_numbers: set[int] = set()
 
     with fitz.open(pdf_path) as doc:
         if not len(doc):
@@ -480,26 +482,19 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
             ]
         else:
             title_spans = []
-        title_parts: list[str] = []
-        prev_span = None
-        for span in title_spans:
-            piece = span["text"]
-            if (
-                prev_span is not None
-                and abs(span["bbox"][1] - prev_span["bbox"][1]) < 6
-                and (span["bbox"][0] - prev_span["bbox"][2]) < 2.2
-            ):
-                title_parts[-1] = title_parts[-1] + piece
-            else:
-                title_parts.append(piece.strip())
-            prev_span = span
-        title = (
-            " ".join(part for part in title_parts if part)
-            or (doc.metadata or {}).get("title")
-            or Path(pdf_path).stem
-        )
-        title = re.sub(r"\s+", " ", title).strip()[:400]
         title_bottom = max((span["bbox"][3] for span in title_spans), default=0)
+        if title_spans:
+            # Preserve all small-cap companions inside the selected largest-font lines.
+            y0 = min(span["bbox"][1] for span in title_spans)
+            band = fitz.Rect(0, y0 - 2, doc[0].rect.width, title_bottom + 1)
+            title = doc[0].get_text(sort=True, clip=band)
+        else:
+            title = ""
+        title = " ".join(clean_pdf_text(title).split())
+        metadata_title = " ".join(str((doc.metadata or {}).get("title") or "").split())
+        if metadata_title and (not title or (len(metadata_title.split()) >= 3 and similarity(title, metadata_title) >= .55)):
+            title = metadata_title
+        title = title or Path(pdf_path).stem
         abstract_top = min(
             (span["bbox"][1] for span in spans if span["text"].strip().casefold() == "abstract"),
             default=doc[0].rect.height * 0.25,
@@ -595,48 +590,8 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
                 if section_text.strip():
                     section_sources.append(sources[-1].model_copy(update={"excerpt": section_text.strip()}))
 
-            captions = [
-                (block, block[4].strip())
-                for block in blocks
-                if re.match(r"(?i)^fig(?:ure)?[. ]*\d+", block[4].strip())
-            ]
-            rects = [
-                fitz.Rect(info["bbox"])
-                for info in page.get_image_info()
-                if fitz.Rect(info["bbox"]).get_area() > 200
-            ]
-            # Vector plots often have no image object: use caption-local column crops.
-            if not rects:
-                for block, caption in captions:
-                    left = 0 if block[0] < page.rect.width / 2 else page.rect.width / 2
-                    right = (
-                        page.rect.width if block[2] > page.rect.width * 0.6 else page.rect.width / 2
-                    )
-                    rects.append(
-                        fitz.Rect(left, max(0, block[1] - page.rect.height * 0.28), right, block[1])
-                    )
-            groups = {}
-            for rect in rects:
-                near = [
-                    (abs(block[1] - rect.y1), index)
-                    for index, (block, _) in enumerate(captions)
-                    if min(block[2], rect.x1) > max(block[0], rect.x0)
-                    and -12 <= block[1] - rect.y1 < page.rect.height * .46
-                ]
-                key = min(near)[1] if near else None
-                if key is not None:
-                    groups.setdefault(key, []).append(rect)
-            for key, panels in groups.items():
-                block, raw_caption = captions[key]
-                rect = fitz.Rect(panels[0])
-                for panel in panels[1:]:
-                    rect |= panel
-                # Include panel labels and borders just outside embedded image bounds.
-                rect = fitz.Rect(min(rect.x0 - 12, block[0] - 8), rect.y0 - 20,
-                                 max(rect.x1 + 12, block[2] + 8),
-                                 min(block[1] - 2, rect.y1 + 10)) & page.rect
-                if rect.is_empty:
-                    continue
+            caption_numbers.update(int(match[1]) for block in blocks if (match := FIGURE_CAPTION.match(block[4].strip())))
+            for rect, raw_caption, figure_number, panel_count in figure_regions(page, blocks, page_tables):
                 pix = page.get_pixmap(clip=rect, matrix=fitz.Matrix(3, 3), alpha=False)
                 fig_id = f"fig_{len(figures)+1}"
                 name = f"{fig_id}.png"
@@ -660,7 +615,8 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
                         caption=" ".join(raw_caption.split()),
                         clean_caption=_clean_sentence(raw_caption, 160),
                         bbox=list(rect),
-                        panel_count=len(panels),
+                        panel_count=panel_count,
+                        figure_number=figure_number,
                     )
                 )
             if ended:
@@ -693,6 +649,7 @@ def extract_source_pack(pdf_path: Path, out_dir: Path) -> SourcePack:
                     table_count=len(tables),
                     inference="Visual title and first-page candidate author lines; requires review",
                     figures=figures,
+                    figure_caption_numbers=sorted(caption_numbers),
                 ),
                 ensure_ascii=False,
                 indent=2,

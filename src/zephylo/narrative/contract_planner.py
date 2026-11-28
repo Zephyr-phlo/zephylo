@@ -4,7 +4,7 @@ from collections import Counter
 import json
 import re
 
-from zephylo.narrative.commitment_builder import METRIC, source_sentences
+from zephylo.narrative.commitment_builder import source_sentences
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.slide_quality import visible_copy, visible_issues, words
 from zephylo.narrative.talk_contract import BACKGROUND_PURPOSE, numbers_supported
@@ -212,6 +212,9 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         "rationale": "Introduce the source paper and establish the thesis before its supporting beats.",
     }]
     used_assets = set()
+    all_figures = {ref["id"]: ref for section in matched_assets for ref in section.get("matched_figures", [])}
+    architecture = re.compile(r"architecture|workflow|(?:model|method|framework) overview", re.I)
+    result_figure = re.compile(r"qualitative|comparison|performance|accuracy|benchmark|validation", re.I)
     source_groups = proposed or [{"role": role, "paragraph_ids": ids} for role, ids in baseline]
     for index, row in enumerate(source_groups):
         ids, role = row["paragraph_ids"], row["role"]
@@ -227,8 +230,18 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         figures, table_refs = options
         if role in ("abstract", "conclusion"):
             figures, table_refs = [], []
-        elif role in ("intro", "method"):
-            figures, table_refs = figures[:1], []
+        elif role == "intro":
+            figures, table_refs = [ref for ref in figures if not architecture.search(ref["caption"])][:1], []
+        elif role == "method":
+            candidates = [ref for ref in all_figures.values()
+                          if ref["id"] not in used_assets and architecture.search(ref["caption"])]
+            figures, table_refs = (candidates or figures)[:1], []
+        elif role == "experiments" and not any(s.get("role") == "experiments" and s["matched_figures"] for s in deck):
+            available_figures = [ref for ref in all_figures.values()
+                                 if ref["id"] not in used_assets and result_figure.search(ref["caption"])
+                                 and not architecture.search(ref["caption"])]
+            if figures or available_figures:
+                figures, table_refs = (figures or available_figures)[:2], []
         elif role == "experiments" and table_refs and figures:
             if len(figures) == 1:
                 figures = []

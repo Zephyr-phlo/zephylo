@@ -119,8 +119,8 @@ def _score_asset(section: "dict[str, Any]", asset: "dict[str, Any]") -> "float":
     title_tokens = _tokens(title) - {"experiments", "abstract", "method", "limitations", "overview"}
     score += 4.0 * len(title_tokens & asset_tokens) / max(1, len(title_tokens))
     score += min(1.8, 2.5 * len(_tokens(body) & asset_tokens) / max(1, len(asset_tokens)))
-    reference = re.match(r"(?i)(Figure|Table)\s+(\d+)", caption)
-    ref_kind = r"fig(?:ure)?\.?" if reference and reference[1].casefold() == "figure" else "table"
+    reference = re.match(r"(?i)(Fig(?:ure)?|Table)\.?\s*(\d+)", caption)
+    ref_kind = r"fig(?:ure)?\.?" if reference and reference[1].casefold().startswith("fig") else "table"
     if reference and re.search(rf"\b{ref_kind}\s+{reference[2]}\b(?!:)", body, re.I):
         score += 3.5
     if "ablation" in caption.casefold():
@@ -133,8 +133,8 @@ def _score_asset(section: "dict[str, Any]", asset: "dict[str, Any]") -> "float":
         score -= 1.5
     if asset.get("headers"):
         score += 2.0 if section.get("kind") in ("experiments", "ablation", "limitations") else -3.0
-    if re.search(r"architecture|workflow|tiling", caption, re.I) and section.get("kind") == "method":
-        score += 1.0
+    if re.search(r"architecture|workflow|tiling|(?:model|method|framework) overview", caption, re.I):
+        score += 3.5 if section.get("kind") == "method" else -2.0
     return round(score, 3)
 
 
@@ -151,15 +151,11 @@ def match_assets_to_sections(
     good_figs = filtered["figures"]
     good_tables = filtered["tables"]
     eligible = [section for section in sections if section.get("title") != "Abstract & Overview"]
-    intro_present = any(section.get("kind") == "intro" for section in eligible)
     assignments: list[dict[str, Any]] = []
 
     def allocate(assets, capacity):
         pairs = [
-            (_score_asset(section, asset) + (
-                1.0 if intro_present and section.get("kind") == "intro"
-                and re.match(r"(?i)^figure\s+1[.:]", str(asset.get("caption", ""))) else 0.0
-            ), section["id"], asset["id"], asset)
+            (_score_asset(section, asset), section["id"], asset["id"], asset)
             for section in eligible for asset in assets
         ]
         chosen = {}
@@ -173,12 +169,10 @@ def match_assets_to_sections(
                 used.add(asset_id)
         return chosen
 
-    figures_by_section = allocate(good_figs, 2)
+    figures_by_section = allocate(good_figs, 3)
     tables_by_section = allocate(good_tables, 1)
     for section in sections:
         chosen_figs = figures_by_section.get(section["id"], [])
-        if len(chosen_figs) > 1 and chosen_figs[1]["match_score"] < chosen_figs[0]["match_score"] * 0.60:
-            chosen_figs = chosen_figs[:1]
         chosen_tables = tables_by_section.get(section["id"], [])
         has_visual = bool(chosen_figs or chosen_tables)
         recommended = None if has_visual else recommend_visual_element(section)
