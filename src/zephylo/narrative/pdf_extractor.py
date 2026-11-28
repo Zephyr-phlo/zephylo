@@ -113,8 +113,10 @@ def _classify_section_kind(title: "str") -> "str":
         return "ablation"
     if re.fullmatch(r"discussions?", heading, re.I):
         return "limitations"
+    # Named contributions often put the section function after a colon.
+    _, separator, subtitle = heading.partition(":")
     for kind, pattern in SECTION_PATTERNS:
-        if pattern.search(cleaned):
+        if pattern.search(cleaned) or (separator and kind == "method" and pattern.search(subtitle.strip())):
             return kind
     return "other"
 
