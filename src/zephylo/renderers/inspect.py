@@ -39,7 +39,7 @@ def _screenshot_slides(slide_paths: list[Path], shot_dir: Path) -> dict[int, Pat
                 if not html_path.is_file():
                     continue
                 out_png = shot_dir / f"slide_{idx:02d}.png"
-                page.goto(html_path.as_uri(), wait_until="load")
+                page.goto(html_path.resolve().as_uri(), wait_until="load")
                 page.wait_for_timeout(120)
                 page.screenshot(path=str(out_png))
                 shots[idx] = out_png

@@ -52,7 +52,7 @@ def call_codex_json(
                    "-o", str(out_file)]
             for img in images or []:
                 cmd += ["-i", str(img)]
-            cmd.append(prompt)
+            cmd += ["--", prompt]
             try:
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
                 if proc.returncode == 0 and out_file.is_file():
