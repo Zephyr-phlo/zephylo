@@ -207,6 +207,7 @@ CLAUSE_OPENERS = set(("since while although though however moreover because ther
                       "instead meanwhile otherwise furthermore nevertheless whereas").split())
 FORMULA_LABEL = re.compile(r"\b(?:[A-Z]{1,2} +){2,}[A-Z][A-Za-z]*\b")
 LABEL_WORD = re.compile(r"[^\W_]+(?:[-‑–/][^\W_]+)*", re.UNICODE)
+DUAL_USE_TERMS = {"map", "maps", "scale", "scales", "compute", "cost", "costs", "limit", "limits"}
 
 
 def valid_node_label(label):
@@ -221,7 +222,7 @@ def valid_node_label(label):
     return (tokens[0] not in NON_TERM | STOP | CLAUSE_OPENERS
             and tokens[-1] not in NON_TERM | STOP | CLAUSE_OPENERS
             and not any(token in {"we", "they", "ours", "which", "that", "thus", "than", "compared"}
-                        or ACTION.fullmatch(token)
+                        or (token not in DUAL_USE_TERMS and ACTION.fullmatch(token))
                         for token in tokens)
             and not re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label))
 

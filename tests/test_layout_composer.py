@@ -154,7 +154,8 @@ def test_node_label_rejects_formula_shards_and_clause_fragments():
                   "Evidence 1", "Attention computes"):
         assert not valid_node_label(label), label
     for label in ("SRAM", "GPT-2 small", "IO-aware scheduling", "AUC@30", "5-shot accuracy",
-                  "QKV projections", "Ground Truth Coordinate Normalization"):
+                  "QKV projections", "Ground Truth Coordinate Normalization", "depth map",
+                  "point map estimation", "pre-training compute", "inference costs"):
         assert valid_node_label(label), label
 
 
