@@ -175,7 +175,8 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             + BACKGROUND_PURPOSE + " Rationale explains grouping, previous beat and what the next beat resolves. "
             + notes_instruction(contract["talk_contract"]) +
             "The body allocation excludes a separate one-page title cover. "
-            "Use accurate comparison context and present key metrics in visible arguments. "
+            "Give results pages quantitative assertion titles when a reported number and its comparison context fit. "
+            "Use the last page for Take-home messages, including three distinct measured outcomes where the paper supports them. "
             "Use the strongest evidence exhibit in each results beat. "
             "Write separate cover_notes that set up the question, stakes and throughline using supplied evidence. "
             "Return JSON {slides:[...],cover_notes:string}.\n"

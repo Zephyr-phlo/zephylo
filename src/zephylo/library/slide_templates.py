@@ -95,6 +95,11 @@ def select_template(
     fig_count = len(figs)
 
     if fig_count == 0 and not tables:
+        points = [bullet_parts(point)[1] for point in slide.get("bullets", [])]
+        separate_method_claims = (slide.get("archetype") == "method" and len(points) >= 2
+                                  and similarity(points[0], points[1]) < .45 and prev_template != "T14_2Text")
+        if separate_method_claims:
+            return "T14_2Text"
         if (slide.get("archetype") in ("problem", "background", "limitations", "conclusion")
                 or slide.get("visual_element") in ("equation_highlight", "split_panel", "comparison")):
             return "T14_2Text"
