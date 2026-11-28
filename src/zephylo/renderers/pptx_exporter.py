@@ -18,6 +18,7 @@ from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Inches, Pt
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import qn
+from zephylo.narrative.talk_contract import BACKGROUND_LABEL
 from zephylo.library.arcdeck_themes import ASSETS, CATALOG, ornaments, resolve_appearance
 from PIL import Image
 from zephylo.narrative.slide_quality import bullet_parts, visible_copy
@@ -366,6 +367,14 @@ def export_deck_pptx(
                 p2.font.color.rgb = RGBColor(71, 85, 105)
                 p2.space_before = Pt(14)
         else:
+            if bp.archetype == "problem":
+                brow = slide.shapes.add_textbox(Inches(0.65), Inches(0.15), Inches(12.0), Inches(0.20))
+                brow.text_frame.margin_top = 0
+                paragraph = brow.text_frame.paragraphs[0]
+                paragraph.text = BACKGROUND_LABEL.upper()
+                paragraph.font.size = Pt(10)
+                paragraph.font.bold = True
+                paragraph.font.color.rgb = accent
             # Header title + crisp divider line
             hbox = slide.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.85))
             hbox.text_frame.word_wrap = True

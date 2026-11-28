@@ -473,7 +473,7 @@ function renderNode() {
          <p>${esc(talk.target_audience)} · ${esc(talk.duration_minutes)} 分钟 · ${esc(talk.target_slides)} 页</p>`) : "";
       const budget = plan.length ? auditCard("章节目的与页数配额", `<div class="audit-table"><table><thead><tr>
         <th>章节</th><th>目的</th><th>优先级</th><th>建议页数</th></tr></thead><tbody>
-        ${plan.map(row => `<tr><td>${esc(row.section)}</td><td>${esc(row.purpose)}</td>
+        ${plan.map(row => `<tr><td>${esc(row.role === "intro" && row.suggested_slides > 0 ? "研究背景与研究意义" : row.section)}</td><td>${esc(row.purpose)}</td>
         <td>${esc(row.priority)}</td><td>${esc(row.suggested_slides)}</td></tr>`).join("")}</tbody></table></div>`) : "";
       container.innerHTML = `<p class="muted">定锚方式 · ${esc(contract.mode)} · ${esc(contract.selection_status)}</p>
       ${contractHeader}<div class="cards audit-grid">${[
@@ -527,7 +527,7 @@ function renderNode() {
     const planSummary = planning ? `<p class="muted">${esc(planning.status)} ·
       ${esc(planning.covered_paragraphs)} 个段落已分组 · ${esc(planning.omitted_paragraph_ids.length)} 个未选</p>` : "";
     const rationale = (outline?.slides || []).filter(slide => slide.rationale).map(slide =>
-      `<details class="audit-page"><summary>${esc(slide.slide_number)} · ${esc(slide.title)}</summary>
+      `<details class="audit-page"><summary>${esc(slide.slide_number)} · ${slide.role === "intro" ? "研究背景与研究意义 · " : ""}${esc(slide.title)}</summary>
         <p>${esc(slide.rationale)}</p><small>${esc(slide.paragraph_ids.join(", "))}</small></details>`).join("");
     if (Array.isArray(sectionTrees)) {
       container.insertAdjacentHTML("afterbegin", `<h3>全篇章节 RST</h3>${sectionTrees.map(section =>

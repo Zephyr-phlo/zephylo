@@ -5,6 +5,14 @@ import json
 import re
 
 
+BACKGROUND_LABEL = "Background & Significance"
+BACKGROUND_PURPOSE = (
+    "Use one page to summarize the current state of the field and a concrete gap or limitation of existing "
+    "methods, then explain the scientific and practical value of addressing it. Assume expert knowledge "
+    "and omit textbook definitions. Qualify any prospective applications."
+)
+
+
 def numbers_supported(text, evidence):
     """Check explicit measured quantities, allowing normalized decimals and rounding."""
     def quantities(value):
@@ -27,12 +35,11 @@ def section_budget(sections, target):
             role = "intro"
         roles[role].append(section)
     order = ("abstract", "intro", "method", "experiments", "ablation", "limitations", "conclusion")
+    if "intro" in roles or "abstract" in roles:
+        roles["intro"] = [*roles.pop("abstract", []), *roles["intro"]]
     preferred = [kind for kind in order if kind in roles]
     counts = dict.fromkeys(roles, 0)
     slots = target - 1
-    if "intro" in roles:
-        roles["intro"] = [*roles.pop("abstract", []), *roles["intro"]]
-        preferred = [kind for kind in preferred if kind != "abstract"]
     schedule = [
         "method", "experiments", "intro", "abstract", "limitations", "method",
         "experiments", "ablation", "method", "experiments", "conclusion", "method",
@@ -49,7 +56,7 @@ def section_budget(sections, target):
             main = section is primary
             purpose = {
                 "abstract": "State the thesis and preview the decisive evidence.",
-                "intro": "Motivate the research question and place competing approaches in context.",
+                "intro": BACKGROUND_PURPOSE,
                 "method": "Explain the mechanism, assumptions, and the components that enable the claim.",
                 "experiments": "Test the claim with protocol, comparator, and measured outcomes.",
                 "ablation": "Separate the contribution of the design choices.",
@@ -57,7 +64,9 @@ def section_budget(sections, target):
                 "conclusion": "Connect the evidence back to the thesis and close the talk.",
             }.get(role, "Retain as supporting source material.")
             result.append({
-                "section_id": section["id"], "section": section["title"], "role": role,
+                "section_id": section["id"],
+                "section": BACKGROUND_LABEL if role == "intro" and main else section["title"],
+                "source_section": section["title"], "role": role,
                 "purpose": purpose if main else f"Support {primary['title']} with {section['title']}.",
                 "priority": "High" if role in ("method", "experiments", "limitations") and main
                 else "Medium" if main and role in preferred else "Low",
@@ -112,8 +121,7 @@ def assemble_contract(result, pack, sections, records, client, target, audience,
         "and explaining why the next beat follows), and purposes (object keyed by section ID, each a "
         "short talk purpose). Every entry apart from paper_type and purposes is an object "
         "{text,source_ids:[actual page IDs]}. Use no invented metrics or references. Retain numeric "
-        "context and compare under matched settings. For expert peers and advisors, use at most one page "
-        "for background and related work together and assume domain knowledge. Use the must-include items "
+        "context and compare under matched settings. " + BACKGROUND_PURPOSE + " Use the must-include items "
         "to cover the problem setting, why the key designs were chosen, comparison against the strongest "
         "reported baseline and fairness of that comparison, ablations, and demonstrated failure conditions "
         "and limits. Qualify or omit points that lack evidence. Treat the provided page estimates as the available "
@@ -177,7 +185,7 @@ def assemble_contract(result, pack, sections, records, client, target, audience,
     if isinstance(purposes, dict):
         for row in plan:
             purpose = purposes.get(row["section_id"])
-            if isinstance(purpose, str) and purpose.strip():
+            if row["section"] != BACKGROUND_LABEL and isinstance(purpose, str) and purpose.strip():
                 row["purpose"] = purpose.strip()
     result["core_claim"] = content["thesis"]
     content["out_of_scope"] = talk["must_avoid"]

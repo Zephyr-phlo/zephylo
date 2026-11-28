@@ -1,6 +1,7 @@
 """Multi-slide HTML deck renderer supporting all 14 ArcDeck templates & 18 primitives."""
 
 from html import escape
+from zephylo.narrative.talk_contract import BACKGROUND_LABEL
 from zephylo.library.arcdeck_themes import ornaments, resolve_appearance
 from zephylo.narrative.slide_quality import bullet_parts, visible_copy
 import json
@@ -222,7 +223,7 @@ def render_single_slide(
         )
     else:
         header = (
-            f'<header data-spatial="block"><span class="eyebrow">{escape(slide.archetype)}</span>'
+            f'<header data-spatial="block"><span class="eyebrow">{escape(BACKGROUND_LABEL.upper() if slide.archetype == "problem" else slide.archetype)}</span>'
             f'<h1>{escape(slide.title)}</h1></header>'
         )
         figs = [

@@ -7,7 +7,7 @@ import re
 from zephylo.narrative.commitment_builder import METRIC, source_sentences
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.slide_quality import visible_copy, visible_issues, words
-from zephylo.narrative.talk_contract import numbers_supported
+from zephylo.narrative.talk_contract import BACKGROUND_PURPOSE, numbers_supported
 from zephylo.narrative.talk_preferences import notes_instruction
 
 ARCHETYPES = {
@@ -171,7 +171,8 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
             "For every body slide return {role,units,title,takeaway,bullets,speaker_notes,rationale, "
             "cards:[{label,sublabel}]}. Title is a 4–16 word assertion. Two keyword-anchored bullets "
             "as **Anchor:** spoken point, each at most 20 words, no citations or ellipses. "
-            "Rationale explains grouping, previous beat and what the next beat resolves. "
+            "For the single intro slide, write separate visible Background and Significance bullets. "
+            + BACKGROUND_PURPOSE + " Rationale explains grouping, previous beat and what the next beat resolves. "
             + notes_instruction(contract["talk_contract"]) +
             "The body allocation excludes a separate one-page title cover. "
             "Use accurate comparison context. Overview needs 2–3 measured statistic cards. "

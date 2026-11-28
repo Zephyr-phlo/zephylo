@@ -8,14 +8,49 @@ from zephylo.narrative.contract_planner import copy_valid, plan_contract_deck
 from zephylo.narrative.editorial import editorial_pass
 from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.talk_preferences import notes_instruction, notes_range, talk_delivery
-from zephylo.narrative.slide_quality import visible_issues, words
-from zephylo.narrative.talk_contract import numbers_supported
+from zephylo.narrative.slide_quality import bullet_parts, visible_copy, visible_issues, words
+from zephylo.narrative.talk_contract import BACKGROUND_LABEL, BACKGROUND_PURPOSE, numbers_supported
 from zephylo.library.visual_primitives import table_excerpt
 
 DIMENSIONS = ("commitment_alignment", "global_flow", "section_balance", "slide_coherence",
               "redundancy_gaps", "coverage_sanity")
 OPERATIONS = {"merge", "split", "reorder", "tighten", "align_commitment"}
 COPY_FIELDS = ("title", "takeaway", "bullets", "speaker_notes", "rationale")
+
+
+BACKGROUND_REVIEW = (
+    "Independently inspect the single slide with role intro. "
+    "Return background_coverage:{background_gap,significance} in addition to the other required fields. "
+    "For each field provide a distinct, verbatim substantive excerpt from the visible title, takeaway, or bullets "
+    "of that slide, or null if the requirement is missing, vague, or unsupported by the cited evidence. "
+    "For background_gap look for specific field context and a gap in existing methods. For significance look for "
+    "the scientific and application value of solving that gap, with appropriate qualifications. "
+    "Copy neither bullet labels nor speaker notes. Flag each missing part as requiring repair. "
+)
+
+
+def background_findings(slides, coverage):
+    """Require both reviewer evidence excerpts to appear on the intro slide itself."""
+    slide = next((slide for slide in slides if slide.get("role") == "intro"), None)
+    if slide is None:
+        return []
+    coverage = coverage if isinstance(coverage, dict) else {}
+    visible_text = [slide["title"], slide["takeaway"], *(bullet_parts(text)[1] for text in slide["bullets"])]
+    visible = [words(visible_copy(text)) for text in visible_text]
+    findings = []
+    seen = set()
+    for key, label in (("background_gap", "field context and a concrete gap in existing methods"),
+                       ("significance", "the scientific and practical value of addressing the gap")):
+        quote = coverage.get(key)
+        tokens = tuple(words(visible_copy(quote))) if isinstance(quote, str) else ()
+        if len(tokens) >= 4 and tokens not in seen and any(
+            tuple(line[i:i + len(tokens)]) == tokens for line in visible for i in range(len(line) - len(tokens) + 1)
+        ):
+            seen.add(tokens)
+            continue
+        findings.append({"severity": "high", "issue": f"{BACKGROUND_LABEL} requires visible evidence of {label}.",
+                         "targets": [slide["slide_id"]], "check": key})
+    return findings
 
 
 def overview(slides):
@@ -369,6 +404,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         assessment = "Check grounding, evidence coverage, and transitions against the contract."
         critic_status = "independent_rule_review"
         critic_scores = {}
+        critic_coverage = None
         if online:
             raw = client.complete_json(
                 "A6 Narrative Critic. Review all slides against the Markdown commitment. "
@@ -376,13 +412,18 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "Find concrete omissions, misleading comparisons and weak transitions. Return JSON "
                 "{assessment,dimension_scores,priority_fixes:[{operation,targets:[stable slide_id],issue,details, "
                 "commitment_refs:[contract item]}]}. Operations: merge, split, reorder, tighten, align_commitment. "
-                "Prioritize up to four actionable repairs. Pair a merge with a split if the budget is full.\n"
+                "Prioritize up to four actionable repairs. Pair a merge with a split if the budget is full. "
+                + BACKGROUND_REVIEW + "\n"
                 + markdown + "\n" + json.dumps(packet | {"previous_judge": previous}, ensure_ascii=False),
                 dict, role="narrative_critic", timeout=150,
             )
             critic_status = client.last_status
             if isinstance(raw, dict):
                 fixes = structured_fixes(raw.get("priority_fixes"), slides)
+                critic_coverage = raw.get("background_coverage")
+                if critic_status == "online":
+                    fixes.extend({"operation": "align_commitment", **finding}
+                                 for finding in background_findings(slides, critic_coverage))
                 assessment = raw.get("assessment", assessment)
                 scores = raw.get("dimension_scores", {})
                 if isinstance(scores, dict):
@@ -421,7 +462,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "split two outputs, tighten one output, and align_commitment one output per target. Preserve every selected "
                 "paragraph exactly once and preserve the total budget. Copy must make the actual repair visible. "
                 "2 keyword-anchored bullets as **Anchor:** text, ≤20 words each, no ellipses or citations. "
-                "Maintain scientific scope and use only supplied evidence.\n"
+                "Maintain scientific scope and use only supplied evidence. On the intro slide use separate "
+                "visible bullets for the background gap and research significance. " + BACKGROUND_PURPOSE + "\n"
                 + markdown + "\n" + json.dumps(packet | {"priority_fixes": fixes, "previous_judge": previous, "paragraph_map": paragraphs},
                                                   ensure_ascii=False),
                 dict, role="narrative", timeout=150,
@@ -501,7 +543,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "details,action,targets:[stable slide_id]}],green_flags:[specific positive findings],summary}. "
                 f"Six dimension keys: {DIMENSIONS}. Reject unsupported results, major commitment omissions or "
                 "broken progression. Pass only when score is at least 7.5 and there is no high severity must_fix. "
-                "Treat critique as context and independently verify whether the revised artifact resolved it.\n"
+                "Treat critique as context and independently verify whether the revised artifact resolved it. "
+                + BACKGROUND_REVIEW + "\n"
                 + markdown + "\n" + json.dumps({
                     "slides": with_exhibits(slides), "priority_fixes": fixes, "quotas": planning["quotas"],
                     "cover_policy": "One separate title cover is reserved. The section quota covers body slides only.",
@@ -512,6 +555,10 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
             judge_status = client.last_status
         if valid_judgment(raw):
             judge = raw
+            if any(slide.get("role") == "intro" for slide in slides):
+                structural_issues.extend(background_findings(slides, judge.get("background_coverage")))
+            else:
+                structural_issues.append({"severity": "high", "issue": f"The deck lacks a {BACKGROUND_LABEL} page."})
         elif online:
             judge = {"score": 0, "decision": "revise", "dimension_scores": dict.fromkeys(DIMENSIONS, 0),
                      "must_fix": [{"severity": "high", "issue": "Independent judgment unavailable or invalid."}],
@@ -537,7 +584,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                      scores=judge["dimension_scores"], model_review={"passed": passed} if online else {})
         history.append({"round": len(history) + 1,
                         "critic": {"assessment": assessment, "priority_fixes": fixes,
-                                   "dimension_scores": critic_scores},
+                                   "dimension_scores": critic_scores, "background_coverage": critic_coverage},
                         "priority_fixes": fixes,
                         "critique": [{"slide": next((s["slide_number"] for s in current if s["slide_id"] == fix["targets"][0]), 2),
                                       "kind": fix["operation"], "message": fix["issue"]} for fix in fixes],
