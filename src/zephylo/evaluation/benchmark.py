@@ -82,6 +82,16 @@ def _evaluate_one(task):
         row["failure_reason"] = "Checkpoint provenance present in fresh evaluation"
     summary = read(destination / "run_summary.json") or {}
     outline = read(destination / "narrative/deck_outline.json") or {}
+    row["commitment_coverage"] = dict(Counter(item["status"] for item in outline.get("commitment_coverage", [])))
+    contract = read(destination / "narrative/commitments.json") or {}
+    row["notes_only_requirements"] = len(contract.get("talk_contract", {}).get("speaker_notes_only", []))
+    metadata = read(destination / "narrative/metadata.json") or {}
+    if metadata:
+        row["title"] = metadata["title"]
+        captions = set(metadata.get("figure_caption_numbers", []))
+        extracted = {figure.get("figure_number") for figure in metadata.get("figures", [])}
+        row["figure_recall"] = {"eligible_captions": len(captions), "extracted": len(captions & extracted),
+                                "rate": len(captions & extracted) / len(captions) if captions else None}
     rounds = outline.get("refinement_rounds") or []
     if rounds:
         judge = rounds[-1].get("judge") or {}
@@ -118,6 +128,8 @@ def _evaluate_one(task):
         style = quality["style_measurements"]
         row.update(score=quality["overall"], dimensions=quality["dimensions"],
                    style={key: style[key] for key in ("visual_pages", "visual_pages_at_target")},
+                   figures_used=len(quality["measurements"]["used_figures"]),
+                   rendered_style_pages=style["pages"],
                    blockers=quality["blockers"],
                    leading_issues=[f"{kind} ×{count}" for kind, count in Counter(
                        issue["kind"] for issue in quality["issues"]).most_common(4)])

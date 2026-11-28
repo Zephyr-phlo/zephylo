@@ -210,7 +210,7 @@ def score_pages(pages, source="", extracted=()):
     scores["main_visual_share"] = round(visual_pages_at_target / len(visual_shares), 4) if visual_shares else None
     return {"overall": round(overall, 4), "dimensions": scores, "issues": issues,
             "blockers": sum(i["severity"] == "blocker" for i in issues),
-            "measurements": {"image_utilization": utilization, "pages": len(pages)},
+            "measurements": {"image_utilization": utilization, "used_figures": sorted(used & extracted), "pages": len(pages)},
             "style_measurements": {"pages": style_pages, "visual_pages": len(visual_shares),
                                    "visual_pages_at_target": visual_pages_at_target},
             "scope": "chromium_rendered_deck_v3", "overall_calibration": "e2_original_weights"}

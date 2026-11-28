@@ -90,11 +90,11 @@ def apply_result_story(slides, contract, tables):
         if any(words(claim) == words(item) for item in [*closing["bullets"], *support]):
             continue
         support[claim] = anchor["source_ids"]
-        if len(support) + len(existing) >= 3:
+        if len(set(support) | set(existing)) >= 3:
             break
     if support:
         original = [bullet for bullet in closing["bullets"] if bullet not in existing and bullet not in support]
-        numeric = [*existing, *support][:3]
+        numeric = list(dict.fromkeys([*existing, *support]))[:3]
         remaining = original[:max(0, 4 - len(numeric))]
         if len(remaining) < len(original):
             notes = " ".join(bullet_parts(bullet)[1] for bullet in original[len(remaining):])
@@ -418,6 +418,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
     talk = contract["talk_contract"]
     figures = {ref["id"]: ref for section in assets for ref in section.get("matched_figures", [])}
     coverage = place_requirements(slides, talk, tables, figures) if talk.get("must_include") else []
+    preflight = coverage
     apply_result_story(slides, contract, tables)
     apply_commitment_cards()
 
@@ -452,7 +453,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
 
     def snapshot():
         return {
-            "title": title, "slide_count": len(slides), "slides": slides, "planning": planning, "commitment_coverage": coverage,
+            "title": title, "slide_count": len(slides), "slides": slides, "planning": planning, "commitment_preflight": preflight, "commitment_coverage": coverage,
             "talk_delivery": talk_delivery(slides, talk["duration_minutes"]),
             "refinement_rounds": history, "passed": bool(history and history[-1]["passed"]), "preserve_sections": True,
             "editorial": {"status": ("online" if all(s.get("editorial_validated") for s in slides[1:])
@@ -617,7 +618,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "A8 Independent Narrative Judge. Evaluate the revised deck independently against the full "
                 "Markdown talk commitment and cited EDU evidence. Return JSON {score:0–10,decision:'pass' "
                 "or 'revise',dimension_scores:{all six keys},must_fix:[{severity:'high'/'medium'/'low',issue, "
-                "details,action,targets:[stable slide_id]}],green_flags:[specific positive findings],summary}. "
+                "details,action,targets:[stable slide_id],requirement_id (when linked to a contract requirement)}],"
+                "green_flags:[specific positive findings],summary}. "
                 f"Six dimension keys: {DIMENSIONS}. Reject unsupported results, major commitment omissions or "
                 "broken progression. Pass only when score is at least 7.5 and there is no high severity must_fix. "
                 "Treat critique as context and independently verify whether the revised artifact resolved it. "
@@ -656,6 +658,11 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
             judge = {"score": round(sum(dimensions.values()) / len(dimensions), 2), "decision": "pass",
                      "dimension_scores": dimensions, "must_fix": [], "green_flags": [],
                      "summary": "Offline structural assessment."}
+        unavailable = {row["requirement_id"]: row for row in coverage if row["status"] == "unresolvable"}
+        for finding in judge["must_fix"]:
+            key = finding.get("requirement_id")
+            if isinstance(key, str) and key in unavailable:
+                finding.update(repair_status="unresolvable", repair_reason=unavailable[key]["reason"])
         judge["must_fix"] = [*judge["must_fix"], *structural_issues]
         passed = release_passes(judge)
         judge.update(decision="pass" if passed else "revise", passed=passed,
@@ -671,6 +678,6 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                         "judge_status": judge_status, "passed": passed})
         if on_checkpoint:
             on_checkpoint(snapshot())
-        if passed:
+        if passed or (judge["must_fix"] and all(item.get("repair_status") == "unresolvable" for item in judge["must_fix"])):
             break
     return snapshot()

@@ -58,7 +58,7 @@ def quantitative_title(title, takeaway, table):
 
 def table_notes(table):
     rows = [table["headers"], *table["rows"]]
-    return "\n".join([table["caption"], *[" | ".join(row) for row in rows]])
+    return "\n".join([table.get("caption", "Comparison table"), *[" | ".join(row) for row in rows]])
 
 
 def comparison_svg(chart, caption):
