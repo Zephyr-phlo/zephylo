@@ -235,7 +235,7 @@ def generate(system, paper, directory, config):
     if system == "zephylo":
         generation = directory / "fresh"
         command = [sys.executable, "-m", "zephylo.cli", "run", str(paper), "--out", str(generation),
-                   "--mode", "slide", "--arcdeck-theme", "minimal", "--arcdeck-design", "0",
+                   "--mode", "slide", "--rsi-store", str(directory / "isolated_rsi"), "--arcdeck-theme", "minimal", "--arcdeck-design", "0",
                    "--pptx-template", "1", "--arcdeck-palette", "blue"]
         with (directory / "generation.log").open("w") as log:
             completed = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=2100)
@@ -246,7 +246,8 @@ def generate(system, paper, directory, config):
         calls = json.loads((generation / "brain_calls.json").read_text())["calls"]
         if not any(c["status"] == "online" for c in calls):
             raise RuntimeError("Zephylo generation has no online model response")
-        provenance = {"generation_status": status["status"], "model_calls": str(generation / "brain_calls.json")}
+        provenance = {"generation_status": status["status"], "model_calls": str(generation / "brain_calls.json"),
+                      "model_fallbacks": sum(call["status"] != "online" for call in calls)}
     else:
         if provider != "openai" or not model_client(provider, model).key:
             raise RuntimeError("Official ArcDeck requires its OpenAI API backend for matched generation; "
@@ -254,7 +255,7 @@ def generate(system, paper, directory, config):
         repo = Path(config["arcdeck_repo"])
         python = config["arcdeck_python"] or sys.executable
         work = directory / "official"
-        copytree(repo, work, ignore=ignore_patterns(".git", ".venv", "tmp", "contents", "__pycache__"))
+        copytree(repo, work, ignore=ignore_patterns(".git", ".venv", ".env", ".env.*", "tmp", "contents", "__pycache__"))
         env["OPENAI_API_KEY"] = model_client(provider, model).key
         with (directory / "generation.log").open("w") as log:
             subprocess.run([python, "-m", "slide_generation.arcdeck", str(paper), "--model", model,
@@ -357,7 +358,9 @@ def summarize(out, report):
     lines = ["# ArcBench", "", f"Split: {report['split']}. Processed: {len(report['papers'])}/{report['selected']}.",
              "Perplexity not reproduced. ROUGE-L is token-level F1 × 100.",
              "Checklists are a fixed local implementation of §4.2. Model results are not numerically comparable to the paper.",
-             "Generated themes are fixed per system. Author PDFs retain their original appearance.", "",
+             "Generated decks use fixed settings and master 1. Author PDFs retain their original appearance.",
+             "Generation and assessment models: " + ", ".join(
+                 f"{key}={'/'.join(report['config'][key])}" for key in ("generator", "writer", "judge")), "",
              "| System | Metric | n | Mean | Median | Lowest papers |",
              "|---|---|---:|---:|---:|---|"]
     for system in report["config"]["systems"]:

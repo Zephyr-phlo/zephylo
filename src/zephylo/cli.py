@@ -56,6 +56,7 @@ def main(argv: "list[str] | None" = None) -> int:
         }
         run.add_argument(flag, *flags.get(key, ()), type=type(choices[0]), choices=choices)
     run.add_argument("--offline", action="store_true")
+    run.add_argument("--rsi-store", type=Path)
     benchmark = commands.add_parser("eval", help="Run fresh fixed-split PDF benchmarks")
     benchmark.add_argument("--split", choices=["train", "val", "all"], required=True)
     benchmark.add_argument("--out", type=Path, required=True)
@@ -157,6 +158,7 @@ def main(argv: "list[str] | None" = None) -> int:
                 ),
                 palette=args.palette,
                 offline=args.offline,
+                rsi_store_dir=args.rsi_store,
                 arcdeck_choices={key: getattr(args, key) for key in GENES
                                  if getattr(args, key) is not None},
             )
