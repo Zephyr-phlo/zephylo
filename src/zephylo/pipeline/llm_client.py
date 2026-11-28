@@ -571,6 +571,15 @@ class LLMClient:
                 "prompt_chars": len(prompt), "response_chars": response_chars or self._response_chars,
                 "status": status, "fallback_reason": reason, "used_vision": bool(images),
             }
+            if stage == "A4":
+                _, _, payload = prompt.partition("\n")
+                try:
+                    sections = json.loads(payload)
+                except json.JSONDecodeError:
+                    sections = []
+                if isinstance(sections, list):
+                    record["section_ids"] = [item["section_id"] for item in sections
+                                             if isinstance(item, dict) and "section_id" in item]
             self.call_log.append(record)
             if sink := getattr(self, "telemetry_sink", None):
                 sink(self.call_log)

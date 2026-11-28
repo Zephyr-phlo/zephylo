@@ -779,9 +779,13 @@ def run_paper_pipeline(
         raise
     finally:
         calls = client.call_log if client else []
+        model_durations = Counter()
+        for row in calls:
+            model_durations[row["stage"]] += row["latency_ms"]
         save(out / "run_summary.json", {
             "elapsed_seconds": round(monotonic() - started, 3),
             "stage_seconds": {key: round(value, 3) for key, value in durations.items()},
+            "model_stage_seconds": {key: value / 1000 for key, value in model_durations.items()},
             "calls": len(calls),
             "fallbacks": sum(row["status"] == "fallback" for row in calls),
             "errors": sum(row["status"] == "error" for row in calls),
