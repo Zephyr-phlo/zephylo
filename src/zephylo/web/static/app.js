@@ -1049,7 +1049,7 @@ function installSpaceEntries() {
   const strip = document.createElement('section');
   strip.className = 'space-entries';
   strip.innerHTML = `<div class="section-caption">四大专属创作空间 <small>为不同表达，积累各自的经验。</small></div><div class="space-tiles">${spaceConfigs.map(c => `<button data-space="${esc(c.modality)}" style="--space-accent:${c.accent};--space-tint:${c.tint}"><span class="painted-badge">${esc(c.icon)}</span><strong>${esc(c.title)}</strong><small>${esc(c.subtitle)}</small><span class="tile-arrow">↗</span></button>`).join('')}</div>`;
-  $('.composer').after(strip);
+  ($('.wizard-card') || $('.composer'))?.after(strip);
   bindSpaceEntries();
 }
 async function openSpace(modality, selectedTab = "create") {
