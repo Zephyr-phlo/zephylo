@@ -6,7 +6,6 @@ from itertools import groupby
 import math
 from pathlib import Path
 import re
-from statistics import median
 from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -15,9 +14,6 @@ from zephylo.narrative.slide_quality import CITATIONS, ELLIPSIS, PAGE_SPLICE, bu
 
 MEASURES = ("variety", "card_uniqueness", "card_relevance", "vertical_balance",
             "body_font", "originality", "image_utilization", "text_cleanliness")
-TEXT_WORD_TARGET = 45
-BULLET_LIMIT = 3
-BULLET_WORD_LIMIT = 15
 MAIN_VISUAL_TARGET = .5
 METRIC_NUMBER = re.compile(
     r"(?<![\w.])(?:\d+(?:\.\d+)?\s*(?:%|×|x\b|ms\b|s\b|GB\b|dB\b|points?\b|seconds?\b)|\d+\.\d+\b)",
@@ -50,19 +46,6 @@ SNAPSHOT = r"""() => {
    }
    return getComputedStyle(e).visibility==='visible';
  };
- const visibleText = root => {
-   if (!root) return '';
-   const walker = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-   const range = document.createRange();
-   const parts=[];
-   for (let n; (n=walker.nextNode()); ) {
-     const e=n.parentElement;
-     if (!n.nodeValue.trim() || e.closest('table,.native-table-wrap,.tbl-caption,svg title,svg desc') || !visibleTree(e)) continue;
-     range.selectNodeContents(n);
-     if ([...range.getClientRects()].some(r=>area(clip(r,frame))>0)) parts.push(n.nodeValue);
-   }
-   return parts.join(' ');
- };
  const region = main ? clip(main.getBoundingClientRect(), frame) : frame;
  const contentArea = area(region);
  const exhibits = pick('main img,main table,main .svg-chart-wrap svg,main svg[role=img],main canvas');
@@ -83,13 +66,12 @@ SNAPSHOT = r"""() => {
  return {template:[...canvas.classList].find(c=>/^tpl-t\d+$/.test(c)) || null,
   title:heading?.innerText || '',
   role:pick('header .eyebrow')[0]?.innerText?.trim().toLowerCase() || null,
-  prose:visibleText(heading) + ' ' + visibleText(main),
   primary_visual:primaryVisual,
   highlighted_title:pick('h1 [data-metric-emphasis]').filter(visibleTree).map(e=>e.innerText),
   table_rows:pick('main table').map(e=>[...e.tBodies].reduce((count,body)=>count+body.rows.length,0)),
   has_chart:pick('main .svg-chart-wrap svg,main [data-result-chart]').length>0,
   takeaway:pick('.takeaway')[0]?.innerText || '',
-  style_bullets:pick('main .bullets li').filter(visibleTree).map(describe),
+  visible_bullets:pick('main .bullets li').filter(visibleTree).map(e=>e.innerText),
   bullets:pick('.bullets li').map(describe), body:body.filter(e=>e.innerText?.trim()).map(describe),
   text:pick('header h1, main .takeaway, main .bullets li, main figcaption, main .tbl-caption, main td, main .ve-box strong, main .ve-box span, main .ve-box small').map(describe),
   cards:pick('.ve-card, .ve-stat, .ve-step, .ve-pane, .ve-banner, .ve-row').map(describe),
@@ -168,26 +150,18 @@ def score_pages(pages, source="", extracted=()):
                         contamination=name, excerpt=match[0])
         if page.get("template") == "tpl-t19":
             continue
-        bullets = page.get("style_bullets", page.get("bullets", []))
-        prose_words = len(words(page["prose"])) if "prose" in page else None
-        bullet_counts = [len(words(bullet["text"])) for bullet in bullets]
         primary = page.get("primary_visual")
-        if len(bullets) > BULLET_LIMIT:
-            add("text_density", number, "main .bullets", len(bullets), BULLET_LIMIT, signal="bullet_count")
-        for bullet, count in zip(bullets, bullet_counts):
-            if count > BULLET_WORD_LIMIT:
-                add("text_density", number, bullet["selector"], count, BULLET_WORD_LIMIT, signal="bullet_words")
         if primary and primary["ratio"] < MAIN_VISUAL_TARGET:
             add("main_visual_share", number, primary["selector"], primary["ratio"], MAIN_VISUAL_TARGET)
-        style = {"slide": number, "prose_words": prose_words, "bullet_words": bullet_counts,
-                 "main_visual_share": primary["ratio"] if primary else None}
+        style = {"slide": number, "main_visual_share": primary["ratio"] if primary else None}
         if page.get("role") in ("results", "ablation"):
             style.update(title_quantities=METRIC_NUMBER.findall(page["title"]),
                          marked_title_quantities=[n for fragment in page.get("highlighted_title", [])
                                                   for n in METRIC_NUMBER.findall(fragment)],
                          table_rows=page.get("table_rows"), has_chart=page.get("has_chart"))
         if number == pages[-1]["slide"]:
-            style["closing_bullets_with_quantities"] = sum(bool(METRIC_NUMBER.search(item["text"])) for item in bullets)
+            bullets = page.get("visible_bullets", [item["text"] for item in page.get("bullets", [])])
+            style["closing_bullets_with_quantities"] = sum(bool(METRIC_NUMBER.search(text)) for text in bullets)
         style_pages.append(style)
         if page["gap"] > .18:
             add("vertical_balance", number, "main", page["gap"], .18)
@@ -214,12 +188,6 @@ def score_pages(pages, source="", extracted=()):
     if utilization is not None and utilization < .4:
         add("image_utilization", None, "deck images", utilization, .4,
             used=sorted(used & extracted), unused=sorted(extracted - used))
-    prose = [page["prose_words"] for page in style_pages if page["prose_words"] is not None]
-    median_words = median(prose) if prose else None
-    if median_words is not None and median_words > TEXT_WORD_TARGET:
-        add("text_density", None, "body pages", median_words, TEXT_WORD_TARGET, signal="median_words",
-            above_target_slides=[page["slide"] for page in style_pages if page["prose_words"] is not None
-                                 and page["prose_words"] > TEXT_WORD_TARGET])
     counts = Counter(issue["kind"] for issue in issues)
     body_pages = max(1, sum(page.get("template") != "tpl-t19" for page in pages))
     penalties = {
@@ -237,22 +205,15 @@ def score_pages(pages, source="", extracted=()):
     content_blocked = {i["slide"] for i in issues if i["kind"] in ("text_cleanliness", "card_uniqueness")}
     weighted = sum(scores[name] * WEIGHTS[name] for name in MEASURES)
     overall = weighted * (1 - .65 * len(content_blocked) / max(1, len(pages)))
-    density_violations = {issue["slide"] for issue in issues if issue["kind"] == "text_density" and issue["slide"] is not None}
     visual_shares = [page["main_visual_share"] for page in style_pages if page["main_visual_share"] is not None]
-    scores["text_density"] = (
-        round(min(1, TEXT_WORD_TARGET / max(1, median_words)) * (1 - len(density_violations) / body_pages), 4)
-        if median_words is not None else None
-    )
-    scores["main_visual_share"] = (
-        round(sum(ratio >= MAIN_VISUAL_TARGET for ratio in visual_shares) / len(visual_shares), 4)
-        if visual_shares else None
-    )
+    visual_pages_at_target = sum(ratio >= MAIN_VISUAL_TARGET for ratio in visual_shares)
+    scores["main_visual_share"] = round(visual_pages_at_target / len(visual_shares), 4) if visual_shares else None
     return {"overall": round(overall, 4), "dimensions": scores, "issues": issues,
             "blockers": sum(i["severity"] == "blocker" for i in issues),
             "measurements": {"image_utilization": utilization, "pages": len(pages)},
-            "style_measurements": {"body_median_words": median_words, "pages": style_pages,
-                                   "visual_pages": len(visual_shares)},
-            "scope": "chromium_rendered_deck_v2", "overall_calibration": "e2_original_weights"}
+            "style_measurements": {"pages": style_pages, "visual_pages": len(visual_shares),
+                                   "visual_pages_at_target": visual_pages_at_target},
+            "scope": "chromium_rendered_deck_v3", "overall_calibration": "e2_original_weights"}
 
 
 def measure_deck(root):

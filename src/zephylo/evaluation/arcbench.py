@@ -281,7 +281,7 @@ def preference(client, left, right, paper, repeats, seed, *, references=()):
         if references:
             instruction += (
                 f" The final {len(references)} images contain style references, outside the two candidates. "
-                "Use them to calibrate visual hierarchy, density and focus in the holistic comparison, "
+                "Use them to calibrate visual hierarchy, main visual prominence and layout balance in the holistic comparison, "
                 "or the clarity and progression of narrative beats in the narrative comparison. "
                 "Treat reference content as unrelated to the current paper. Never use it as evidence, "
                 "favor a candidate for sharing its topic, or vote for a reference."
