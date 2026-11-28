@@ -24,7 +24,7 @@ def _deterministic_section_tree(section: "dict[str, Any]") -> "dict[str, Any]":
         if sentence.endswith((".", "!", "?"))
         and sentence[0].isalpha()
         and not any(ord(char) < 32 for char in sentence)
-        and not re.search(r"^(?:Table|Fig(?:ure)?\.?)\s+\d+\s*[:.]|^(?:Ours|Input)\s+(?:Input|Single view)",
+        and not re.search(r"^(?:Table|Fig(?:ure)?\.?)\s+\d+\s*[:.]",
                           sentence, re.I)
     ]
     kind = section.get("kind")

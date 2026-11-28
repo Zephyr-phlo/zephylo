@@ -1,1 +1,0 @@
-Optimization adds a decision about where to edit an existing sequence. ASPO ranks residues by cosine similarity with the steering vector and masks the lowest-scoring positions. The model then predicts replacements under steering. This repeats for a small number of rounds. The score is a representation heuristic, not a verified causal attribution for each residue.

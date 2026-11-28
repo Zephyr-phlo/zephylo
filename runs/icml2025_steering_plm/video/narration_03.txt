@@ -1,1 +1,0 @@
-For every layer, the method subtracts the mean negative representation from the mean positive representation. It adds a scaled version of that vector to hidden states and restores their original norm. Auto-encoding models pool across tokens; the autoregressive model uses the last token. No model weights are updated during steering.

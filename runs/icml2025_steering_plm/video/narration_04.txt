@@ -1,1 +1,0 @@
-The generation comparison uses a hundred positive and a hundred negative examples, with steering strength one. Each method produces a thousand sequences. The contrast sets are defined with property predictors, using high and low thresholds. This is computational evidence about predicted properties; it is not a wet-lab measurement of the generated proteins.

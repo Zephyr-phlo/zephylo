@@ -84,7 +84,7 @@ def build_commitments(pack, sections, tables, out_dir: Path, client=None, *, tar
     assumptions = sorted(
         groups["assumptions"],
         key=lambda key: not bool(re.search(
-            r"\b(?:given the inputs|we assume|we require|under the assumption|on-chip SRAM)\b",
+            r"\b(?:given the inputs|we assume|we require|under the assumption)\b",
             records[key]["text"], re.I,
         )),
     )

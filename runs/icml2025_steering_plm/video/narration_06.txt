@@ -1,1 +1,0 @@
-These zero-baseline comparisons show the scale of the generation gains. For ESM2, steering exceeds fine-tuning on predicted thermostability. For ESM3, the same intervention principle improves predicted solubility. The two axes use different units, so their bar heights should never be compared as if they were the same biological quantity.

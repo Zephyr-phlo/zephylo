@@ -221,7 +221,7 @@ def plan_contract_deck(title, trees, matched_assets, contract, markdown, tables,
         elif role in ("intro", "method"):
             figures, table_refs = figures[:1], []
         elif role == "experiments" and table_refs and figures:
-            if any("camera pose" in ref.get("caption", "").casefold() for ref in table_refs):
+            if len(figures) == 1:
                 figures = []
             else:
                 table_refs = []

@@ -1,1 +1,0 @@
-The starting observation is that proteins with different predicted properties partly separate in representation space. The authors show this for three model families. This motivates looking for a steering direction, but a visualization alone cannot establish that the direction causes a useful biological change. The generation experiments provide the next test.

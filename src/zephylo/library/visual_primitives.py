@@ -70,7 +70,7 @@ def render_native_table(table: "dict[str, Any]") -> "str":
     head_html = "".join(f"<th>{escape(str(h))}</th>" for h in headers)
     body_rows: list[str] = []
     for row in rows:
-        cls = ' class="best-row"' if re.match(r"^(?:ours|flashattention)\b", str(row[0]), re.I) else ""
+        cls = ' class="best-row"' if re.match(r"^(?:ours|proposed)\b", str(row[0]), re.I) else ""
         cells = "".join(f"<td>{escape(visible_copy(str(c)))}</td>" for c in row[: len(headers)])
         body_rows.append(f"<tr{cls}>{cells}</tr>")
     cap_html = f'<div class="tbl-caption">{escape(caption)}</div>' if caption else ""

@@ -1,1 +1,0 @@
-Can we control a protein language model without retraining it? This paper transfers activation steering from text models to protein design. The central idea is simple: derive a direction from contrasting protein examples, then edit hidden activations during inference. We will separate generation from optimization, and keep predicted fitness distinct from experimental validation.

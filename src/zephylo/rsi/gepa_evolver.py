@@ -46,8 +46,8 @@ def archetype(text: "str") -> "str":
         if any(key in text for key in ("protein", "biology", "plm", "bio-"))
         else (
             "cv_3d"
-            if any(key in text for key in ("vggt", "geometry", "3d", "vision"))
-            else "llm_systems" if any(key in text for key in ("language model", "flashattention", "attention kernel")) else "general"
+            if any(key in text for key in ( "geometry", "3d", "vision"))
+            else "llm_systems" if any(key in text for key in ("language model", "memory bandwidth", "attention kernel")) else "general"
         )
     )
 

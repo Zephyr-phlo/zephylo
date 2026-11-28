@@ -122,7 +122,7 @@ def _add_native_table(
             cell = table.cell(row_index, col_index)
             cell.text = visible_copy(str(value))
             cell.fill.solid()
-            featured = row[0].casefold().startswith(("ours", "flashattention"))
+            featured = row[0].casefold().startswith(("ours", "proposed"))
             cell.fill.fore_color.rgb = RGBColor(235, 242, 254) if featured else RGBColor(255, 255, 255)
             props = cell._tc.get_or_add_tcPr()
             for edge in ("lnL", "lnR", "lnT", "lnB"):

@@ -19,3 +19,9 @@ verification/*.log
 .ruff_cache/
 benchmarks/papers/
 benchmarks/runs/
+
+runs/*
+!runs/.gitkeep
+data/rsi/traces/
+data/rsi/evaluations/
+benchmarks/reports/*.png

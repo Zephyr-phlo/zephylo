@@ -1,1 +1,0 @@
-Steering strength is not a free gain knob. The authors report a solubility performance cliff under strong interventions, including collapse at alpha twenty for both auto-encoding models. They recommend alpha one as a general default. We show the original curves because the paper does not provide a numerical series that would justify an exact reconstructed line chart.

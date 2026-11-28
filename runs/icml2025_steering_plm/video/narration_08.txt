@@ -1,1 +1,0 @@
-The hard-task results show substantial gains for thermostability and GFP brightness. They also reveal an important exception: AdaLead achieves higher solubility fitness than either ASPO model. So the defensible conclusion is target-dependent improvement, not universal dominance. Baseline surrogate predictors were held fixed rather than updated with new laboratory feedback.

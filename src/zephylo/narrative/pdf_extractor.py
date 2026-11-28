@@ -30,7 +30,7 @@ SECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "method",
         re.compile(
-            r"^(?:\d+(?:\.\d+)?\.?\s+)?(?:methods?|methodology|approach|architecture|model|algorithm|framework|design|flashattention)\b",
+            r"^(?:\d+(?:\.\d+)?\.?\s+)?(?:methods?|methodology|approach|architecture|model|algorithm|framework|design)\b",
             re.I,
         ),
     ),
