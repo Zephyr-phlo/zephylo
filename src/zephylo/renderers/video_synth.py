@@ -115,6 +115,77 @@ def _write_deterministic_wav(audio_path: Path, text: str, wpm: float = 148.0) ->
     return duration
 
 
+_CACHED_EN_VOICE: str | None = None
+_VOICE_PROBED: bool = False
+
+
+def _detect_english_voice() -> str | None:
+    """Probe macOS `say -v ?` once and prefer Samantha, falling back to Daniel."""
+    global _CACHED_EN_VOICE, _VOICE_PROBED
+    if _VOICE_PROBED:
+        return _CACHED_EN_VOICE
+    if not shutil.which("say"):
+        return None
+    result = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, check=False)
+    stdout = result.stdout if isinstance(result.stdout, str) else ""
+    if not stdout:
+        return None
+    _VOICE_PROBED = True
+    available = {
+        line.split()[0]
+        for line in stdout.splitlines()
+        if line.strip()
+    }
+    for preferred in ("Samantha", "Daniel", "Alex"):
+        if preferred in available:
+            _CACHED_EN_VOICE = preferred
+            return preferred
+    return None
+
+
+def _select_voice_and_rate(narration_text: str, explicit_voice: str | None = None) -> tuple[str | None, str]:
+    """Select English voice (Samantha/Daniel at 160 WPM) when CJK ratio < 15%, else system Chinese default."""
+    if explicit_voice:
+        return explicit_voice, "160"
+    non_ws = re.sub(r"\s+", "", narration_text)
+    if not non_ws:
+        return _detect_english_voice(), "160"
+    cjk_count = len(re.findall(r"[\u4e00-\u9fff]", non_ws))
+    cjk_ratio = cjk_count / float(len(non_ws))
+    if cjk_ratio < 0.15:
+        return _detect_english_voice(), "160"
+    return None, "175"
+
+
+def _prepare_tts_script(narration_text: str) -> str:
+    """Normalize punctuation so macOS TTS never chokes or stops early on semicolons or arrows."""
+    cleaned = clean_pdf_text(narration_text)
+    cleaned = cleaned.replace("→", " to ").replace("×", " times ").replace("−", " minus ")
+    cleaned = re.sub(r";\s*", ". ", cleaned)
+    return cleaned
+
+
+def _concat_wav_segments(segment_paths: list[Path], out_wav: Path, pause_sec: float = 0.16) -> None:
+    """Concatenate 16-bit PCM WAV segments with brief natural inter-sentence pauses."""
+    params = None
+    frames_out: list[bytes] = []
+    for idx, seg in enumerate(segment_paths):
+        with wave.open(str(seg), "rb") as reader:
+            if params is None:
+                params = reader.getparams()
+            frames_out.append(reader.readframes(reader.getnframes()))
+            if idx < len(segment_paths) - 1 and pause_sec > 0:
+                silence_frames = int(reader.getframerate() * pause_sec)
+                frames_out.append(b"\x00" * (silence_frames * reader.getsampwidth() * reader.getnchannels()))
+    if params is None:
+        raise ValueError("No WAV segments to concatenate")
+    with wave.open(str(out_wav), "wb") as writer:
+        writer.setnchannels(params.nchannels)
+        writer.setsampwidth(params.sampwidth)
+        writer.setframerate(params.framerate)
+        writer.writeframes(b"".join(frames_out))
+
+
 def _synthesize_speech(
     narration_text: str,
     txt_path: Path,
@@ -123,24 +194,48 @@ def _synthesize_speech(
     voice: str | None = None,
     deterministic_tts: bool = False,
 ) -> float:
-    """Synthesize speech WAV via macOS say (or deterministic fallback) and return real duration in seconds."""
-    txt_path.write_text(narration_text, encoding="utf-8")
+    """Synthesize speech WAV with language-matched voice and anti-truncation sentence fallback."""
+    tts_script = _prepare_tts_script(narration_text)
+    txt_path.write_text(tts_script, encoding="utf-8")
+    words = narration_text.split()
+
     if not deterministic_tts and shutil.which("say"):
-        command = [
-            "say",
-            "-r",
-            "155",
-            "-f",
-            str(txt_path),
-            "-o",
-            str(wav_path),
-            "--file-format=WAVE",
-            "--data-format=LEI16@22050",
-        ]
-        if voice:
-            command += ["-v", voice]
-        subprocess.run(command, check=True, capture_output=True)
+        chosen_voice, rate_str = _select_voice_and_rate(narration_text, voice)
+
+        def run_say_once(in_txt: Path, out_audio: Path) -> None:
+            cmd = [
+                "say",
+                "-r",
+                rate_str,
+                "-f",
+                str(in_txt),
+                "-o",
+                str(out_audio),
+                "--file-format=WAVE",
+                "--data-format=LEI16@22050",
+            ]
+            if chosen_voice:
+                cmd += ["-v", chosen_voice]
+            subprocess.run(cmd, check=True, capture_output=True)
+
+        run_say_once(txt_path, wav_path)
         duration = _probe_audio_duration(wav_path)
+
+        # Anti-truncation guard: if >=12 words rendered faster than 230 WPM on a real RIFF WAV, re-synthesize sentence-by-sentence
+        is_real_wav = wav_path.is_file() and wav_path.stat().st_size > 44 and wav_path.read_bytes()[:4] == b"RIFF"
+        measured_wpm = (len(words) / (duration / 60.0)) if duration > 0 else 9999.0
+        if is_real_wav and len(words) >= 12 and measured_wpm > 230.0:
+            clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+", tts_script) if c.strip()]
+            if len(clauses) >= 2:
+                seg_wavs: list[Path] = []
+                for c_idx, clause in enumerate(clauses):
+                    seg_txt = txt_path.with_name(f"{txt_path.stem}_seg{c_idx:02}.txt")
+                    seg_wav = wav_path.with_name(f"{wav_path.stem}_seg{c_idx:02}.wav")
+                    seg_txt.write_text(clause, encoding="utf-8")
+                    run_say_once(seg_txt, seg_wav)
+                    seg_wavs.append(seg_wav)
+                _concat_wav_segments(seg_wavs, wav_path)
+                duration = _probe_audio_duration(wav_path)
     elif deterministic_tts:
         duration = _write_deterministic_wav(wav_path, narration_text)
     else:
@@ -548,6 +643,15 @@ def _synthesize_v22_from_slides(
     avg_wpm = round(total_words / (elapsed / 60.0), 1) if elapsed > 0 else 0.0
     num_consistency = round(total_matched_nums / max(1, total_checked_nums), 4) if total_checked_nums else 1.0
 
+    qualifying_wpms = [float(s["wpm"]) for s in per_slide_metrics if int(s["word_count"]) >= 12]
+    min_slide_wpm = round(min(qualifying_wpms), 1) if qualifying_wpms else avg_wpm
+    max_slide_wpm = round(max(qualifying_wpms), 1) if qualifying_wpms else avg_wpm
+    out_of_range_slides = [
+        int(s["slide_number"])
+        for s in per_slide_metrics
+        if int(s["word_count"]) >= 12 and not (100.0 <= float(s["wpm"]) <= 210.0)
+    ]
+
     video_metrics = {
         "paper_title": clean_pdf_text(str(outline.get("title") or source_dir.name)),
         "slide_count": len(slide_htmls),
@@ -557,6 +661,14 @@ def _synthesize_v22_from_slides(
         "total_mp4_duration_seconds": round(mp4_duration, 3),
         "total_duration_minutes": round(elapsed / 60.0, 2),
         "average_wpm": avg_wpm,
+        "per_slide_wpm_range": {
+            "min": min_slide_wpm,
+            "max": max_slide_wpm,
+            "target_min": 100.0,
+            "target_max": 210.0,
+        },
+        "wpm_out_of_range_slides": out_of_range_slides,
+        "wpm_gate_passed": len(out_of_range_slides) == 0,
         "subtitle_end_seconds": round(subtitle_end, 3),
         "audio_subtitle_drift_seconds": round(audio_sub_drift, 4),
         "mp4_subtitle_drift_seconds": round(mp4_sub_drift, 4),

@@ -154,7 +154,7 @@ def evaluate_web_artifact(web_dir: str | Path) -> dict[str, Any]:
 
 
 def evaluate_video_artifact(video_dir: str | Path) -> dict[str, Any]:
-    """Evaluate a synthesized presentation video directory for timing drift and cue integrity."""
+    """Evaluate a synthesized presentation video directory for timing drift, WPM bounds, and cue integrity."""
     v_dir = Path(video_dir).resolve()
     mp4_path = v_dir / "presentation.mp4"
     srt_path = v_dir / "presentation.srt"
@@ -167,15 +167,34 @@ def evaluate_video_artifact(video_dir: str | Path) -> dict[str, Any]:
     metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
     drift = float(metrics.get("mp4_subtitle_drift_seconds", 0.0))
 
+    per_slide = metrics.get("per_slide", [])
+    qualifying_wpms = [float(s["wpm"]) for s in per_slide if int(s.get("word_count", 0)) >= 12]
+    anomalous_slides = [
+        int(s["slide_number"])
+        for s in per_slide
+        if int(s.get("word_count", 0)) >= 12 and not (100.0 <= float(s["wpm"]) <= 210.0)
+    ]
+    wpm_range = metrics.get("per_slide_wpm_range") or {
+        "min": round(min(qualifying_wpms), 1) if qualifying_wpms else 0.0,
+        "max": round(max(qualifying_wpms), 1) if qualifying_wpms else 0.0,
+        "target_min": 100.0,
+        "target_max": 210.0,
+    }
+    wpm_gate_passed = len(anomalous_slides) == 0
+
     passed = (
         mp4_path.stat().st_size > 1000
         and len(cue_matches) >= int(metrics.get("slide_count", 1))
         and drift < 0.2
+        and wpm_gate_passed
     )
     return {
         "passed": passed,
         "mp4_bytes": mp4_path.stat().st_size,
         "srt_cue_count": len(cue_matches),
         "drift_seconds": drift,
+        "per_slide_wpm_range": wpm_range,
+        "wpm_anomalous_slides": anomalous_slides,
+        "wpm_gate_passed": wpm_gate_passed,
         "metrics": metrics,
     }

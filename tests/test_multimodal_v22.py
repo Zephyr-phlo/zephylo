@@ -24,7 +24,14 @@ from zephylo.renderers.multimodal_core import (
     truncate_sentence,
 )
 from zephylo.renderers.poster_html import render_and_repair_poster
-from zephylo.renderers.video_synth import split_aligned_cues, synthesize, vtt_timestamp
+from zephylo.renderers.video_synth import (
+    _select_voice_and_rate,
+    _synthesize_speech,
+    _write_deterministic_wav,
+    split_aligned_cues,
+    synthesize,
+    vtt_timestamp,
+)
 from zephylo.renderers.web_html import render_and_verify_web
 from helpers import sample
 
@@ -329,6 +336,9 @@ def test_v22_bundle_recovery_and_poster_web_video_end_to_end(tmp_path: Path) -> 
     assert (out_run / "video/presentation.vtt").is_file()
     video_eval = evaluate_video_artifact(out_run / "video")
     assert video_eval["passed"] is True
+    assert video_eval["wpm_gate_passed"] is True
+    assert 100.0 <= video_eval["per_slide_wpm_range"]["min"] <= 210.0
+    assert 100.0 <= video_eval["per_slide_wpm_range"]["max"] <= 210.0
     assert video_eval["metrics"]["focus_highlighted_slides"] >= 2
     assert video_eval["drift_seconds"] < 0.2
 
@@ -339,6 +349,46 @@ def test_v22_bundle_recovery_and_poster_web_video_end_to_end(tmp_path: Path) -> 
     web_eval = evaluate_web_artifact(out_run / "web")
     assert web_eval["passed"] is True
     assert "narrated-video" in (out_run / "web/index.html").read_text(encoding="utf-8")
+
+
+def test_voice_auto_selection_and_anti_truncation_fallback(tmp_path: Path) -> None:
+    """Verify English narration selects English voice at 160 WPM and recovers from truncated TTS audio."""
+    from unittest.mock import patch
+
+    en_voice, en_rate = _select_voice_and_rate("The Transformer replaces recurrence with attention.")
+    assert en_rate == "160"
+    if en_voice is not None:
+        assert en_voice in ("Samantha", "Daniel", "Alex")
+
+    zh_voice, zh_rate = _select_voice_and_rate("本文提出了一种全新的注意力序列建模架构，显著提升了并行训练效率。")
+    assert zh_voice is None
+    assert zh_rate == "175"
+
+    # Simulate first full-paragraph TTS call truncating early (0.8s for 20 words -> 1500 WPM),
+    # then sentence-level retry producing full-duration WAV segments.
+    narration = "Attention connects distant positions directly; parallel training becomes practical. Translation reaches state of the art."
+    calls: list[Path] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> object:
+        if cmd and cmd[0] == "say" and "-o" in cmd:
+            out_wav = Path(cmd[cmd.index("-o") + 1])
+            in_txt = Path(cmd[cmd.index("-f") + 1]).read_text(encoding="utf-8")
+            calls.append(out_wav)
+            if len(calls) == 1:
+                _write_deterministic_wav(out_wav, "tiny", wpm=900.0)
+            else:
+                _write_deterministic_wav(out_wav, in_txt, wpm=150.0)
+
+        class _Res:
+            stdout = "Samantha en_US # Hello\nDaniel en_GB # Hello\n"
+
+        return _Res()
+
+    with patch("zephylo.renderers.video_synth.subprocess.run", side_effect=fake_run):
+        dur = _synthesize_speech(narration, tmp_path / "001.txt", tmp_path / "001.wav")
+    assert len(calls) >= 3
+    wpm = len(narration.split()) / (dur / 60.0)
+    assert 100.0 <= wpm <= 210.0
 
 
 def test_cue_alignment_and_zero_semicolons() -> None:
