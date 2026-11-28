@@ -947,7 +947,6 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
 .arc-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.6rem; margin:.8rem 0; }
 .arc-fields label { display:grid; gap:.25rem; font-size:.84rem; }
 .arc-fields select { min-width:0; width:100%; }
-.arc-upload { margin:1rem 0; }
 .arc-studio { margin-bottom:1rem; }
 .arc-master-preview[hidden] { display:none; }
 .arc-master-preview { display:block; width:min(195px,100%); border-radius:.4rem; margin:.45rem 0; }
@@ -956,3 +955,25 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
 .arc-swatches {display:flex;flex-wrap:wrap;gap:.7rem;margin:.4rem 0;font-size:.8rem;}
 .arc-swatches span {display:inline-flex;align-items:center;gap:.3rem;}
 .arc-swatches i {width:.9rem;height:.9rem;border:1px solid #7a8b99;border-radius:3px;}
+
+.home > .presentation-settings { max-width:760px; margin:16px auto 0; padding:16px 18px; }
+.presentation-settings { border:1px solid #e8e9ec; border-radius:16px; }
+.presentation-settings h2 { margin:0 0 12px; font-size:15px; }
+.presentation-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:12px; }
+.presentation-fields > div:not(.setting-field) { display:contents; }
+.presentation-fields label, .setting-field { display:grid; gap:6px; min-width:0; }
+.presentation-fields label { align-self:start; font-size:12px; color:#454951; }
+.presentation-fields :is(select,input) {
+  width:100%; min-width:0; min-height:38px; padding:7px 9px;
+  border:1px solid #dadddf; border-radius:7px; background:#fff; font-size:13px; color:#1d1d1f;
+}
+.presentation-fields :is(select,input):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.presentation-settings details { margin-top:12px; padding:10px 0 0; border:0; border-top:1px solid #e8e9ec; border-radius:0; }
+.presentation-settings details > summary { cursor:pointer; font-size:13px; color:#454951; }
+.presentation-settings details > .presentation-fields { margin-top:12px; }
+.presentation-settings #settings-status { margin:8px 0 0; font-size:12px; color:#555b64; }
+.presentation-fields .arc-master-preview { grid-column:1/-1; order:1; }
+@media(max-width:600px) {
+  .home > .presentation-settings { padding:12px; }
+  .presentation-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+}

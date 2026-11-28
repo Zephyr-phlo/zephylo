@@ -60,6 +60,62 @@ class StudioTests(unittest.TestCase):
             self.assertIn(b'Source preview',self.get(n['deliverables']['web']))
         finally:shutil.rmtree(registry.ROOT/'runs'/result['id'])
 
+    def test_presentation_settings_are_selectable_and_reach_the_pipeline(self):
+        from queue import Queue
+        from shutil import rmtree
+        from unittest.mock import patch
+
+        import pymupdf
+        from playwright.sync_api import sync_playwright
+
+        submitted = Queue()
+        with pymupdf.open() as document:
+            document.new_page().insert_text((72, 72), "A research talk about measured outcomes.")
+            pdf = document.tobytes()
+
+        with patch("zephylo.pipeline.runner.run_paper_pipeline",
+                   side_effect=lambda source, root, **settings: submitted.put((root, settings))):
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page(viewport={"width": 1440, "height": 1000})
+                page.goto(self.base)
+                settings = page.get_by_role("region", name="汇报设置")
+                audience = settings.get_by_role("combobox", name="听众", exact=True)
+                self.assertEqual(audience.locator("option:checked").inner_text(), "导师与同行")
+                settings.get_by_role("combobox", name="时长", exact=True).select_option(label="20 分钟")
+                settings.get_by_role("combobox", name="页数（含封面）", exact=True).select_option(label="12 页")
+                settings.get_by_role("combobox", name="幻灯片风格", exact=True).select_option(label="暖色学术")
+                audience.select_option(label="自定义")
+                settings.get_by_label("自定义听众").fill("项目评审")
+                self.assertFalse(settings.get_by_role("combobox", name="幻灯片母版", exact=True).is_visible())
+                settings.get_by_text("更多样式").click()
+                settings.get_by_role("combobox", name="强调色", exact=True).select_option(label="深红")
+                settings.get_by_role("combobox", name="装饰样式", exact=True).select_option(label="青绿细线")
+                settings.get_by_role("combobox", name="幻灯片母版", exact=True).select_option(label="母版 3")
+                settings.get_by_role("combobox", name="图表与卡片配色", exact=True).select_option(label="琥珀色")
+                settings.get_by_role("combobox", name="全套展示配色", exact=True).select_option(label="青绿")
+                self.assertTrue(settings.get_by_alt_text("幻灯片母版预览").is_visible())
+                page.set_viewport_size({"width": 390, "height": 844})
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                page.locator("#pdf").set_input_files({"name": "talk.pdf", "mimeType": "application/pdf", "buffer": pdf})
+                with page.expect_response(lambda response: response.url.endswith("/api/runs/create")) as request:
+                    page.get_by_role("button", name="创建展示").click()
+                response = request.value
+                self.assertEqual(response.status, 201)
+                run = registry.ROOT / "runs" / response.json()["id"]
+                self.addCleanup(rmtree, run, ignore_errors=True)
+                root, passed = submitted.get(timeout=10)
+                self.assertEqual(root, run)
+                self.assertEqual(passed["palette"], "bio-teal")
+                self.assertEqual(passed["arcdeck_choices"], {
+                    "arcdeck_theme": "warm", "arcdeck_pptx_theme": "crimson", "arcdeck_design": 4,
+                    "arcdeck_pptx_template": 3, "arcdeck_palette": "amber",
+                })
+                talk = passed["space_context"]["slide"]["preferences"]
+                self.assertEqual((talk["target_audience"], talk["duration_minutes"], talk["slide_target_count"]),
+                                 ("项目评审", 20, 12))
+                browser.close()
+
     def test_live_chromium_views(self):
         from playwright.sync_api import sync_playwright
         from tempfile import TemporaryDirectory
