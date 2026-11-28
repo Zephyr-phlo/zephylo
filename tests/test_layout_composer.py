@@ -151,7 +151,7 @@ def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
 def test_node_label_rejects_formula_shards_and_clause_fragments():
     for label in ("S P RN Nto", "S P RN", "li lTrof size Breach", "Since", "While attention", "Although", "However",
                   "Moreover", "Because", "Therefore", "Thus", "Hence", "Given matrix tiles",
-                  "Evidence 1", "Attention computes"):
+                  "Evidence 1", "Attention computes", "feedforward layer where K", "1x1"):
         assert not valid_node_label(label), label
     for label in ("SRAM", "GPT-2 small", "IO-aware scheduling", "AUC@30", "5-shot accuracy",
                   "QKV projections", "Ground Truth Coordinate Normalization", "depth map",
@@ -202,3 +202,18 @@ def test_math_dense_evidence_recovers_source_named_operations():
     assert kind
     assert {node["label"] for node in nodes} == {"softmax", "rowmax", "rowsum"}
     assert {node["paragraph_id"] for node in nodes} == {"math_1"}
+
+
+def test_online_diagram_reduces_source_grounded_label_to_noun_phrase():
+    tree = local_tree("joint")
+    tree["paragraphs"]["m_0"] = (
+        "Feedforward layer where K determines the number of output classes."
+    )
+    authored = [
+        {"label": "Feedforward layer where K", "sublabel": "Determines the number of output classes", "paragraph_id": "m_0"},
+        {"label": "Linear Projection", "sublabel": "dense patch embeddings for the encoder", "paragraph_id": "m_1"},
+        {"label": "Transformer Encoder", "sublabel": "global attention across input embeddings", "paragraph_id": "m_2"},
+    ]
+    client = SimpleNamespace(offline=False, complete_json=lambda *_args, **_kwargs: {"0": authored})
+    _, nodes, _ = compile_dispositions([slide(paragraph_ids=list(tree["paragraphs"]))], [tree], {}, client)[0]
+    assert nodes[0]["label"] == "Feedforward layer"

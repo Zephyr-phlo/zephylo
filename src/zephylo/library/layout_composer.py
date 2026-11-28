@@ -215,12 +215,15 @@ OPERATOR_DETAILS = {
 }
 OPERATOR_CALL = re.compile(r"\b(" + "|".join(OPERATOR_DETAILS) + r")\s*\(", re.I)
 LABEL_WORD = re.compile(r"[^\W_]+(?:[-‑–/][^\W_]+)*", re.UNICODE)
-DUAL_USE_TERMS = {"map", "maps", "scale", "scales", "compute", "cost", "costs", "limit", "limits"}
+NOUN_VERB_HOMOGRAPHS = {"map", "maps", "scale", "scales", "compute", "cost", "costs", "limit", "limits"}
+CLAUSE_TAIL = re.compile(r"\s+(?:where|whereas|wherein|that|which|when|whether|unless|if|while)\b", re.I)
+BARE_DIMENSION = re.compile(r"\d+(?:(?:[.x×]\d+)+)?", re.I)
 
 
 def valid_node_label(label):
     tokens = words(label)
-    if not 1 <= len(tokens) <= 4 or PLACEHOLDER.fullmatch(label) or FORMULA_LABEL.search(label):
+    if (not 1 <= len(tokens) <= 4 or PLACEHOLDER.fullmatch(label) or FORMULA_LABEL.search(label)
+            or CLAUSE_TAIL.search(label) or BARE_DIMENSION.fullmatch(label)):
         return False
     if not all(LABEL_WORD.fullmatch(part) for part in label.split()):
         # Metric notation can include @ and decimal points, both within a token.
@@ -230,7 +233,7 @@ def valid_node_label(label):
     return (tokens[0] not in NON_TERM | STOP | CLAUSE_OPENERS
             and tokens[-1] not in NON_TERM | STOP | CLAUSE_OPENERS
             and not any(token in {"we", "they", "ours", "which", "that", "thus", "than", "compared"}
-                        or (token not in DUAL_USE_TERMS and ACTION.fullmatch(token))
+                        or (token not in NOUN_VERB_HOMOGRAPHS and ACTION.fullmatch(token))
                         for token in tokens)
             and not re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label))
 
@@ -238,6 +241,13 @@ def valid_node_label(label):
 DANGLING = {"exact", "efficient", "larger", "approximately", "only", "backward", "forward", "using",
             "called", "than", "each", "at", "into", "with", "the", "a", "an"}
 
+
+
+def _nominal_node(item):
+    if isinstance(item, dict) and isinstance(item.get("label"), str):
+        label = CLAUSE_TAIL.split(item["label"], maxsplit=1)[0].strip()
+        return {**item, "label": label}
+    return item
 
 
 def _valid_node(item, evidence, visible):
@@ -271,8 +281,8 @@ def _source_nodes(evidence, visible):
     candidates = {}
 
     def remember(label, detail, pid):
-        item = {"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"}
-        key = tuple(words(label))
+        item = _nominal_node({"label": label, "sublabel": detail, "paragraph_id": pid, "tone": "neutral"})
+        key = tuple(words(item["label"]))
         if _valid_node(item, evidence, visible) and key not in candidates:
             score = 3 * len(_tokens(label) & source_rank) + len(_tokens(detail) & source_rank)
             candidates[key] = (score, item)
@@ -361,6 +371,7 @@ def compile_dispositions(slides, trees, assignments, client=None):
         nodes = []
         if isinstance(raw, list):
             for item in raw[:5]:
+                item = _nominal_node(item)
                 if _valid_node(item, evidence, visible) and not any(
                     similarity(item["label"], n["label"]) >= .75 or similarity(item["sublabel"], n["sublabel"]) >= .65 for n in nodes
                 ):
