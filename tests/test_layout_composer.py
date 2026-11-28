@@ -6,7 +6,7 @@ from pptx import Presentation
 
 from zephylo.library.layout_composer import (
     assign_exhibits, compile_dispositions, maximum_weight_assignment, measure_layout,
-    refine_rendered_layout, solve_geometry,
+    refine_rendered_layout, solve_geometry, valid_node_label,
 )
 from zephylo.library.slide_templates import build_deck_blueprint
 from zephylo.renderers.deck_html import render_deck
@@ -146,3 +146,13 @@ def test_measured_chromium_and_native_pptx_share_geometry(tmp_path):
     title = next(shape for shape in native if shape.name == "LayoutComposer title")
     divider = next(shape for shape in native if shape.name == "LayoutComposer header divider")
     assert title.top + title.height < divider.top
+
+
+def test_node_label_rejects_formula_shards_and_clause_fragments():
+    for label in ("S P RN Nto", "S P RN", "Since", "While attention", "Although", "However",
+                  "Moreover", "Because", "Therefore", "Thus", "Hence", "Given matrix tiles",
+                  "Evidence 1", "Attention computes"):
+        assert not valid_node_label(label), label
+    for label in ("SRAM", "GPT-2 small", "IO-aware scheduling", "AUC@30", "5-shot accuracy",
+                  "QKV projections", "Ground Truth Coordinate Normalization"):
+        assert valid_node_label(label), label

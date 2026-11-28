@@ -200,6 +200,30 @@ NON_TERM = set((
     "them him her us like above below thereupon whose provided only both ourselves respectively "
     "idea goals main proof proofs downstream asymptotically task know approach tab appendix fig make note"
 ).split())
+CLAUSE_OPENERS = set(("since while although though however moreover because therefore thus hence given "
+                      "assuming considering despite notwithstanding consequently accordingly namely including "
+                      "according based using following after before during upon unless until when where if as "
+                      "instead meanwhile otherwise furthermore nevertheless whereas").split())
+FORMULA_LABEL = re.compile(r"\b(?:[A-Z]{1,2} +){2,}[A-Z][A-Za-z]*\b")
+LABEL_WORD = re.compile(r"[^\W_]+(?:[-‑–/][^\W_]+)*", re.UNICODE)
+
+
+def valid_node_label(label):
+    tokens = words(label)
+    if not 1 <= len(tokens) <= 4 or PLACEHOLDER.fullmatch(label) or FORMULA_LABEL.search(label):
+        return False
+    if not all(LABEL_WORD.fullmatch(part) for part in label.split()):
+        # Metric notation can include @ and decimal points, both within a token.
+        if not all(LABEL_WORD.fullmatch(part) or re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*@\d+(?:\.\d+)?", part)
+                   or re.fullmatch(r"\d+\.\d+", part) for part in label.split()):
+            return False
+    return (tokens[0] not in NON_TERM | STOP | CLAUSE_OPENERS
+            and tokens[-1] not in NON_TERM | STOP | CLAUSE_OPENERS
+            and not any(token in {"we", "they", "ours", "which", "that"} or ACTION.fullmatch(token)
+                        for token in tokens)
+            and not re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label))
+
+
 DANGLING = {"exact", "efficient", "larger", "approximately", "only", "backward", "forward", "using",
             "called", "than", "each", "at", "into", "with", "the", "a", "an"}
 
@@ -213,16 +237,13 @@ def _valid_node(item, evidence, visible):
         return False
     source = evidence[pid]
     landing = " ".join(words(label))
-    label_words, detail_words = words(label), words(detail)
-    if (not label_words or not detail_words or label_words[0] in NON_TERM | STOP
-        or label_words[-1] in NON_TERM | STOP or any(word in {"we", "they", "ours", "which", "that"} for word in label_words)
-        or re.search(r"(?<![A-Za-z])[A-Z]{2,}[a-z]{2,}(?![A-Za-z])", label)
+    detail_words = words(detail)
+    if (not valid_node_label(label) or not 4 <= len(detail_words) <= 12
         or re.search(r"[=⊙∥+/,–-]$", detail.strip()) or CITATIONS.search(detail) or PAGE_SPLICE.search(detail)
         or any(detail.count(left) != detail.count(right) for left, right in (("(", ")"), ("[", "]")))):
         return False
     return bool(
-        1 <= len(label_words) <= 4 and 4 <= len(words(detail)) <= 12 and not PLACEHOLDER.fullmatch(label.strip())
-        and _tokens(label) and f" {landing} " in f" {' '.join(words(source))} "
+        _tokens(label) and f" {landing} " in f" {' '.join(words(source))} "
         and len(_tokens(detail) & _tokens(source)) >= min(2, len(_tokens(detail)))
         and all(n in source for n in re.findall(r"(?<!\w)\d+(?:\.\d+)?", detail))
         and not any(similarity(detail, line) > .62 or similarity(f"{label} {detail}", line) > .65
@@ -238,12 +259,16 @@ def _source_nodes(evidence, visible):
     for pid, text in evidence.items():
         for clause in re.split(r"(?<=[.!?])\s+(?=[A-Z])|[;:()]|,\s+(?=while|whereas|which|when|but)", visible_copy(text)):
             clause = clause.strip(" ,.")
+            if FORMULA_LABEL.search(clause):
+                continue
             for verb in ACTION.finditer(clause):
                 subject = clause[:verb.start()].strip(" ,")
                 predicate = clause[verb.end():].strip(" ,")
                 predicate = re.split(r",|\s+(?:and then|rather than|in order to)\b", predicate, maxsplit=1)[0]
                 phrase = re.findall(r"[A-Za-z][\w-]*", subject)
                 if not phrase or not predicate or not 3 <= len(words(predicate)) <= 11:
+                    continue
+                if phrase[0].casefold() in CLAUSE_OPENERS:
                     continue
                 phrase = phrase[-4:]
                 while phrase and phrase[0].casefold() in NON_TERM | STOP:
@@ -660,5 +685,5 @@ def refine_rendered_layout(deck, directory, palette):
               "adjacent_same_grammar": [[a.slide_number, b.slide_number] for a,b in zip(slides,slides[1:])
                                          if a.visual_element and a.visual_element == b.visual_element],
               "generic_labels": [{"slide": s.slide_number, "label": item["label"]}
-                  for s in slides for item in s.visual_items if PLACEHOLDER.fullmatch(item["label"])]}
+                  for s in slides for item in s.visual_items if not valid_node_label(item["label"])]}
     return deck.model_copy(update={"slides": slides}), report
