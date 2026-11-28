@@ -30,3 +30,6 @@ benchmarks/arcbench/papers/
 benchmarks/arcbench/slides/
 benchmarks/arcbench/quiz/
 benchmarks/arcbench/download_failures*.csv
+
+# v3 pipeline extraction cache
+data/v3_cache/
