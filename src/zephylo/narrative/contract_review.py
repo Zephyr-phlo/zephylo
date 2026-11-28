@@ -12,6 +12,7 @@ from zephylo.narrative.rst_hierarchy import leaves
 from zephylo.narrative.talk_preferences import notes_instruction, notes_range, talk_delivery
 from zephylo.narrative.slide_quality import bullet_parts, visible_copy, visible_issues, words
 from zephylo.narrative.talk_contract import BACKGROUND_LABEL, BACKGROUND_PURPOSE, numbers_supported
+from zephylo.library.result_exhibits import QUANTITY, comparison_chart, quantitative_title
 from zephylo.library.visual_primitives import table_excerpt
 
 DIMENSIONS = ("commitment_alignment", "global_flow", "section_balance", "slide_coherence",
@@ -53,6 +54,55 @@ def background_findings(slides, coverage):
         findings.append({"severity": "high", "issue": f"{BACKGROUND_LABEL} requires visible evidence of {label}.",
                          "targets": [slide["slide_id"]], "check": key})
     return findings
+
+
+
+def apply_result_story(slides, contract, tables):
+    """Surface grounded quantities before independent review."""
+    for slide in slides[1:]:
+        if slide["role"] not in ("experiments", "ablation"):
+            continue
+        table = next((tables[ref["id"]] for ref in slide["matched_tables"] if ref["id"] in tables), None)
+        title = quantitative_title(slide["title"], slide["takeaway"], table)
+        slide["title"] = title
+    closing = slides[-1]
+    if closing.get("role") not in ("conclusion", "limitations"):
+        return
+    anchors = contract.get("quantitative_anchors", [])
+    existing = [bullet for bullet in closing["bullets"] if QUANTITY.search(bullet)]
+    if len(existing) >= 3:
+        return
+    support = closing.setdefault("evidence_takeaways", {})
+    for anchor in anchors:
+        chart = comparison_chart({"headers": anchor.get("headers", []), "rows": anchor.get("comparison_rows", [])})
+        if chart:
+            first, other = chart["own"].index(True), chart["own"].index(False)
+            claim = (f'**{chart["metric"]}:** {chart["labels"][first]} {chart["raw"][first]} vs '
+                     f'{chart["labels"][other]} {chart["raw"][other]}.')
+        else:
+            text = visible_copy(anchor["text"])
+            if not (anchor.get("source_kind") == "prose" and QUANTITY.search(text)
+                    and len(words(text)) <= 19 and text.endswith(".")):
+                continue
+            claim = "**Reported result:** " + text
+        if visible_issues("", "", [claim]) or not any(character.isdigit() for character in claim):
+            continue
+        if any(words(claim) == words(item) for item in [*closing["bullets"], *support]):
+            continue
+        support[claim] = anchor["source_ids"]
+        if len(support) + len(existing) >= 3:
+            break
+    if support:
+        original = [bullet for bullet in closing["bullets"] if bullet not in existing and bullet not in support]
+        numeric = [*existing, *support][:3]
+        remaining = original[:max(0, 4 - len(numeric))]
+        if len(remaining) < len(original):
+            notes = " ".join(bullet_parts(bullet)[1] for bullet in original[len(remaining):])
+            closing["speaker_notes"] += " " + notes
+        closing["bullets"] = [*numeric, *remaining]
+        closing["source_ids"] = list(dict.fromkeys(closing["source_ids"] + [
+            sid for claim in numeric for sid in support.get(claim, [])
+        ]))
 
 
 def overview(slides):
@@ -368,6 +418,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
     talk = contract["talk_contract"]
     figures = {ref["id"]: ref for section in assets for ref in section.get("matched_figures", [])}
     coverage = place_requirements(slides, talk, tables, figures) if talk.get("must_include") else []
+    apply_result_story(slides, contract, tables)
     apply_commitment_cards()
 
     def with_exhibits(deck):
@@ -391,7 +442,8 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
         return result
 
     def slide_evidence(slide):
-        return evidence([*slide["paragraph_ids"], *slide.get("support_paragraph_ids", [])])
+        context = evidence([*slide["paragraph_ids"], *slide.get("support_paragraph_ids", [])])
+        return context + " " + " ".join(slide.get("evidence_takeaways", {}))
 
     editorial_changes = []
     talk = contract["talk_contract"]
@@ -469,6 +521,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
                 "A7 Slide Reviser. Execute the A6 priority fixes and previous A8 must_fix items. "
                 "Return JSON {operations:[{operation,targets:[stable slide_id],before_id,outputs:["
                 "{paragraph_ids,support_paragraph_ids,title,takeaway,bullets,speaker_notes,rationale,table_id,figure_ids,cards}]}]}. "
+                "Use commitment_coverage and the cited contract evidence to repair each missing exhibit or claim. "
                 "Read the named source map. For evidence recap, cite an existing paragraph by adding its ID "
                 "to support_paragraph_ids, keeping its primary paragraph assignment untouched. "
                 "Use cards:[{label,sublabel}] for visible, grounded metrics only when there is no paper exhibit. "
@@ -542,6 +595,7 @@ def review_contract_deck(title, trees, assets, contract, markdown, tables, clien
 
         if talk.get("must_include"):
             coverage = place_requirements(slides, talk, tables, figures)
+        apply_result_story(slides, contract, tables)
         apply_commitment_cards()
         structural_issues = []
         inventory = Counter(pid for slide in slides[1:] for pid in slide["paragraph_ids"])

@@ -12,12 +12,15 @@ from pathlib import Path
 from typing import Any
 
 from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.enum.chart import XL_CHART_TYPE
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Inches, Pt
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import qn
+from zephylo.library.result_exhibits import QUANTITY, comparison_chart, table_notes
 from zephylo.narrative.talk_contract import BACKGROUND_LABEL
 from zephylo.library.arcdeck_themes import ASSETS, CATALOG, ornaments, resolve_appearance
 from PIL import Image
@@ -54,6 +57,25 @@ def _add_picture_fit(
         width=Inches(draw_w),
         height=Inches(draw_h),
     )
+
+
+
+def _add_result_chart(slide, metrics, accent):
+    data = CategoryChartData()
+    data.categories = metrics["labels"]
+    data.add_series(metrics["metric"], metrics["values"])
+    chart = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(.65), Inches(1.2),
+                                   Inches(12), Inches(3.06), data).chart
+    chart.has_legend = False
+    chart.value_axis.minimum_scale = 0
+    chart.category_axis.reverse_order = True
+    chart.plots[0].has_data_labels = True
+    chart.plots[0].data_labels.font.size = Pt(11)
+    if all(value.endswith("%") for value in metrics["raw"]):
+        chart.plots[0].data_labels.number_format = '0.##"%"'
+    for point, own in zip(chart.series[0].points, metrics["own"]):
+        point.format.fill.solid()
+        point.format.fill.fore_color.rgb = accent if own else RGBColor(114, 131, 156)
 
 
 def _add_bullets(
@@ -343,6 +365,8 @@ def export_deck_pptx(
             topbar.fill.fore_color.rgb = accent
             topbar.line.fill.background()
         first_content = len(slide.shapes)
+        result_page = bp.archetype in ("results", "ablation")
+        chart = comparison_chart(bp.table_data) if result_page else None
         if bp.template_id == "T19_TitleSection":
             bar = slide.shapes.add_shape(
                 MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(2.2), Inches(1.1), Inches(0.08)
@@ -364,11 +388,12 @@ def export_deck_pptx(
                 p2.font.color.rgb = RGBColor(71, 85, 105)
                 p2.space_before = Pt(14)
         else:
-            if bp.archetype == "problem":
+            closing = bp.slide_number == total and bp.archetype in ("conclusion", "limitations")
+            if bp.archetype == "problem" or closing:
                 brow = slide.shapes.add_textbox(Inches(0.65), Inches(0.15), Inches(12.0), Inches(0.20))
                 brow.text_frame.margin_top = 0
                 paragraph = brow.text_frame.paragraphs[0]
-                paragraph.text = BACKGROUND_LABEL.upper()
+                paragraph.text = "TAKE-HOME MESSAGES" if closing else BACKGROUND_LABEL.upper()
                 paragraph.font.size = Pt(10)
                 paragraph.font.bold = True
                 paragraph.font.color.rgb = accent
@@ -376,7 +401,15 @@ def export_deck_pptx(
             hbox = slide.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.73))
             hbox.text_frame.word_wrap = True
             hp = hbox.text_frame.paragraphs[0]
-            hp.text = bp.title
+            cursor = 0
+            for match in QUANTITY.finditer(bp.title) if result_page else ():
+                hp.add_run().text = bp.title[cursor:match.start()]
+                run = hp.add_run()
+                run.text = match[0]
+                run.font.bold = True
+                run.font.color.rgb = accent
+                cursor = match.end()
+            hp.add_run().text = bp.title[cursor:]
             hp.font.size = Pt(24)
             hp.font.bold = True
             hp.font.color.rgb = RGBColor(15, 23, 42)
@@ -413,7 +446,10 @@ def export_deck_pptx(
                 _add_bullets(slide, bp.takeaway, bp.bullets, 7.1, 1.25, 5.55, 5.1, accent)
             elif tpl == "T4_ImageTop":
                 text_top = 4.65
-                if bp.table_data:
+                if chart:
+                    _add_result_chart(slide, chart, accent)
+                    text_top = 4.34
+                elif bp.table_data:
                     caption = slide.shapes.add_textbox(Inches(.65), Inches(1.25), Inches(12), Inches(.43))
                     caption.text_frame.word_wrap = True
                     paragraph = caption.text_frame.paragraphs[0]
@@ -492,6 +528,8 @@ def export_deck_pptx(
             notes_slide = slide.notes_slide
             caption = bp.table_data.get("caption", "") if bp.table_data else ""
             evidence = [label for label in [caption, *bp.figure_captions] if label]
+            if chart:
+                evidence.append("Reference table\n" + table_notes(bp.table_data))
             notes_slide.notes_text_frame.text = "\n\n".join([bp.speaker_notes, *evidence])
 
     out_path = Path(out_pptx)

@@ -1,6 +1,7 @@
 """Multi-slide HTML deck renderer supporting all 14 ArcDeck templates & 18 primitives."""
 
 from html import escape
+from zephylo.library.result_exhibits import QUANTITY, comparison_chart, comparison_svg, table_notes
 from zephylo.narrative.talk_contract import BACKGROUND_LABEL
 from zephylo.library.arcdeck_themes import ornaments, resolve_appearance
 from zephylo.narrative.slide_quality import bullet_parts, visible_copy
@@ -12,7 +13,7 @@ from zephylo.contracts.blueprint import DeckBlueprint, SlideBlueprint
 from zephylo.contracts.design import Palette
 from zephylo.library.slide_templates import DIALECTS, SLIDE_TEMPLATES
 from zephylo.library.visual_primitives import (
-    render_native_table,
+    render_native_table, table_caption,
     render_visual_element,
 )
 
@@ -81,6 +82,9 @@ figcaption{font-size:13px;color:#475569;text-align:center;line-height:1.35}
 .academic-table td{padding:5px 8px;color:#334155}.academic-table tbody tr:last-child td{border-bottom:2px solid #0F172A}
 .academic-table tr.best-row td{font-weight:700;color:var(--accent);background:#F8FAFC;border-bottom:2px solid #0F172A}
 .svg-chart-wrap{width:100%;max-height:220px}
+.result-chart{margin:0;padding:6px 16px;background:var(--arc-card,#fff);border-radius:12px}
+.result-chart svg{width:100%;height:clamp(226px,40vh,300px);fill:var(--arc-ink,#10213a)}
+[data-metric-emphasis]{color:var(--arc-accent,var(--accent));font-weight:750}
 footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569;border-top:1px solid #E2E8F0;padding-top:6px}
 
 .canvas{background:#f5f7fb;border-top:6px solid var(--accent);padding-top:24px;padding-bottom:22px}
@@ -222,9 +226,15 @@ def render_single_slide(
             f'<p>{escape(slide.takeaway)}</p></div>{footer}</div>'
         )
     else:
+        result_page = slide.archetype in ("results", "ablation")
+        title_html = escape(slide.title)
+        if result_page:
+            title_html = QUANTITY.sub(lambda match: f'<span data-metric-emphasis>{match[0]}</span>', title_html)
+        eyebrow = ("TAKE-HOME MESSAGES" if slide.slide_number == total_slides and slide.archetype in ("conclusion", "limitations")
+                   else BACKGROUND_LABEL.upper() if slide.archetype == "problem" else slide.archetype)
         header = (
-            f'<header data-spatial="block"><span class="eyebrow">{escape(BACKGROUND_LABEL.upper() if slide.archetype == "problem" else slide.archetype)}</span>'
-            f'<h1>{escape(slide.title)}</h1></header>'
+            f'<header data-spatial="block"><span class="eyebrow">{escape(eyebrow)}</span>'
+            f'<h1>{title_html}</h1></header>'
         )
         figs = [
             _render_figure(
@@ -234,7 +244,10 @@ def render_single_slide(
             )
             for i, path in enumerate(slide.figure_paths)
         ]
-        table_html = render_native_table(slide.table_data) if slide.table_data else ""
+        chart = comparison_chart(slide.table_data) if result_page else None
+        table_html = comparison_svg(chart, table_caption(slide.table_data)) if chart else (
+            render_native_table(slide.table_data) if slide.table_data else ""
+        )
         ve_html = (
             render_visual_element(
                 slide.visual_element or "callout_cards",
@@ -324,7 +337,10 @@ def render_deck(
             "file": f"slide_{s.slide_number:02d}.html",
             "title": s.title,
             "template_id": s.template_id,
-            "speaker_notes": s.speaker_notes,
+            "speaker_notes": s.speaker_notes + (
+                "\n\nReference table\n" + table_notes(s.table_data)
+                if s.archetype in ("results", "ablation") and comparison_chart(s.table_data) else ""
+            ),
         }
         for s in deck.slides
     ]

@@ -10,6 +10,7 @@ Implements:
 
 from dataclasses import dataclass
 import re
+from zephylo.library.result_exhibits import quantitative_title
 from zephylo.library.arcdeck_themes import ArcDeckAppearance, validated_genes
 from zephylo.narrative.slide_quality import visible_issues, similarity, bullet_parts
 from typing import Any
@@ -263,11 +264,14 @@ def build_deck_blueprint(
             ]
         if archetype in ("method", "problem") and vis_elem and slide.get("editorial_validated") and len(items) >= 2:
             vis_elem = "process_flow" if archetype == "method" else "comparison"
+        title = str(slide.get("title", "Untitled"))
+        if archetype in ("results", "ablation"):
+            title = quantitative_title(title, slide.get("takeaway", ""), table_payload)
         bp = SlideBlueprint(
             slide_number=len(blueprints) + 1,
             archetype=str(slide.get("archetype", "method")),
             template_id=tpl,
-            title=str(slide.get("title", "Untitled"))[:110],
+            title=title,
             takeaway=str(slide.get("takeaway", "")),
             bullets=[str(b) for b in slide.get("bullets", [])[: max(1, spec.max_bullets)]],
             source_ids=list(slide.get("source_ids", [])),
