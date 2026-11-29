@@ -53,14 +53,6 @@ def runs() -> "dict[str, dict[str, Any]]":
             }
     if "icml2025_steering_plm" in result:
         result["icml2025_steering_plm"]["title"] = "Steering Protein Language Models"
-    file_path = EXTERNAL / "repro_redeck_vggt"
-    if file_path.is_dir():
-        result["cvpr2025_vggt"] = {
-            "id": "cvpr2025_vggt",
-            "title": "VGGT: Visual Geometry Grounded Transformer",
-            "accent": "#C8102E",
-            "roots": {"run": file_path, "source": EXTERNAL / "repro_arcdeck_vggt/workspace"},
-        }
     return result
 
 
