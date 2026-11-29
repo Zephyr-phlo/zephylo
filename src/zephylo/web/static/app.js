@@ -556,6 +556,7 @@ function wireV3OutlineActions() {
 // === Zephylo v3 4-Step Renderer & Interactive Heterogeneous Narrative Network ===
 const v3RoleMeta = {
   title: { zh: "封面", color: "#94a3b8" },
+  intro: { zh: "引言", color: "#38bdf8" },
   motivation: { zh: "动机", color: "#38bdf8" },
   background: { zh: "背景", color: "#38bdf8" },
   problem: { zh: "痛点", color: "#f97316" },
@@ -564,10 +565,12 @@ const v3RoleMeta = {
   algorithm: { zh: "算法", color: "#818cf8" },
   training: { zh: "训练", color: "#60a5fa" },
   experiment: { zh: "实验", color: "#34d399" },
+  experiments: { zh: "实验", color: "#34d399" },
   results: { zh: "结果", color: "#34d399" },
   ablation: { zh: "消融", color: "#10b981" },
   analysis: { zh: "分析", color: "#2dd4bf" },
   limitation: { zh: "局限", color: "#fbbf24" },
+  limitations: { zh: "局限", color: "#fbbf24" },
   conclusion: { zh: "结论", color: "#f472b6" },
 };
 const v3RelColor = (rel) => {
@@ -640,15 +643,15 @@ function buildNarrativeNetworkSVG(outline, trace, extracted) {
   });
   const exhibits = [...exhibitMap.values()];
 
-  const W = 1120;
-  const H = exhibits.length ? 470 : 370;
-  const padX = 58;
-  const slideY = 266;
+  const W = 1140;
+  const H = exhibits.length ? 470 : (kpis.length ? 360 : 310);
+  const padX = 104;
+  const slideY = kpis.length ? 266 : 228;
   const kpiY = 46;
   const exY = 412;
 
   const slidePos = new Map();
-  const stepX = slides.length > 1 ? (W - padX * 2) / (slides.length - 1) : 0;
+  const stepX = slides.length > 1 ? (W - padX - 52) / (slides.length - 1) : 0;
   slides.forEach((s, i) => {
     slidePos.set(s.slide_number, {
       x: slides.length > 1 ? padX + i * stepX : W / 2,
