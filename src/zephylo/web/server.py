@@ -278,6 +278,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(save_brain_settings(values, registry.ROOT))
             except (ValueError, UnicodeError) as exc:
                 return self.json({"error": str(exc)}, 400)
+        if urlsplit(self.path).path == "/api/brain/test":
+            import time as _t
+            from zephylo.evolution.critic import FreeCriticClient
+
+            t0 = _t.time()
+            try:
+                client = FreeCriticClient("observer", root=registry.ROOT, timeout=30)
+                ep = client.endpoint
+                res = client.call_json(
+                    "Return strict JSON only.",
+                    'Reply with {"ok": true}',
+                    max_retries=0,
+                )
+                return self.json({
+                    "ok": True,
+                    "provider": ep.provider,
+                    "model": ep.model,
+                    "base_url": ep.base_url,
+                    "latency_ms": int((_t.time() - t0) * 1000),
+                    "reply": res,
+                })
+            except Exception as exc:
+                return self.json({"ok": False, "error": str(exc)}, 400)
         space_match = re.fullmatch(
             r"/api/spaces/([^/]+)/(preferences|feedback|rsi/evolve)",
             urlsplit(self.path).path,
