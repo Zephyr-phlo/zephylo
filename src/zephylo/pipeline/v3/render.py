@@ -289,6 +289,13 @@ def _parse_md_table(md: str) -> tuple[list[str], list[list[str]]]:
         padded[0] = re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", padded[0]).strip()
         clean_rows.append(padded)
         i += 1
+    # Strip redundant Docling multi-row header prefix shared across >=2 columns (e.g. "Text-Conditional Image Synthesis - ")
+    if len(headers) >= 2:
+        prefixes = [h.split(" - ", 1)[0].strip() for h in headers if " - " in h]
+        if len(prefixes) >= 2 and len(set(prefixes)) == 1:
+            shared = prefixes[0] + " - "
+            headers = [h[len(shared):].strip() if h.startswith(shared) else h for h in headers]
+    headers = [re.sub(r"^Nparams$", "Params", h, flags=re.I) for h in headers]
     return headers, clean_rows
 
 
@@ -485,9 +492,9 @@ def build_bundle_from_poster_plan(poster_plan: Any, title: str, paper: dict[str,
             return None
         s_headers, s_rows = slice_parsed_table(headers, rows, ts, max_rows=5, max_cols=6)
         cap = ex.get("caption") or tid
-        short_cap = truncate_sentence(cap, 118)
+        short_cap = truncate_sentence(cap, 92)
         if ts.condition_note:
-            short_cap = f"{short_cap} [{ts.condition_note}]"
+            short_cap = f"{short_cap} · {truncate_sentence(ts.condition_note, 54)}"
         t_obj = TableAsset(
             id=tid,
             caption=cap,
@@ -546,6 +553,16 @@ def build_bundle_from_poster_plan(poster_plan: Any, title: str, paper: dict[str,
                 source_ids=list(blk.claim_ids),
             )
         )
+
+    # Ensure at least 5 distinct main-body figures are available when the paper has >=5 figures,
+    # so the left Formulation column can pair a second visual strip and eliminate vertical whitespace voids.
+    if len(figs) < 5:
+        for fid_cand, ex_cand in idx.items():
+            if ex_cand.get("kind") != "figure" or fid_cand in figs:
+                continue
+            ensure_fig(fid_cand, "intro")
+            if len(figs) >= 5:
+                break
 
     # Ensure at least 2 distinct main-body tables are available when the paper has >=2 tables,
     # so the right-hand Ablations/Scaling column is richly populated instead of leaving whitespace voids.

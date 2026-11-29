@@ -234,12 +234,22 @@ def _select_poster_exhibits(
     return hero_fig, concept_fig, exp_fig, qual_fig, main_tbl, sec_tbl
 
 
+def _prettify_math_ascii(text: str) -> str:
+    """Upgrade raw ASCII formula shorthand into crisp Unicode math typography for A0 print."""
+    s = text
+    s = s.replace("L_LDM", "ℒ_LDM").replace("x_recon", "x̂")
+    s = s.replace("epsilon_theta", "ε_θ").replace("epsilon", "ε")
+    s = s.replace("z_t,t", "zₜ, t").replace("||_2^2", "‖₂²").replace("||", "‖")
+    s = s.replace("E[", "𝔼[").replace(" - ", " − ").replace("->", "→")
+    return s
+
+
 def _render_bullet_list(items: list[str], max_items: int, max_chars: int) -> str:
     """Render concise bold-lead bullets for poster zones."""
     lis: list[str] = []
     for raw in items[:max_items]:
         lead, body = strip_markdown_bold(raw)
-        clipped = truncate_sentence(body, max_chars)
+        clipped = _prettify_math_ascii(truncate_sentence(body, max_chars))
         if lead:
             lis.append(f"<li><strong>{escape(lead)}:</strong> {escape(clipped)}</li>")
         else:
@@ -297,8 +307,8 @@ def _render_kpi_cards(kpis: list[KPIItem], bundle: MultimodalBundle) -> str:
         cards.append(
             '<div class="kpi-card">'
             f'<div class="kpi-val">{escape(item.value)}</div>'
-            f'<div class="kpi-lbl">{escape(truncate_sentence(item.label, 42))}{src_badge}</div>'
-            f'<div class="kpi-ctx">{escape(truncate_sentence(item.context, 88))}</div>'
+            f'<div class="kpi-lbl">{escape(truncate_sentence(item.label, 34))}{src_badge}</div>'
+            f'<div class="kpi-ctx">{escape(truncate_sentence(item.context, 44))}</div>'
             "</div>"
         )
     return f'<div class="kpi-grid">{"".join(cards)}</div>'
@@ -402,13 +412,32 @@ def render_v22_poster(
         + "</section>"
     )
 
+    # Optional 5th figure for left Formulation column to eliminate remaining vertical void
+    used_4 = {f.id for f in (hero_fig, concept_fig, exp_fig, qual_fig) if f is not None}
+    used_4_nums = {_fig_number_key(f) for f in (hero_fig, concept_fig, exp_fig, qual_fig) if f is not None}
+    extra_left_fig = next(
+        (
+            f for f in bundle.figures
+            if f.id not in used_4 and _fig_number_key(f) not in used_4_nums and 0.9 <= f.aspect_ratio <= 3.8
+        ),
+        None,
+    )
+
     if concept_fig is not None:
         c_href = bundle.asset_href(concept_fig, html_dir)
+        fig_cls = "poster-fig compact-fig" if extra_left_fig is not None else "poster-fig"
         concept_visual = (
-            '<figure class="poster-fig">'
+            f'<figure class="{fig_cls}">'
             f'<img class="side-img" src="{escape(c_href, quote=True)}" alt="{escape(concept_fig.short_caption, quote=True)}">'
             f"<figcaption>{escape(_fcap(concept_fig, 114))}</figcaption></figure>"
         )
+        if extra_left_fig is not None:
+            el_href = bundle.asset_href(extra_left_fig, html_dir)
+            concept_visual += (
+                '<figure class="poster-fig compact-fig">'
+                f'<img class="side-img" src="{escape(el_href, quote=True)}" alt="{escape(extra_left_fig.short_caption, quote=True)}">'
+                f"<figcaption>{escape(_fcap(extra_left_fig, 110))}</figcaption></figure>"
+            )
     elif sec_tbl is not None:
         concept_visual = render_clean_table_html(sec_tbl, max_rows=5, max_cols=4)
     else:
@@ -470,7 +499,7 @@ def render_v22_poster(
         hero_inner = _render_process_svg(bundle, accent) + _render_bullet_list(method_bullets, 3, cfg.bullet_chars)
 
     zone_1a = (
-        '<section class="poster-zone hero-zone" style="flex:1.18 1 0" data-spatial="block">'
+        '<section class="poster-zone hero-zone" style="flex:1.08 1 0" data-spatial="block">'
         '<div class="zone-head"><span class="zone-tag">03</span><h2>Core Architecture &amp; Method Overview</h2></div>'
         + hero_inner
         + "</section>"
@@ -699,34 +728,34 @@ def render_v22_poster(
       align-items: stretch;
     }}
     .kpi-card {{
-      background-color: #0F172A;
-      border: 1px solid #334155;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-tint);
       border-top: 3px solid #FDE68A;
       border-radius: 10px;
-      padding: 11px 14px;
+      padding: 10px 13px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
     }}
     .kpi-val {{
       font-size: 28px;
       font-weight: 800;
       line-height: 1.08;
-      color: #FEF08A;
+      color: var(--accent);
       letter-spacing: -0.02em;
     }}
     .kpi-lbl {{
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       line-height: 1.22;
-      color: #FFFFFF;
+      color: #0F172A;
     }}
     .kpi-ctx {{
-      font-size: 13.8px;
+      font-size: 13.5px;
       line-height: 1.24;
-      color: #E2E8F0;
+      color: #475569;
     }}
     main {{
       display: grid;
@@ -831,9 +860,9 @@ def render_v22_poster(
     .poster-fig {{
       margin: 0;
       background-color: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 8px;
-      padding: 6px 8px;
+      border: 0;
+      border-radius: 6px;
+      padding: 2px 2px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -850,7 +879,7 @@ def render_v22_poster(
       flex: 0 0 auto;
       width: 100%;
       height: auto;
-      max-height: 225px;
+      max-height: 255px;
     }}
     .poster-fig img.hero-img {{
       width: 100%;
@@ -906,9 +935,11 @@ def render_v22_poster(
       min-width: 0;
     }}
     .poster-fig figcaption {{
-      font-size: 14.5px;
-      line-height: 1.28;
-      color: #334155;
+      width: 100%;
+      font-size: 13.5px;
+      line-height: 1.24;
+      color: #475569;
+      padding: 2px 4px 0;
       text-align: center;
     }}
     .native-table-wrap {{

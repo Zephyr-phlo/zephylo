@@ -31,5 +31,27 @@
     "score_delta": 0.375,
     "created_at": 1795946244.429282,
     "active": true
+  },
+  {
+    "rule_id": "R-POSTER-CLARITY-004",
+    "space": "poster",
+    "layer": "layer3_layout",
+    "title": "Deduplicated table headers & tinted figure caption framing",
+    "instruction": "Strip shared Docling multi-row header prefixes (e.g. 'Task - Metric' -> 'Metric'), keep table captions under 95 chars, mount figures with tinted caption bars, and balance middle-column hero/evaluation heights so secondary curves render crisply.",
+    "source_gap": "Round 2 table headers repeated long prefixes and captions wrapped 3 lines.",
+    "score_delta": 0.35,
+    "created_at": 1795946890.368452,
+    "active": true
+  },
+  {
+    "rule_id": "R-POSTER-TYPO-005",
+    "space": "poster",
+    "layer": "layer3_layout",
+    "title": "Light cohesive KPI cards, borderless figures & Unicode math typography",
+    "instruction": "Render banner KPI cards with light white surfaces and concise 1-line context, remove redundant outer borders/tinted caption bars from figures to expand image clarity, and render ASCII math shorthand as crisp Unicode mathematical symbols.",
+    "source_gap": "Round 3 Aesthetic Critic flagged heavy black KPI boxes, double-bordered figures, and raw ASCII formulas.",
+    "score_delta": 0.4,
+    "created_at": 1795947134.187676,
+    "active": true
   }
 ]
