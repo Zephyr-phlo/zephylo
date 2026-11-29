@@ -33,6 +33,7 @@ from zephylo.contracts.outline_v3 import (
     HeroKPI,
     word_count,
 )
+from zephylo.evolution.injector import format_evolved_rules_for_prompt
 from zephylo.pipeline.v3.codex import call_codex_json
 from zephylo.pipeline.v3.outline import (
     _enforce_screen_budget,
@@ -227,7 +228,8 @@ def _plan_slide_branch(
 ) -> SlidePlan:
     valid_ex = {e.exhibit_id for e in logic.exhibits}
     valid_tables = {e.exhibit_id for e in logic.exhibits if e.kind == "table"}
-    extra = f"USER DIRECTIVES: {directives}\n" if directives else ""
+    evolved_rules = format_evolved_rules_for_prompt("slide", "layer2_planner")
+    extra = (f"USER DIRECTIVES: {directives}\n" if directives else "") + evolved_rules
 
     prompt = (
         "You are the `SlidePlan` branch of Zephylo's ContentPlanner (Assertion-Evidence + Chain-of-Speech).\n"
@@ -324,7 +326,8 @@ def _plan_poster_branch(
 ) -> PosterPlan:
     valid_figs = {e.exhibit_id for e in logic.exhibits if e.kind == "figure"}
     valid_tables = {e.exhibit_id for e in logic.exhibits if e.kind == "table"}
-    extra = f"USER DIRECTIVES: {directives}\n" if directives else ""
+    evolved_rules = format_evolved_rules_for_prompt("poster", "layer2_planner")
+    extra = (f"USER DIRECTIVES: {directives}\n" if directives else "") + evolved_rules
 
     prompt = (
         "You are the `PosterPlan` branch of Zephylo's ContentPlanner (Paper2Poster Intellectual Compression).\n"
@@ -445,7 +448,8 @@ def _plan_web_branch(
 ) -> WebPlan:
     valid_figs = {e.exhibit_id for e in logic.exhibits if e.kind == "figure"}
     valid_tables = {e.exhibit_id for e in logic.exhibits if e.kind == "table"}
-    extra = f"USER DIRECTIVES: {directives}\n" if directives else ""
+    evolved_rules = format_evolved_rules_for_prompt("web", "layer2_planner")
+    extra = (f"USER DIRECTIVES: {directives}\n" if directives else "") + evolved_rules
 
     prompt = (
         "You are the `WebPlan` branch of Zephylo's ContentPlanner (Distill.pub / Project-Page Progressive Disclosure).\n"

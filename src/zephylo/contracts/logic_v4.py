@@ -285,6 +285,27 @@ class WebPlan(_Strict):
 
 
 # ===========================================================================
+# Layer 2D: VideoPlan (Paced Audio-Visual Storyboard)
+# ===========================================================================
+class VideoScene(_Strict):
+    scene_number: int = Field(ge=1)
+    beat: Literal["opening_hook", "problem_context", "method_walkthrough", "results_showcase", "closing_summary"]
+    title: str = Field(min_length=1, max_length=140)
+    narration: str = Field(default="", max_length=900)
+    duration_seconds: int = Field(default=20, ge=5, le=180)
+    visual_exhibit_ids: list[str] = Field(default_factory=list, max_length=3)
+    on_screen_caption: str = Field(default="", max_length=160)
+    claim_ids: list[str] = Field(default_factory=list, max_length=5)
+
+
+class VideoPlan(_Strict):
+    medium: Literal["video"] = "video"
+    target_minutes: int = 5
+    opening_hook: str = Field(default="", max_length=240)
+    scenes: list[VideoScene] = Field(min_length=3, max_length=16)
+
+
+# ===========================================================================
 # Unified ContentPlanner Output Bundle
 # ===========================================================================
 class ContentPlanBundle(_Strict):
@@ -296,12 +317,14 @@ class ContentPlanBundle(_Strict):
     slide_plan: SlidePlan
     poster_plan: PosterPlan
     web_plan: WebPlan
+    video_plan: VideoPlan | None = None
 
     def summary_stats(self) -> dict[str, Any]:
         return {
             "slides": len(self.slide_plan.slides),
             "poster_blocks": len(self.poster_plan.evidence_blocks) + 1,
             "web_sections": len(self.web_plan.sections),
+            "video_scenes": len(self.video_plan.scenes) if self.video_plan else len(self.slide_plan.slides),
             "slide_screen_max_words": max(
                 (sum(word_count(x) for x in s.screen) for s in self.slide_plan.slides), default=0
             ),

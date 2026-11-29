@@ -110,3 +110,49 @@ def test_dry_run_diagnostic_across_all_spaces(tmp_path: Path) -> None:
         assert res["mode"] == "dry_run"
         assert res["space"] == space
         assert res["our_artifacts_found"] is True
+
+
+def test_four_autonomous_space_engines_and_rule_injection_loop(tmp_path: Path) -> None:
+    from zephylo.contracts.logic_v4 import LogicClaim, PaperLogicGraph
+    from zephylo.spaces.engines import SPACE_ENGINES, all_space_architectures, get_space_engine
+
+    assert set(SPACE_ENGINES.keys()) == {"slide", "poster", "web", "video"}
+    manifests = all_space_architectures(root=tmp_path)
+    for space in ("slide", "poster", "web", "video"):
+        assert manifests[space]["space"] == space
+        assert manifests[space]["active_planner_rules"] == 0
+
+    poster_eng = get_space_engine("poster", root=tmp_path)
+    slide_eng = get_space_engine("slide", root=tmp_path)
+    video_eng = get_space_engine("video", root=tmp_path)
+
+    # Promote a poster rule -> auto-injected ONLY into poster planner prompt
+    ev = poster_eng.promote_rule(
+        rule_id="poster_hero_ratio",
+        layer="layer2_planner",
+        title="Hero figure dominance",
+        instruction="Reserve top-center hero visual for the primary architecture figure.",
+        source_gap="Compared with CVPR 2024 top posters",
+        before_score=7.4,
+        after_score=8.6,
+        zero_blockers=True,
+    )
+    assert ev["accepted"] is True
+    assert "Hero figure dominance" in poster_eng.planner_rules_prompt()
+    assert slide_eng.planner_rules_prompt() == ""
+
+    # VideoSpaceEngine produces a dedicated VideoPlan storyboard from PaperLogicGraph
+    logic = PaperLogicGraph(
+        paper_id="demo_vid",
+        title="Latent Diffusion Models",
+        one_line_breakthrough="Diffusion in a perceptual latent space cuts compute while preserving fidelity.",
+        claims=[
+            LogicClaim(claim_id="C1", category="problem", statement="Pixel diffusion wastes compute on imperceptible detail."),
+            LogicClaim(claim_id="C2", category="mechanism", statement="Perceptual autoencoder compresses images into latent space."),
+            LogicClaim(claim_id="C3", category="benchmark", statement="LDM achieves 9.39 FID on Places inpainting."),
+        ],
+    )
+    vplan = video_eng.plan(logic, target_minutes=4)
+    assert vplan.medium == "video"
+    assert len(vplan.scenes) == 3
+    assert vplan.scenes[0].beat == "opening_hook"

@@ -10,6 +10,7 @@ Provides:
 from .base import BaseSpaceEvolutionFramework, RubricDimension
 from .corpus_index import CorpusBenchmarkIndex
 from .critic import CriticEndpoint, FreeCriticClient, resolve_critic_endpoint
+from .injector import evolved_layout_rules, format_evolved_rules_for_prompt
 from .memory import EvolvedRule, SpaceRuleMemory
 from .spaces import (
     PosterEvolutionFramework,
