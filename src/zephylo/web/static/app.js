@@ -1459,12 +1459,17 @@ function deliverable() {
       };
     }
   } else if (tab === "poster") {
+    const bustUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
     container.innerHTML +=
+      '<div id="v3-poster-switcher-slot"></div>' +
       '<label>缩放 <input id="zoom" type="range" min="20" max="150" value="25" aria-label="海报缩放"></label>' +
-      `<div class="poster-scroll"><img id="poster" src="${url}" alt="4K academic poster" style="width:100%"></div>`;
+      `<div class="poster-scroll"><img id="poster" src="${bustUrl}" alt="4K academic poster" style="width:100%"></div>`;
     $("#zoom").oninput = () => {
       return ($("#poster").style.width = $("#zoom").value * 4 + "%");
     };
+    if (data.outline_v3?.content && !staticMode) {
+      mountPosterExemplarSwitcher($("#v3-poster-switcher-slot")).catch(() => {});
+    }
   } else if (tab === "web") {
     container.innerHTML += `<iframe class="viewer" title="Paper website" sandbox="allow-scripts allow-same-origin" src="${url}"></iframe>`;
   } else {
@@ -1666,7 +1671,8 @@ async function openSpace(modality, selectedTab = "create") {
       <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','创作与灵感'],['rsi','专属进化'],['prefs','偏好设置']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
       <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create"><div class="composer space-composer"><label for="space-pdf"><strong>＋ 添加论文 PDF</strong><small id="space-filename">在本空间创作 · 自动带入已保存偏好</small></label><input id="space-pdf" type="file" accept="application/pdf" hidden><div class="composer-controls">${select('space-template',templates.map(t => [t.id,t.name]),p.active_template)}<button class="accent-button" id="space-create">创建${esc(c.title.split(' ')[0])} ↑</button></div><p class="status" id="space-upload-status" role="status"></p></div>
       <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
-      <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div></section>
+      <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div>
+      <div id="space-curated-hub" style="margin-top:24px"></div></section>
       </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例、偏好与你的反馈中，由反思大脑提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}<form id="space-feedback" class="feedback-bar"><input id="space-feedback-note" type="text" maxlength="1000" placeholder="告诉本空间下次怎么做得更好（例如：图表再放大些、结论更直接）…"><button type="submit" class="feedback-submit">记录反馈</button></form>${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => { const providerLabel = {codex:'Codex 反思',openai:'API 反思',antigravity:'反重力反思',offline:'规则提炼'}[round.brain_provider || 'offline'] || '规则提炼'; return `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><span class="space-tag">${esc(providerLabel)}</span><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>${esc(round.reflection || `回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。`)}</p>${jsonDetails('查看本轮详情',round)}</div>`; }).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例与反馈中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
       <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div>${modality === "slide" ? `<div id="talk-space-fields" class="arc-fields">${talkFields(p)}</div><div id="arc-space-fields" class="arc-fields"></div>` : ""}<label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
     const activateTab = key => {
@@ -1688,6 +1694,7 @@ async function openSpace(modality, selectedTab = "create") {
     });
     activateTab(selectedTab);
     loadArcControls($("#arc-space-fields"), p, true).catch(() => {});
+    mountSpaceCuratedHub(modality, $("#space-curated-hub")).catch(() => {});
     const notify = text => { const toast = $('#space-toast'); toast.textContent = text; toast.hidden = false; setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3000); };
     document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 1; load(b.dataset.inspect); });
     document.querySelectorAll('[data-template]').forEach(b => b.onclick = async () => {
@@ -1737,6 +1744,125 @@ async function openSpace(modality, selectedTab = "create") {
 }
 
 // === Multi-Brain & Provider Settings ===
+let cachedPosterExemplars = null;
+async function mountPosterExemplarSwitcher(slot) {
+  if (!slot) return;
+  if (!cachedPosterExemplars) {
+    cachedPosterExemplars = await api("/api/exemplars/poster");
+  }
+  const activeEx = data.poster_exemplar?.content || null;
+  let confFilter = "ALL";
+
+  const renderBar = (openGallery = false) => {
+    const filtered = confFilter === "ALL"
+      ? cachedPosterExemplars
+      : cachedPosterExemplars.filter((x) => String(x.conference || "").toUpperCase() === confFilter);
+    const activeTitle = activeEx
+      ? `${activeEx.conference} ${activeEx.year} · ${activeEx.exemplar_id}`
+      : "自动匹配顶会母版（CVPR / NeurIPS / ICML / ICLR）";
+    const activeSwatch = activeEx?.accent || "#0f766e";
+    const reason = activeEx?.match_reason || "可从下方 40 份收录顶会真迹海报中任选一款，6 秒一键换风格重绘当前论文海报（无需重跑大纲）";
+    const fullLink = activeEx?.full_url ? `<a href="${esc(activeEx.full_url)}" target="_blank" rel="noopener" style="font-size:12px">查看该顶会原图 ↗</a>` : "";
+
+    slot.innerHTML = `<section class="v3-exemplar-bar">
+      <div class="v3-exemplar-head">
+        <div>
+          <strong><i class="v3-exemplar-swatch" style="background:${esc(activeSwatch)}"></i>当前海报视觉母版：${esc(activeTitle)}</strong>
+          <small style="display:block;margin-top:3px;color:#475569">${esc(reason)}</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${fullLink}
+          <span id="v3-poster-rerender-status" class="muted" style="font-size:12px"></span>
+        </div>
+      </div>
+      <details id="v3-exemplar-details" ${openGallery ? "open" : ""} style="margin-top:10px">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#0f766e">🎨 从 40 份顶会真迹海报库（CVPR / NeurIPS / ICML / ICLR）选择风格重绘</summary>
+        <div class="tabs" style="margin-top:10px">
+          ${["ALL", "CVPR", "NEURIPS", "ICML", "ICLR"].map((c) => `<button type="button" data-ex-conf="${c}" class="${confFilter === c ? "active" : ""}">${c === "ALL" ? `全部 (${cachedPosterExemplars.length})` : c}</button>`).join("")}
+        </div>
+        <div class="v3-exemplar-grid">
+          ${filtered.slice(0, 16).map((ex) => `
+            <article class="v3-exemplar-card ${activeEx?.exemplar_id === ex.exemplar_id ? "active" : ""}">
+              ${ex.thumb_url ? `<img src="${esc(ex.thumb_url)}" alt="${esc(ex.title)}" loading="lazy">` : ""}
+              <div class="v3-exemplar-body">
+                <div class="v3-exemplar-meta">
+                  <span><i class="v3-exemplar-swatch" style="background:${esc(ex.accent || "#0f766e")}"></i>${esc(ex.conference)} ${esc(ex.year)}</span>
+                  <span>${esc(ex.header_style === "solid_ribbon" ? "通栏色带" : "学术卡片")}</span>
+                </div>
+                <strong title="${esc(ex.title)}">${esc(ex.title)}</strong>
+                <div class="v3-exemplar-actions">
+                  <button type="button" data-apply-exemplar="${esc(ex.exemplar_id)}">套用重绘</button>
+                  ${ex.full_url ? `<a href="${esc(ex.full_url)}" target="_blank" rel="noopener">原图 ↗</a>` : ""}
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </details>
+    </section>`;
+
+    slot.querySelectorAll("[data-ex-conf]").forEach((btn) => {
+      btn.onclick = () => { confFilter = btn.dataset.exConf; renderBar(true); };
+    });
+    slot.querySelectorAll("[data-apply-exemplar]").forEach((btn) => {
+      btn.onclick = async () => {
+        const exId = btn.dataset.applyExemplar;
+        btn.disabled = true;
+        btn.textContent = "重绘中…";
+        const st = $("#v3-poster-rerender-status");
+        if (st) st.textContent = `正在套用 ${exId} 视觉基因重绘 4K 海报…`;
+        try {
+          await api(`/api/v3/runs/${encodeURIComponent(current)}/poster/rerender`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ exemplar_id: exId }),
+          });
+          await load(current);
+        } catch (err) {
+          if (st) st.textContent = err.message;
+          btn.disabled = false;
+          btn.textContent = "套用重绘";
+        }
+      };
+    });
+  };
+  renderBar(false);
+}
+
+async function mountSpaceCuratedHub(modality, host) {
+  if (!host) return;
+  const fmtMap = { slide: "pptx", poster: "poster", web: "web", video: "video" };
+  const labelMap = {
+    slide: "收录顶会讲稿真迹库（30 套 PPTX · 90 个功能页切块）",
+    poster: "收录顶会海报真迹库（40 份 CVPR/NeurIPS/ICML/ICLR 海报 · 103 个分区切块）",
+    web: "收录顶会交互主页库（16 个项目页 · 58 个交互分区）",
+    video: "收录顶会演示视频库（12 条项目视频 · 49 个关键分镜）",
+  };
+  const fmt = fmtMap[modality] || "poster";
+  const items = await api(`/api/exemplars/${fmt}`);
+  if (!items || !items.length) return;
+  host.innerHTML = `
+    <div class="section-heading"><div><h2>🏛️ ${esc(labelMap[modality] || "顶会参考库")}</h2><p class="muted">直接连接自你之前沉淀的 Paper2X 精选多模态资产库（含分区级标注与视觉基因）</p></div></div>
+    <div class="v3-exemplar-grid">
+      ${items.slice(0, 16).map((item) => `
+        <article class="v3-exemplar-card">
+          ${item.thumb_url ? `<img src="${esc(item.thumb_url)}" alt="${esc(item.title)}" loading="lazy">` : ""}
+          <div class="v3-exemplar-body">
+            <div class="v3-exemplar-meta">
+              <span>${esc(item.conference)} ${esc(item.year)}</span>
+              <span>${item.section_count ? `${item.section_count} 个切块` : ""}</span>
+            </div>
+            <strong title="${esc(item.title)}">${esc(item.title)}</strong>
+            <div class="v3-exemplar-actions">
+              ${item.full_url ? `<a href="${esc(item.full_url)}" target="_blank" rel="noopener" style="flex:1;text-align:center">查看高清原图 ↗</a>` : ""}
+              ${item.source_url ? `<a href="${esc(item.source_url)}" target="_blank" rel="noopener" style="flex:1;text-align:center">来源链接 ↗</a>` : ""}
+            </div>
+          </div>
+        </article>
+      `).join("")}
+    </div>`;
+}
+
 async function brainSettings() {
   clearTimeout(pollTimer);
   nav("brains");

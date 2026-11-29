@@ -319,6 +319,7 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         "v3_timeline": first(["v3_timeline.json"]),
         "inspect_trace": first(["inspect_trace.json"]),
         "poster_inspect": first(["poster/poster_inspect.json", "poster_inspect.json"]),
+        "poster_exemplar": first(["run/poster/exemplar_match.json", "poster/exemplar_match.json"]),
         "screen_speech_stats": first(["screen_speech_stats.json"]),
         "is_v3": bool(
             first(["extracted_v3.json", "outline.json", "v3_timeline.json"])

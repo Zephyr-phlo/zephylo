@@ -101,6 +101,33 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(load_brain_settings(registry.ROOT))
         if path == "/api/spaces":
             return self.json(SpaceManager().summaries())
+        if path == "/api/exemplars/overview":
+            from zephylo.exemplars.hub import hub_overview
+
+            return self.json(hub_overview())
+        ex_list = re.fullmatch(r"/api/exemplars/(poster|pptx|web|video)", path)
+        if ex_list:
+            from urllib.parse import parse_qs
+            from zephylo.exemplars.hub import list_modality_exemplars
+
+            qs = parse_qs(urlsplit(self.path).query)
+            conf = (qs.get("conference") or [None])[0]
+            return self.json(list_modality_exemplars(ex_list[1], conference=conf, limit=80))
+        ex_media = re.fullmatch(r"/api/exemplars/media/(poster|pptx|web|video)/(.+)", path)
+        if ex_media:
+            from zephylo.exemplars.hub import resolve_exemplar_media
+
+            media_file = resolve_exemplar_media(ex_media[1], unquote(ex_media[2]))
+            if not media_file:
+                return self.json({"error": "Exemplar media not found"}, 404)
+            raw_bytes = media_file.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(media_file)[0] or "image/png")
+            self.send_header("Content-Length", str(len(raw_bytes)))
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.end_headers()
+            self.wfile.write(raw_bytes)
+            return
         space_match = re.fullmatch(r"/api/spaces/([^/]+)", path)
         if space_match:
             try:
@@ -314,6 +341,29 @@ class Handler(BaseHTTPRequestHandler):
 
                 res = V3Run(run["roots"]["run"]).edit_slide(int(v3_slide_edit[2]), instruction)
                 return self.json({"ok": True, "edit": res})
+            except Exception as exc:
+                return self.json({"error": str(exc)}, 400)
+
+        v3_poster_rerender = re.fullmatch(r"/api/v3/runs/([^/]+)/poster/rerender", urlsplit(self.path).path)
+        if v3_poster_rerender:
+            run = registry.runs().get(v3_poster_rerender[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(size)) if size > 0 else {}
+                exemplar_id = str(body.get("exemplar_id", "")).strip() or None
+                root = run["roots"]["run"]
+                from zephylo.contracts.outline_v3 import OutlineV3
+                from zephylo.pipeline.v3.render import render_poster
+
+                outline_raw = registry.read(root / "outline.json")
+                paper_raw = registry.read(root / "extracted_v3.json")
+                if not outline_raw or not paper_raw:
+                    return self.json({"error": "Run requires v3 outline.json and extracted_v3.json"}, 400)
+                outline_obj = OutlineV3.model_validate(outline_raw)
+                res = render_poster(outline_obj, paper_raw, root, exemplar_id=exemplar_id)
+                return self.json({"ok": True, "poster": res})
             except Exception as exc:
                 return self.json({"error": str(exc)}, 400)
 

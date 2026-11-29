@@ -33,8 +33,38 @@ def exhibit_index(paper: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return idx
 
 
+def _autocrop_white_border(src: Path, dst: Path) -> None:
+    """Copy PNG while trimming excess pure-white outer margins (>6px pad preserved) so figures fill frames cleanly."""
+    try:
+        from PIL import Image, ImageChops
+
+        with Image.open(src) as im:
+            rgb = im.convert("RGB")
+            bg = Image.new("RGB", rgb.size, (255, 255, 255))
+            diff = ImageChops.difference(rgb, bg).convert("L")
+            # Threshold tiny compression noise (<10)
+            mask = diff.point(lambda p: 255 if p > 12 else 0)
+            bbox = mask.getbbox()
+            if bbox:
+                w, h = rgb.size
+                pad = 8
+                crop_box = (
+                    max(0, bbox[0] - pad),
+                    max(0, bbox[1] - pad),
+                    min(w, bbox[2] + pad),
+                    min(h, bbox[3] + pad),
+                )
+                # Only crop if it trims meaningful whitespace and keeps valid dimensions
+                if (crop_box[2] - crop_box[0]) >= 80 and (crop_box[3] - crop_box[1]) >= 60:
+                    im.crop(crop_box).save(dst)
+                    return
+    except Exception:
+        pass
+    shutil.copy2(src, dst)
+
+
 def copy_exhibits(outline: OutlineV3, paper: dict[str, Any], out: Path) -> dict[str, str]:
-    """Copy used exhibit PNGs into ``out/figures`` and return id -> relative path (from out)."""
+    """Copy used exhibit PNGs into ``out/figures`` (with white-margin trim) and return id -> relative path."""
     idx = exhibit_index(paper)
     src_root = Path(paper["out_dir"])
     dst = out / "figures"
@@ -46,8 +76,7 @@ def copy_exhibits(outline: OutlineV3, paper: dict[str, Any], out: Path) -> dict[
             if not ex:
                 continue
             target = dst / f"{eid}.png"
-            if not target.is_file():
-                shutil.copy2(src_root / ex["path"], target)
+            _autocrop_white_border(src_root / ex["path"], target)
             rel[eid] = f"figures/{eid}.png"
     return rel
 
@@ -165,16 +194,76 @@ def file_hashes(paths: list[Path]) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 def _parse_md_table(md: str) -> tuple[list[str], list[list[str]]]:
     lines = [ln.strip() for ln in (md or "").splitlines() if ln.strip().startswith("|")]
-    rows = []
+    raw_rows = []
     for ln in lines:
         cells = [c.strip() for c in ln.strip("|").split("|")]
         if all(re.fullmatch(r"[:\-\s]+", c or "-") for c in cells):
             continue
-        rows.append(cells)
-    if len(rows) < 2:
+        raw_rows.append(cells)
+    if len(raw_rows) < 2:
         return [], []
-    w = len(rows[0])
-    return rows[0], [(r + [""] * w)[:w] for r in rows[1:12]]
+    headers = list(raw_rows[0])
+    while len(headers) > 2 and not headers[-1].strip():
+        headers.pop()
+    w = len(headers)
+    clean_rows: list[list[str]] = []
+    num_pair_re = re.compile(r"^([+-]?\d+(?:\.\d+)?(?:±\d+(?:\.\d+)?)?%?)\s+([+-]?\d+(?:\.\d+)?(?:±\d+(?:\.\d+)?)?%?)$")
+    body_rows = [(r + [""] * w)[:w] for r in raw_rows[1:16]]
+    i = 0
+    while i < len(body_rows) and len(clean_rows) < 10:
+        padded = body_rows[i]
+        nxt = body_rows[i + 1] if i + 1 < len(body_rows) else None
+        non_empty = [c for c in padded if c]
+        if not padded[0] and len(non_empty) <= 1:
+            i += 1
+            continue
+        m_cite = re.match(r"^(.+?(?:\[\d+\]\s*)+)\s*([A-Z][\w\-]*(?:\s*\[\d+\])*)$", padded[0])
+        matched_pairs = sum(1 for c in padded[1:] if c and num_pair_re.match(c))
+        if m_cite and matched_pairs >= 2:
+            n1 = re.sub(r"\s*\[\d+\]", "", m_cite.group(1)).strip()
+            n2 = re.sub(r"\s*\[\d+\]", "", m_cite.group(2)).strip()
+            r1, r2 = [n1], [n2]
+            nxt_is_ghost = bool(nxt and not nxt[0] and sum(1 for c in nxt if c) == 1)
+            for col_idx, c in enumerate(padded[1:], start=1):
+                pm = num_pair_re.match(c)
+                if pm:
+                    r1.append(pm.group(1))
+                    r2.append(pm.group(2))
+                elif nxt_is_ghost and nxt and nxt[col_idx]:
+                    r1.append(c)
+                    r2.append(nxt[col_idx])
+                else:
+                    r1.append(c)
+                    r2.append(c)
+            clean_rows.extend([r1, r2])
+            i += 2 if nxt_is_ghost else 1
+            continue
+        padded[0] = re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", padded[0]).strip()
+        clean_rows.append(padded)
+        i += 1
+    return headers, clean_rows
+
+
+def _extract_frontmatter_authors(paper: dict[str, Any], title: str) -> list[str]:
+    """Best-effort extraction of author names from the opening block before Abstract."""
+    secs = paper.get("sections") or []
+    if not secs:
+        return []
+    first_txt = str(secs[0].get("text") or "")[:900]
+    lines = [ln.strip() for ln in first_txt.splitlines() if ln.strip()]
+    authors: list[str] = []
+    for ln in lines[:6]:
+        if title and title[:20].lower() in ln.lower():
+            continue
+        if re.search(r"(?i)\b(abstract|introduction|university|institute|google|research|department|@|arxiv)\b", ln):
+            continue
+        if 6 <= len(ln) <= 140 and re.search(r"[A-Z][a-z]+\s+[A-Z][a-z]+", ln):
+            cleaned = re.sub(r"[∗†‡§0-9*]+", "", ln)
+            parts = [p.strip() for p in re.split(r",|\band\b", cleaned) if len(p.strip().split()) >= 2]
+            for p in parts:
+                if len(p) <= 36 and p not in authors:
+                    authors.append(p)
+    return authors[:8]
 
 
 def _beat_role(role: str) -> str:
@@ -183,13 +272,21 @@ def _beat_role(role: str) -> str:
 
 
 def build_bundle(outline: OutlineV3, paper: dict[str, Any], out: Path):
-    from zephylo.renderers.multimodal_core import FigureAsset, KPIItem, MultimodalBundle, SectionBeat, TableAsset
+    from zephylo.renderers.multimodal_core import (
+        FigureAsset,
+        KPIItem,
+        MultimodalBundle,
+        SectionBeat,
+        TableAsset,
+        truncate_sentence,
+    )
 
     rel = copy_exhibits(outline, paper, out)
     idx = exhibit_index(paper)
     figs: dict[str, Any] = {}
     tabs: dict[str, Any] = {}
     beats = []
+    cite_pages: list[int] = [1]
     for s in outline.slides:
         role = _beat_role(s.role)
         b_f, b_t = [], []
@@ -197,50 +294,66 @@ def build_bundle(outline: OutlineV3, paper: dict[str, Any], out: Path):
             ex = idx.get(eid)
             if not ex or eid not in rel:
                 continue
+            pg = int(ex.get("page", 1) or 1)
+            if pg not in cite_pages:
+                cite_pages.append(pg)
             cap = ex.get("caption") or eid
+            short_cap = truncate_sentence(cap, 128)
             if ex["kind"] == "table":
                 headers, rows = _parse_md_table(ex.get("markdown", ""))
-                if headers:
-                    tabs[eid] = TableAsset(id=eid, caption=cap, short_caption=cap[:110], headers=headers, rows=rows,
-                                           source_id=f"p. {ex.get('page', 1)}",
+                if headers and rows:
+                    tabs[eid] = TableAsset(id=eid, caption=cap, short_caption=short_cap, headers=headers, rows=rows,
+                                           source_id=f"p. {pg}",
                                            role="ablation" if s.role == "ablation" else "experiments", match_score=0.9)
                     b_t.append(tabs[eid])
                     continue
-            w, h = int(ex.get("width", 800) or 800), int(ex.get("height", 500) or 500)
-            asp = float(ex.get("aspect") or round(w / max(1, h), 2))
-            figs[eid] = FigureAsset(id=eid, rel_path=rel[eid], abs_path=(out / rel[eid]).resolve(), caption=cap,
-                                    short_caption=cap[:110], width=w, height=h, aspect_ratio=asp,
+            # Read actual cropped PNG dimensions if available so aspect_ratio reflects trimmed artwork
+            fig_path = (out / rel[eid]).resolve()
+            try:
+                from PIL import Image
+
+                with Image.open(fig_path) as im_chk:
+                    w, h = im_chk.size
+            except Exception:
+                w, h = int(ex.get("width", 800) or 800), int(ex.get("height", 500) or 500)
+            asp = round(w / max(1, h), 2)
+            figs[eid] = FigureAsset(id=eid, rel_path=rel[eid], abs_path=fig_path, caption=cap,
+                                    short_caption=short_cap, width=w, height=h, aspect_ratio=asp,
                                     orientation="wide" if asp >= 1.25 else "tall" if asp <= 0.85 else "square",
-                                    source_id=f"p. {ex.get('page', 1)}",
-                                    role="method" if role in ("intro", "method") else role, match_score=0.9)
+                                    source_id=f"p. {pg}",
+                                    role=role, match_score=0.9)
             b_f.append(figs[eid])
+        # Poster & Web need complete academic sentences (`s.bullets`), whereas Slides use `s.screen`
+        rich_bullets = list(s.bullets or s.screen)[:3]
         beats.append(SectionBeat(beat_id=f"beat_{s.slide_number}", index=s.slide_number, role=role,
                                  eyebrow=f"Slide {s.slide_number}", title=s.title, takeaway=s.core_takeaway,
-                                 bullets=list(s.screen or s.bullets)[:3], speaker_notes=s.speech,
+                                 bullets=rich_bullets, speaker_notes=s.speech,
                                  figures=b_f, tables=b_t, source_ids=[f"slide_{s.slide_number}"]))
-    kpis = [KPIItem(value=k.value, label=k.label, context=k.context, source_id="hero_kpis") for k in outline.hero_kpis]
+    kpis = [KPIItem(value=k.value, label=k.label, context=k.context, source_id="") for k in outline.hero_kpis]
     intro = next((b for b in beats if b.role == "intro"), beats[0])
     method = next((b for b in beats if b.role == "method"), intro)
     concl = outline.slides[-1]
     limitations = (outline.boundaries or [s.limitations_or_notes for s in outline.slides if s.limitations_or_notes])[:4]
     takeaways = (concl.bullets or [concl.core_takeaway])[:3]
+    authors = _extract_frontmatter_authors(paper, outline.title)
     key = re.sub(r"[^a-z0-9]+", "", outline.title.lower())[:16] or "paper"
     return MultimodalBundle(
-        has_v22=True, source_dir=out, title=outline.title, authors=[], affiliations=[], venue="",
+        has_v22=True, source_dir=out, title=outline.title, authors=authors, affiliations=[], venue="",
         domain_tag="Zephylo v3", code_url="", one_line_gist=intro.takeaway, core_thesis=intro.takeaway,
         problem_statement=intro.takeaway, method_summary=method.takeaway, kpis=kpis,
-        contributions=[b.takeaway for b in beats[:3]], limitations=limitations, takeaways=takeaways,
+        contributions=[b.takeaway for b in beats[1:4] or beats[:3]], limitations=limitations, takeaways=takeaways,
         beats=beats, figures=list(figs.values()), tables=list(tabs.values()), slide_html_paths=[],
-        bibtex=f"@article{{{key},\n  title={{{outline.title}}}\n}}", source_ids=[],
+        bibtex=f"@article{{{key},\n  title={{{outline.title}}}\n}}",
+        source_ids=[f"page_{p}" for p in sorted(cite_pages)[:8]],
     )
 
 
-def _program(mode: str):
+def _program(mode: str, accent: str = "#4338ca", paper_bg: str = "#f7f5ef"):
     from zephylo.contracts.design import DensityBudget, DesignProgram, Palette
     from zephylo.contracts.narrative import Mode
 
     if mode == "poster":
-        return DesignProgram(mode=Mode.POSTER, palette=Palette(paper="#f7f5ef", ink="#0f172a", accent="#4338ca",
+        return DesignProgram(mode=Mode.POSTER, palette=Palette(paper=paper_bg, ink="#0f172a", accent=accent,
                                                                muted="#475569", rule="#cbd5e1"),
                              density=DensityBudget(max_words=900, max_blocks=12, min_font_px=15), width=2000, height=1415)
     return DesignProgram(mode=Mode.WEB, palette=Palette(paper="#f8fafc", ink="#0f172a", accent="#2563eb",
@@ -248,14 +361,34 @@ def _program(mode: str):
                          density=DensityBudget(max_words=2400, max_blocks=24, min_font_px=15), width=1280)
 
 
-def render_poster(outline: OutlineV3, paper: dict[str, Any], out: Path) -> dict[str, Any]:
+def render_poster(
+    outline: OutlineV3,
+    paper: dict[str, Any],
+    out: Path,
+    *,
+    exemplar_id: str | None = None,
+) -> dict[str, Any]:
+    from zephylo.exemplars.hub import match_poster_exemplar
     from zephylo.renderers.poster_html import render_and_repair_poster
 
+    style_spec = match_poster_exemplar(outline, paper, exemplar_id=exemplar_id)
     bundle = build_bundle(outline, paper, out)
-    trace = render_and_repair_poster(bundle, _program("poster"), out / "poster", export_assets=True)
-    return {"path": str(out / "poster/poster.html"), "png": str(out / "poster/poster_4k.png"),
-            "blockers": int(trace["final_metrics"].get("spatial_blockers", 0)),
-            "kpis": [k.value for k in bundle.kpis]}
+    bundle.domain_tag = f"{style_spec.conference} {style_spec.year} Edition"
+    poster_dir = out / "poster"
+    poster_dir.mkdir(parents=True, exist_ok=True)
+    (poster_dir / "exemplar_match.json").write_text(
+        json.dumps(style_spec.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    prog = _program("poster", accent=style_spec.accent, paper_bg=style_spec.canvas_bg)
+    trace = render_and_repair_poster(bundle, prog, poster_dir, export_assets=True, style_spec=style_spec)
+    return {
+        "path": str(poster_dir / "poster.html"),
+        "png": str(poster_dir / "poster_4k.png"),
+        "blockers": int(trace["final_metrics"].get("spatial_blockers", 0)),
+        "kpis": [k.value for k in bundle.kpis],
+        "exemplar": style_spec.to_dict(),
+    }
 
 
 def render_web(outline: OutlineV3, paper: dict[str, Any], out: Path) -> dict[str, Any]:

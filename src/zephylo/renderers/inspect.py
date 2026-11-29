@@ -240,19 +240,43 @@ def inspect_poster(
     *,
     log: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run perceptual VLM inspection on the rendered 4K A0 poster PNG."""
+    """Run exemplar-calibrated VLM inspection on the rendered 4K A0 poster PNG."""
     png = out / "poster/poster_4k.png"
     if not png.is_file():
         return {"skipped": True, "defect_count": 0, "defects": []}
+
+    exemplar_meta: dict[str, Any] = {}
+    em_file = out / "poster/exemplar_match.json"
+    if em_file.is_file():
+        try:
+            exemplar_meta = json.loads(em_file.read_text(encoding="utf-8"))
+        except Exception:
+            exemplar_meta = {}
+
+    images = [png]
+    ref_note = ""
+    crops = exemplar_meta.get("reference_crops") or {}
+    ref_crop = crops.get("03_method_architecture") or crops.get("04_experiments_results") or next(iter(crops.values()), "")
+    if ref_crop and Path(ref_crop).is_file():
+        images.append(Path(ref_crop))
+        ref_note = (
+            f"\nImage 2 is a real {exemplar_meta.get('conference', 'top-venue')} {exemplar_meta.get('year', '')} "
+            f"reference section crop ({exemplar_meta.get('exemplar_id', '')}). Calibrate your visual density, "
+            "figure prominence, and typography judgement against that real conference standard."
+        )
+
     prompt = (
-        "Inspect this rendered A0 academic poster PNG for real perceptual defects:\n"
-        "- font_too_small | image_squeezed | legend_unreadable | bottom_whitespace | text_overflow\n"
+        "Image 1 is our rendered A0 academic poster PNG. Inspect it for real perceptual defects:\n"
+        "- font_too_small | image_squeezed | legend_unreadable | bottom_whitespace | text_overflow"
+        f"{ref_note}\n"
         "Return ONLY valid JSON: {\"overall_score\": 0-100, \"defects\": [{\"defect_type\": \"...\", "
         "\"location\": \"panel 01..06 or banner\", \"note\": \"...\"}], \"summary_zh\": \"1 concise Chinese sentence\"}"
     )
-    raw = call_codex_json(prompt, images=[png], log=log, stage="inspect_poster", timeout=150, retries=1)
+    raw = call_codex_json(prompt, images=images, log=log, stage="inspect_poster", timeout=150, retries=1)
     result = {
         "png": str(png),
+        "exemplar_id": exemplar_meta.get("exemplar_id", ""),
+        "conference": exemplar_meta.get("conference", ""),
         "overall_score": (raw or {}).get("overall_score"),
         "defect_count": len((raw or {}).get("defects") or []),
         "defects": (raw or {}).get("defects") or [],
