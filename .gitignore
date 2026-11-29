@@ -33,3 +33,8 @@ benchmarks/arcbench/download_failures*.csv
 
 # v3 pipeline extraction cache
 data/v3_cache/
+
+# Evolution scratch runs & heavy preview artifacts (keep rules.json & history.jsonl)
+benchmarks/reports/
+data/evolution/*/round*_run/
+data/evolution/*/*.png

@@ -33,7 +33,7 @@ class BaseSpaceEngine(ABC):
     renderer_target: str = ""
 
     def __init__(self, root: Path | None = None) -> None:
-        self.root = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+        self.root = Path(root) if root is not None else Path(__file__).resolve().parents[4]
         self.evolution: BaseSpaceEvolutionFramework = get_space_framework(self.space, root=self.root)
 
     def planner_rules_prompt(self) -> str:

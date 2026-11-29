@@ -1,0 +1,24 @@
+[
+  {
+    "rule_id": "R-POSTER-THESIS-001",
+    "space": "poster",
+    "layer": "layer2_planner",
+    "title": "Pain-point-first thesis formula",
+    "instruction": "Compose poster_thesis as [pain] → [one-verb method] → [headline number]. The first clause must name the concrete cost or failure the reader experiences (e.g., 'Pixel-space diffusion wastes compute on imperceptible detail'), the second names the single architectural move, and the third anchors the strongest verified metric. Avoid pure mechanism descriptions as the opening clause.",
+    "source_gap": "Poster thesis is mechanism-centric; a passerby cannot instantly extract the pain and the proof number.",
+    "score_delta": 0.425,
+    "created_at": 1795938238.026284,
+    "active": true
+  },
+  {
+    "rule_id": "R-POSTER-HERO-002",
+    "space": "poster",
+    "layer": "layer2_planner",
+    "title": "Hero-visual granularity ceiling",
+    "instruction": "mechanism_points in hero_visual must contain at most 2 high-level pipeline steps (e.g., 'encode → diffuse in latent → decode'). All hyper-parameters, dataset names, step counts, and guidance scales are demoted to a single-line caption or a methods footnote. If a point exceeds 20 words, split or remove the parameter detail.",
+    "source_gap": "Hero-visual mechanism_points embed implementation hyper-parameters that belong in a methods footnote, not the largest visual.",
+    "score_delta": 0.425,
+    "created_at": 1795938238.026461,
+    "active": true
+  }
+]

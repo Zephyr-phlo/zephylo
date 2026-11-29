@@ -80,10 +80,14 @@ class PosterEvolutionFramework(BaseSpaceEvolutionFramework):
         logic = self.load_json_safe(run_dir / "logic_graph.json")
         plan = self.load_json_safe(run_dir / "content_plan.json")
         poster_plan = plan.get("poster_plan") or {}
-        poster_ins = self.load_json_safe(run_dir / "poster_inspect.json")
+        poster_ins = (
+            self.load_json_safe(run_dir / "poster" / "poster_inspect.json")
+            or self.load_json_safe(run_dir / "poster_inspect.json")
+        )
 
         preview = ""
         for cand in [
+            run_dir / "poster" / "poster_4k.png",
             run_dir / "poster" / "poster.png",
             run_dir / "poster.png",
             run_dir / "deliverables" / "poster.png",
@@ -92,17 +96,21 @@ class PosterEvolutionFramework(BaseSpaceEvolutionFramework):
                 preview = str(cand)
                 break
 
+        blocks = poster_plan.get("evidence_blocks") or poster_plan.get("blocks") or []
         return {
             "space": self.space,
             "preview_path": preview,
             "structured_summary": {
-                "hero_kpis": logic.get("hero_kpis") or [],
-                "poster_thesis": poster_plan.get("headline_takeaway") or "",
-                "blocks": poster_plan.get("blocks") or [],
+                "hero_kpis": poster_plan.get("hero_kpis") or logic.get("hero_kpis") or [],
+                "poster_thesis": poster_plan.get("headline_thesis") or poster_plan.get("headline_takeaway") or "",
+                "hero_visual": poster_plan.get("hero_visual") or {},
+                "blocks": blocks,
+                "takeaways": poster_plan.get("takeaways") or [],
+                "scope_boundaries": poster_plan.get("scope_boundaries") or [],
             },
             "render_meta": {
-                "block_count": len(poster_plan.get("blocks") or []),
+                "block_count": len(blocks),
                 "spatial_blockers": poster_ins.get("spatial_blockers", 0),
-                "style_id": poster_ins.get("style_id", ""),
+                "style_id": poster_ins.get("exemplar_id") or poster_ins.get("style_id", ""),
             },
         }

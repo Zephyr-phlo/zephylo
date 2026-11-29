@@ -184,17 +184,22 @@ class FreeCriticClient:
         user_prompt: str,
         images: list[Path] | None = None,
     ) -> dict[str, Any]:
-        cmd = ["codex", "exec", "--skip-git-repo-check"]
-        for p in images or []:
-            if p and Path(p).is_file():
-                cmd.extend(["-i", str(p)])
+        from zephylo.pipeline.v3.codex import GEN_MODEL, call_codex_json
+
+        valid_imgs = [Path(p) for p in (images or []) if p and Path(p).is_file()]
         prompt = f"{system_prompt}\n\nReturn ONLY valid JSON.\n\n{user_prompt}"
-        cmd.extend(["--", prompt])
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout, check=False)
-        if proc.returncode != 0:
-            raise RuntimeError(f"codex exec failed ({proc.returncode}): {proc.stderr[:400]}")
-        parsed = json.loads(_strip_json_fences(proc.stdout))
+        parsed = call_codex_json(
+            prompt,
+            model=GEN_MODEL,
+            reasoning="low",
+            timeout=max(self.timeout, 150),
+            images=valid_imgs,
+            stage=f"evolution_{self.endpoint.role}",
+            retries=1,
+        )
+        if parsed is None:
+            raise RuntimeError(f"codex exec failed or returned invalid JSON for {self.endpoint.role}")
         if isinstance(parsed, dict):
-            parsed.setdefault("_meta", {"provider": "codex", "model": self.endpoint.model or "codex-default"})
+            parsed.setdefault("_meta", {"provider": "codex", "model": GEN_MODEL})
             return parsed
-        return {"result": parsed, "_meta": {"provider": "codex", "model": self.endpoint.model or "codex-default"}}
+        return {"result": parsed, "_meta": {"provider": "codex", "model": GEN_MODEL}}

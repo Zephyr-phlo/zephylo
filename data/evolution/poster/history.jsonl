@@ -1,0 +1,2 @@
+{"timestamp": 1795938238.026381, "space": "poster", "rule_id": "R-POSTER-THESIS-001", "layer": "layer2_planner", "title": "Pain-point-first thesis formula", "before_score": 6.1, "after_score": 6.525, "delta": 0.425, "zero_blockers": true, "accepted": true, "metadata": {}}
+{"timestamp": 1795938238.026546, "space": "poster", "rule_id": "R-POSTER-HERO-002", "layer": "layer2_planner", "title": "Hero-visual granularity ceiling", "before_score": 6.1, "after_score": 6.525, "delta": 0.425, "zero_blockers": true, "accepted": true, "metadata": {}}

@@ -1,18 +1,28 @@
-# Zephylo 1.0
+# Zephylo
 
-A clean, typed framework for turning one evidence-grounded scientific narrative into slides, posters, interactive web pages, and narrated video. No legacy runtime, templates, remote fonts, or CDN dependencies.
+A structured, evidence-grounded multimodal framework for turning one academic paper into conference slides, A0 top-venue posters, progressive interactive project pages, and narrated talk videos.
 
-## 五层架构 / Five Layers
+## 三层内容架构 + 四个自治空间 / Three-Layer Architecture & Four Autonomous Spaces
 
-原文与承诺 → 统一叙事及 RST 剪枝 → 类型化设计 → 四态渲染 → 空间测量与修复；跨论文 RSI 根据保留的实测轨迹反馈叙事与设计策略。
+```text
+共享底座：L0 论文提取与附录隔离 (Docling) → L1 论文逻辑大网 (PaperLogicGraph · 唯一事实源)
+                                          │
+          ┌───────────────────────────────┼───────────────────────────────┐
+          ▼                               ▼                               ▼
+     Slide 空间                      Poster 空间                     Web / Video 空间
+  ├─ SlidePlan 规划器             ├─ PosterPlan 规划器            ├─ WebPlan / VideoPlan
+  ├─ 16:9 渲染与像素自检          ├─ 4K A0 顶会母版 0-LLM 秒切     ├─ 渐进式网页 / 旁白视频
+  ├─ 进化规则自动注入             ├─ 进化规则自动注入             ├─ 进化规则自动注入
+  └─ 对标 pptx_corpus 进化        └─ 对标 poster_corpus 进化       └─ 对标 web / video 进化
+```
 
 | Layer | Responsibility | Implementation |
 | --- | --- | --- |
-| 1 · Narrative Brain | SourcePack → strict UnifiedNarrativeIR → ancestor-preserving RST pruning under modality word budgets and commitments | `contracts/narrative.py`, `narrative/` |
-| 2 · Typed Design Program | Independent CSS-variable Palette, Swiss Editorial DesignFamily, LayoutVocab, DensityBudget, and compatibility checks | `contracts/design.py`, `design/` |
-| 3 · Realization | Native escaped HTML/CSS/SVG; 1280×720 slide; 2000×1415 A0-landscape design canvas with asymmetric columns; responsive web; offline video | `renderers/` |
-| 4 · Spatial Engine & Repair | Real Chromium observations, transactional one-edit/one-observation repair, automatic regression rollback, submission gate | `spatial/` |
-| 5 · Cross-paper RSI | Immutable episodes, evidence-backed extract/plan/render critique, Pareto frontier, empirical pruning/design feedback | `rsi/`, `contracts/telemetry.py` |
+| **L0 · Extract & Purify** | Docling PDF parsing, real `Figure`/`Table` caption alignment, physical appendix isolation | `pipeline/v3/extract.py`, `pipeline/v3/docling_worker.py` |
+| **L1 · PaperLogicGraph** | Medium-agnostic scientific claims, typed causal edges, controlled conditions, and bound exhibits (built once per paper) | `contracts/logic_v4.py`, `pipeline/v3/planner.py` |
+| **L2 · ContentPlanner** | Medium-aware planning (`SlidePlan` / `PosterPlan` / `WebPlan` / `VideoPlan`) with deterministic zero-hallucination table slicing & evolved rule auto-injection | `pipeline/v3/planner.py`, `spaces/engines/` |
+| **L3 · Realization & Spatial Gate** | Native HTML/CSS/SVG rendering + Chromium geometry checks (zero overlap, zero overflow, WCAG contrast) + 40-exemplar top-venue poster style switcher | `pipeline/v3/render.py`, `renderers/poster_html.py`, `spatial/` |
+| **L4 · Top-Venue Evolution** | Per-space Observer (text free API) + Aesthetic Critic (vision free API / Codex) benchmarking against curated top-venue corpora with regression-gated rule memory | `evolution/`, `spaces/engines/` |
 
 The 2000×1415 poster is a **design canvas**; the PDF pipeline additionally exports physical A0 landscape PDF. Rendering does not establish scientific correctness: source evidence and explicit uncertainty remain part of the narrative contract.
 
