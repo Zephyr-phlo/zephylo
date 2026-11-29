@@ -292,12 +292,20 @@ class Handler(BaseHTTPRequestHandler):
                 size = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(size)) if size > 0 else {}
                 instruction = str(body.get("instruction", "")).strip()
+                medium = str(body.get("medium", "all")).strip().lower()
+                if medium not in ("all", "slide", "poster", "web"):
+                    medium = "all"
                 if not instruction:
                     return self.json({"error": "Missing instruction"}, 400)
                 from zephylo.pipeline.v3.runner import V3Run
 
-                result = V3Run(run["roots"]["run"]).global_edit(instruction)
-                return self.json({"ok": True, "edit": result, "outline": registry.read(run["roots"]["run"] / "outline.json")})
+                result = V3Run(run["roots"]["run"]).global_edit(instruction, medium=medium)
+                return self.json({
+                    "ok": True,
+                    "edit": result,
+                    "outline": registry.read(run["roots"]["run"] / "outline.json"),
+                    "content_plan": registry.read(run["roots"]["run"] / "content_plan.json"),
+                })
             except Exception as exc:
                 return self.json({"error": str(exc)}, 400)
 

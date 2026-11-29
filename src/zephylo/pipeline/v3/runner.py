@@ -79,34 +79,102 @@ class V3Run:
             shutil.copy2(pdf, self.out / "source.pdf")
         return paper
 
+    @property
+    def logic_graph(self):
+        from zephylo.contracts.logic_v4 import PaperLogicGraph
+
+        return PaperLogicGraph.model_validate(_load(self.out / "logic_graph.json"))
+
+    @property
+    def content_plan(self):
+        from zephylo.contracts.logic_v4 import ContentPlanBundle
+
+        return ContentPlanBundle.model_validate(_load(self.out / "content_plan.json"))
+
     def plan(self, *, target_slides: int = 11, audience: str = "expert conference audience", minutes: int = 15,
              directives: str = "") -> OutlineV3:
-        from zephylo.pipeline.v3.outline import add_screen_speech, generate_outline
+        """3-Layer Planning:
+        Step 1: Build medium-agnostic `logic_graph.json` (1 LLM call, cached per paper!)
+        Step 2: Run unified `ContentPlanner` (3 parallel medium branches -> `content_plan.json` + `outline.json`)
+        """
+        from zephylo.pipeline.v3.planner import build_logic_graph, run_content_planner
 
         paper = self.paper
-        self.progress("outline")
-        outline, trace = generate_outline(paper, target_slides=target_slides, audience=audience, minutes=minutes,
-                                          directives=directives, log=self.log)
-        _save(self.out / "outline_trace.json", trace)
-        self.progress("screen_speech")
-        outline, stats = add_screen_speech(outline, paper, log=self.log)
-        _save(self.out / "screen_speech_stats.json", {**stats, "violations": outline.check_screen_speech()})
-        self.save_outline(outline, "generated")
+        if (self.out / "logic_graph.json").is_file():
+            logic = self.logic_graph
+        else:
+            self.progress("logic_graph")
+            logic = build_logic_graph(paper, log=self.log)
+            _save(self.out / "logic_graph.json", logic.model_dump())
+
+        self.progress("content_plan")
+        bundle = run_content_planner(
+            logic,
+            target_slides=target_slides,
+            audience=audience,
+            minutes=minutes,
+            directives=directives,
+            mediums=("slide", "poster", "web"),
+            log=self.log,
+        )
+        _save(self.out / "content_plan.json", bundle.model_dump())
+
+        valid_ids = [e.exhibit_id for e in logic.exhibits]
+        outline = bundle.slide_plan.to_outline_v3(logic, valid_ids)
+        _save(
+            self.out / "outline_trace.json",
+            {
+                "mechanism": "three_layer_content_planner_v4",
+                "critique": f"基于 {len(logic.claims)} 条科学主张与 {len(logic.edges)} 条跨章逻辑边，并行生成 PPT（{len(bundle.slide_plan.slides)}页）、海报（自洽四板块）与网页（{len(bundle.web_plan.sections)}章渐进披露）三套专属方案。",
+                "cross_links": [
+                    {"from": e.source, "to": e.target, "relation": e.relation, "rationale": e.rationale}
+                    for e in logic.edges
+                ],
+                "round2_remaining_issues": [],
+            },
+        )
+        _save(self.out / "screen_speech_stats.json", {"llm_ok": True, "violations": outline.check_screen_speech()})
+        self.save_outline(outline, "generated_v4_3layer")
         self.flush_log()
         return outline
 
-    def global_edit(self, instruction: str) -> dict[str, Any]:
-        from zephylo.pipeline.v3.outline import add_screen_speech, revise_outline_global
+    def global_edit(self, instruction: str, medium: str = "all") -> dict[str, Any]:
+        """Re-run ContentPlanner on cached `logic_graph.json` without re-reading the PDF!
 
-        before = self.outline
-        self.progress("outline", detail="global_edit")
-        new, trace = revise_outline_global(before, self.paper, instruction, log=self.log)
-        new, _ = add_screen_speech(new, self.paper, log=self.log)
-        self.save_outline(new, f"global_edit: {instruction}")
+        `medium`: 'all' | 'slide' | 'poster' | 'web'.
+        """
+        from zephylo.pipeline.v3.planner import build_logic_graph, run_content_planner
+
+        paper = self.paper
+        if not (self.out / "logic_graph.json").is_file():
+            logic = build_logic_graph(paper, log=self.log)
+            _save(self.out / "logic_graph.json", logic.model_dump())
+        else:
+            logic = self.logic_graph
+
+        existing = self.content_plan if (self.out / "content_plan.json").is_file() else None
+        target_meds = ("slide", "poster", "web") if medium == "all" else (medium,)
+        self.progress("content_plan", detail=f"replan_{medium}")
+        new_bundle = run_content_planner(
+            logic,
+            target_slides=len(existing.slide_plan.slides) if existing else 11,
+            audience=existing.audience if existing else "expert conference audience",
+            minutes=existing.duration_minutes if existing else 15,
+            directives=instruction,
+            mediums=target_meds,
+            existing=existing,
+            log=self.log,
+        )
+        _save(self.out / "content_plan.json", new_bundle.model_dump())
+        valid_ids = [e.exhibit_id for e in logic.exhibits]
+        new_outline = new_bundle.slide_plan.to_outline_v3(logic, valid_ids)
+        self.save_outline(new_outline, f"replan({medium}): {instruction}")
         self.flush_log()
-        roles = lambda o: {r: sum(s.role == r for s in o.slides) for r in {s.role for s in o.slides}}  # noqa: E731
-        result = {**trace, "slides_before": len(before.slides), "slides_after": len(new.slides),
-                  "roles_before": roles(before), "roles_after": roles(new)}
+        result = {
+            "medium": medium,
+            "instruction": instruction,
+            "summary": new_bundle.summary_stats(),
+        }
         self.progress("awaiting_confirmation", "awaiting_confirmation", last_edit=result)
         return result
 

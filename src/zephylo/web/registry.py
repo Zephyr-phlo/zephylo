@@ -314,6 +314,8 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         "records": records,
         "brain_calls": first(["brain_calls.json"]),
         "extracted_v3": first(["run/extracted_v3.json", "extracted_v3.json"]),
+        "logic_graph": first(["run/logic_graph.json", "logic_graph.json"]),
+        "content_plan": first(["run/content_plan.json", "content_plan.json"]),
         "outline_v3": first(["run/outline.json"]),
         "outline_trace": first(["run/outline_trace.json", "outline_trace.json"]),
         "v3_timeline": first(["v3_timeline.json"]),
