@@ -1,0 +1,127 @@
+{
+  "run_id": "upload_3618a2363de6",
+  "reference_id": "cvpr_2024_30498",
+  "before_png": "/Users/leo/Documents/ChatGPT/智能论文课题/zephylo_v3/data/evolution/poster/round1_before.png",
+  "after_png": "/Users/leo/Documents/ChatGPT/智能论文课题/zephylo_v3/data/evolution/poster/round1_after.png",
+  "reference_png": "/Users/leo/Documents/ChatGPT/智能论文课题/paper2x/data/poster_corpus/full_posters/cvpr_2024_30498.png",
+  "before_scores": {
+    "observer": 6.0,
+    "observer_detail": {
+      "thirty_sec_hook": 5,
+      "hero_exhibit_choice": 6,
+      "block_conciseness": 6,
+      "boundary_integrity": 7
+    },
+    "aesthetic": 6.2,
+    "aesthetic_detail": {
+      "visual_hierarchy": 6.5,
+      "whitespace": 4.5,
+      "typography": 6.5,
+      "figure_prominence": 5.5,
+      "layout_cleanliness": 6.5,
+      "grid_harmony": 6.5,
+      "color_restraint": 6.0,
+      "figure_clarity": 5.5,
+      "zero_overflow": 8.0
+    },
+    "combined": 6.1
+  },
+  "after_scores": {
+    "observer": 6.75,
+    "observer_detail": {
+      "thirty_sec_hook": 7,
+      "hero_exhibit_choice": 7,
+      "block_conciseness": 6,
+      "boundary_integrity": 7
+    },
+    "aesthetic": 6.3,
+    "aesthetic_detail": {
+      "visual_hierarchy": 6.5,
+      "whitespace": 5.0,
+      "typography": 6.5,
+      "figure_prominence": 6.0,
+      "layout_cleanliness": 7.0,
+      "grid_harmony": 6.5,
+      "color_restraint": 6.0,
+      "figure_clarity": 5.5,
+      "zero_overflow": 8.0
+    },
+    "combined": 6.525
+  },
+  "delta": {
+    "observer": 0.75,
+    "aesthetic": 0.1,
+    "combined": 0.425
+  },
+  "gaps_found": {
+    "observer": [
+      "Poster thesis is mechanism-centric ('separates perceptual compression from generative learning') rather than pain-point-first; a passerby cannot instantly extract 'what problem hurts and what number proves it is solved'.",
+      "Hero-visual mechanism_points embed implementation hyper-parameters (LAION-trained LDM-8, 200 DDIM steps, η=1.0, guidance s=10) that belong in a methods footnote, not the largest visual on the poster.",
+      "Block B2 packs a full diffusion loss formula (L_LDM = E[||ε − ε_θ(z_t,t)||₂²], z_t = √ᾱ_t z + √(1−ᾱ_t)ε) into a 2-3-sentence budget, creating a text-wall that breaks the conciseness contract.",
+      "Hero KPI labels ('Human preference against ground truth') are ambiguous without reading the context field; the 30.4 % figure could be misread as an absolute accuracy rather than a pairwise preference share.",
+      "The main quantitative comparison (Table 7, 9.39 FID) is relegated to block B3 rather than being co-elevated with the architecture figure in the hero zone, weakening the 'strongest result at a glance' signal."
+    ],
+    "aesthetic": [
+      "The oversized dark header and three metric cards compete with the central architecture figure for attention.",
+      "Sections 02 and 05 contain large internal blank areas while other sections are tightly packed, producing uneven visual density.",
+      "The text-to-image sample grid and training plots are too small for comfortable poster-distance inspection.",
+      "The title remains relatively small despite the large header footprint; author and affiliation information is absent.",
+      "Repeated rounded cards, tinted backgrounds, borders, and numbered badges create a dashboard appearance with excessive visual framing.",
+      "The quantitative table and its explanatory heading are dense, with limited separation between scope notes and results.",
+      "Column bottoms align well and no obvious clipping appears, but aligned outer containers conceal substantial internal whitespace imbalance."
+    ]
+  },
+  "candidate_rule": {
+    "rule_id": "R-POSTER-THESIS-001",
+    "layer": "layer2_planner",
+    "title": "Pain-point-first thesis formula",
+    "instruction": "Compose poster_thesis as [pain] → [one-verb method] → [headline number]. The first clause must name the concrete cost or failure the reader experiences (e.g., 'Pixel-space diffusion wastes compute on imperceptible detail'), the second names the single architectural move, and the third anchors the strongest verified metric. Avoid pure mechanism descriptions as the opening clause.",
+    "source_gap": "Poster thesis is mechanism-centric; a passerby cannot instantly extract the pain and the proof number."
+  },
+  "candidate_rules": [
+    {
+      "rule_id": "R-POSTER-THESIS-001",
+      "layer": "layer2_planner",
+      "title": "Pain-point-first thesis formula",
+      "instruction": "Compose poster_thesis as [pain] → [one-verb method] → [headline number]. The first clause must name the concrete cost or failure the reader experiences (e.g., 'Pixel-space diffusion wastes compute on imperceptible detail'), the second names the single architectural move, and the third anchors the strongest verified metric. Avoid pure mechanism descriptions as the opening clause.",
+      "source_gap": "Poster thesis is mechanism-centric; a passerby cannot instantly extract the pain and the proof number."
+    },
+    {
+      "rule_id": "R-POSTER-HERO-002",
+      "layer": "layer2_planner",
+      "title": "Hero-visual granularity ceiling",
+      "instruction": "mechanism_points in hero_visual must contain at most 2 high-level pipeline steps (e.g., 'encode → diffuse in latent → decode'). All hyper-parameters, dataset names, step counts, and guidance scales are demoted to a single-line caption or a methods footnote. If a point exceeds 20 words, split or remove the parameter detail.",
+      "source_gap": "Hero-visual mechanism_points embed implementation hyper-parameters that belong in a methods footnote, not the largest visual."
+    }
+  ],
+  "gate_accepted": true,
+  "gate_events": [
+    {
+      "timestamp": 1795938238.026381,
+      "space": "poster",
+      "rule_id": "R-POSTER-THESIS-001",
+      "layer": "layer2_planner",
+      "title": "Pain-point-first thesis formula",
+      "before_score": 6.1,
+      "after_score": 6.525,
+      "delta": 0.425,
+      "zero_blockers": true,
+      "accepted": true,
+      "metadata": {}
+    },
+    {
+      "timestamp": 1795938238.026546,
+      "space": "poster",
+      "rule_id": "R-POSTER-HERO-002",
+      "layer": "layer2_planner",
+      "title": "Hero-visual granularity ceiling",
+      "before_score": 6.1,
+      "after_score": 6.525,
+      "delta": 0.425,
+      "zero_blockers": true,
+      "accepted": true,
+      "metadata": {}
+    }
+  ],
+  "spatial_blockers": 0
+}

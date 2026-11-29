@@ -1,0 +1,33 @@
+{
+  "round": 2,
+  "run_id": "upload_3618a2363de6",
+  "reference_id": "cvpr_2024_30498",
+  "round0_score": 6.1,
+  "round1_score": 6.525,
+  "round2_score": 6.9,
+  "delta_vs_round1": 0.375,
+  "delta_vs_round0": 0.8,
+  "observer_score": 7.4,
+  "observer_scores": {
+    "thirty_sec_hook": 7.0,
+    "hero_exhibit_choice": 7.5,
+    "block_conciseness": 7.0,
+    "boundary_integrity": 8.0
+  },
+  "aesthetic_score": 6.4,
+  "aesthetic_scores": {
+    "visual_hierarchy": 6.5,
+    "whitespace": 5.5,
+    "typography": 6.0,
+    "figure_prominence": 6.5,
+    "layout_cleanliness": 6.5,
+    "grid_harmony": 7.0,
+    "color_restraint": 6.0,
+    "figure_clarity": 5.5,
+    "zero_overflow": 8.0
+  },
+  "spatial_blockers": 0,
+  "gate_accepted": true,
+  "before_png": "/Users/leo/Documents/ChatGPT/智能论文课题/zephylo_v3/data/evolution/poster/round1_after.png",
+  "after_png": "/Users/leo/Documents/ChatGPT/智能论文课题/zephylo_v3/data/evolution/poster/round2_after.png"
+}
