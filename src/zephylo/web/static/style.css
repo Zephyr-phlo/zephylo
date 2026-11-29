@@ -1095,3 +1095,4 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
 .wizard-actions .accent-button{background:#0f766e}
 .wizard-actions .accent-button:hover{background:#0d5f59}
 .w-step.active{background:#ccfbf1;color:#0f766e}
+.v3-slice-pill{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-size:12px}
