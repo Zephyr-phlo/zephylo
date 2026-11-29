@@ -219,46 +219,90 @@ function home() {
   mode = "all";
   clearTimeout(pollTimer);
   nav("home");
-  document.documentElement.style.setProperty("--accent", "#0071E3");
+  document.documentElement.style.setProperty("--accent", "#0F766E");
   const sampleLinks = runs.slice(0, 5).map(r =>
-    `<button type="button" class="sample-link" data-sample-id="${esc(r.id)}">${esc(r.title.slice(0, 36))}</button>`
+    `<button type="button" class="sample-link" data-sample-id="${esc(r.id)}">${esc(r.title.slice(0, 38))}</button>`
   ).join("");
   $("#content").innerHTML =
-    `<section class="home"><div class="eyebrow">ZEPHYLO v3 · RESEARCH TO EXPRESSION</div><h1>上传论文，一键自由生长学术展示</h1><p>从一份真实研究，经跨章叙事大纲确认，到四种清晰表达。</p>
+    `<section class="home"><div class="eyebrow">ONE LOGIC GRAPH · MULTI-MEDIUM CONTENT PLANNER</div><h1>从一份论文逻辑网，生长多媒介精准表达</h1><p>共享底层科学主张与证据绑定，按 PPT、海报、网页各自的阅读规律独立编排与排版。</p>
     <div class="wizard-card">
       <div class="wizard-steps">
-        <span class="w-step active">1. 上传 PDF</span>
-        <span class="w-step">2. 听众与时长</span>
-        <span class="w-step">3. 确认大纲</span>
-        <span class="w-step">4. 生成四态成品</span>
+        <span class="w-step active">1. 上传论文 PDF</span>
+        <span class="w-step">2. 构建论文逻辑网</span>
+        <span class="w-step">3. 审阅三媒介内容方案</span>
+        <span class="w-step">4. 顶会排版与像素精修</span>
       </div>
       <label for="pdf" id="dropzone" class="dropzone">
         <div class="dz-icon">📄</div>
         <strong>拖入论文 PDF 到这里，或点击选择文件</strong>
-        <small id="filename">支持学术论文 PDF（≤40 MB）· 自动隔离附录重影图并校验真实图/表号</small>
+        <small id="filename">支持学术论文 PDF（≤40 MB）· Docling 自动对齐真实图/表号并隔离附录</small>
       </label>
       <input id="pdf" type="file" accept="application/pdf" hidden>
-      <section class="presentation-settings inline-settings" id="presentation-settings" ${staticMode ? "hidden" : ""} aria-labelledby="presentation-settings-title">
-        <div class="presentation-fields"><div id="talk-upload-fields"></div><div id="arc-upload-theme"></div></div>
-        <details><summary>更多样式与流程选项</summary>
+      <section class="presentation-settings inline-settings" id="presentation-settings" ${staticMode ? "hidden" : ""}>
+        <div class="home-medium-picker" role="group" aria-label="目标交付媒介">
+          <span class="field-kicker">目标媒介</span>
+          <div class="medium-pills" id="home-medium-pills">
+            <button type="button" class="med-pill active" data-med="all">全媒介套组（PPT + 海报 + 网页 + 视频）</button>
+            <button type="button" class="med-pill" data-med="slide">汇报 PPT（含口播）</button>
+            <button type="button" class="med-pill" data-med="poster">顶会海报 Poster</button>
+            <button type="button" class="med-pill" data-med="web">交互网页 Web</button>
+          </div>
+        </div>
+        <div class="presentation-fields" style="margin-top:12px">
+          <label>目标受众
+            <select id="home-audience">
+              <option value="expert conference audience">同行专家与审稿人</option>
+              <option value="research students and lab group">课题组会与研究生</option>
+              <option value="interdisciplinary researchers">跨学科研究者</option>
+              <option value="industry practitioners">产业与工程读者</option>
+            </select>
+          </label>
+          <label>内容规划侧重点
+            <select id="home-focus">
+              <option value="balanced">方法机制与实验证据均衡</option>
+              <option value="benchmark">突出定量基准与消融对比</option>
+              <option value="intuition">突出问题直觉与应用效果</option>
+            </select>
+          </label>
+          <label>审阅模式
+            <select id="confirm-outline-sel">
+              <option value="true" selected>先审阅三媒介内容方案再渲染（推荐）</option>
+              <option value="false">全自动一键直出成品</option>
+            </select>
+          </label>
+        </div>
+        <details id="home-talk-extra"><summary>可选：汇报时长与 PPT 页数预算（仅影响 PPT / 视频方案）</summary>
           <div class="presentation-fields">
-            <div id="arc-upload-fields"></div>
-            <label>全套展示配色<select id="palette"><option value="auto">自动</option>
-              <option value="bio-teal">青绿</option><option value="crimson">深红</option><option value="indigo">靛蓝</option></select></label>
-            <label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer;">
-              <input id="confirm-outline-chk" type="checkbox" checked> 先停在大纲确认页（支持一句全局修改）
+            <label>口头汇报时长
+              <select id="home-minutes">
+                <option value="8">8 分钟（组会快讲）</option>
+                <option value="15" selected>15 分钟（顶会 Oral）</option>
+                <option value="25">25 分钟（专题报告）</option>
+              </select>
+            </label>
+            <label>目标 PPT 页数
+              <select id="home-slides">
+                <option value="8">8 页</option>
+                <option value="11" selected>11 页</option>
+                <option value="14">14 页</option>
+              </select>
             </label>
           </div>
         </details>
-        <p id="settings-status" role="status">正在加载选项…</p>
       </section>
       <div class="wizard-actions">
-        <button class="accent-button" id="submit" type="button">开始提取并生成大纲 →</button>
-        <span class="hint" id="message">v3 流程：ArcDeck Docling 提取 → 跨章异构网大纲 → 屏口分工 → 像素自检</span>
+        <button class="accent-button" id="submit" type="button">构建逻辑网并生成内容方案 →</button>
+        <span class="hint" id="message">三层架构：原文净化 → 共享论文逻辑网 → 内容规划器（按媒介裁表与组织） → 独立排版</span>
       </div>
-      ${sampleLinks ? `<div class="sample-bar"><span>直接打开示例论文：</span>${sampleLinks}</div>` : ""}
+      ${sampleLinks ? `<div class="sample-bar"><span>直接查看已解析论文：</span>${sampleLinks}</div>` : ""}
     </div></section>`;
   installSpaceEntries();
+  document.querySelectorAll("#home-medium-pills .med-pill").forEach(btn => {
+    btn.onclick = () => {
+      mode = btn.dataset.med;
+      document.querySelectorAll("#home-medium-pills .med-pill").forEach(b => b.classList.toggle("active", b === btn));
+    };
+  });
   const dz = $("#dropzone");
   if (dz && !staticMode) {
     dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
@@ -276,30 +320,6 @@ function home() {
   document.querySelectorAll("[data-sample-id]").forEach(btn => {
     btn.onclick = () => load(btn.dataset.sampleId);
   });
-  const talkUpload = $("#talk-upload-fields");
-  const settings = $("#presentation-settings");
-  if (!staticMode) {
-    const loadSettings = async () => {
-      arcCatalog ||= await api("/api/arcdeck");
-      if (!settings.isConnected) return;
-      talkUpload.innerHTML = uploadTalkFields(arcCatalog.talk_defaults);
-      renderArcControls(settings.querySelector("#arc-upload-theme"), {}, true, ["arcdeck_theme"]);
-      renderArcControls(settings.querySelector("#arc-upload-fields"), {}, true,
-        Object.keys(arcLabels).filter(key => key !== "arcdeck_theme"));
-      settings.querySelector("#settings-status").hidden = true;
-    };
-    loadSettings().catch(() => {
-      if (settings.isConnected) settings.querySelector("#settings-status").textContent = "选项加载失败，将使用默认设置。";
-    });
-    talkUpload.addEventListener("change", event => {
-      const key = event.target.dataset.talkKey;
-      const custom = talkUpload.querySelector(`[data-talk-custom="${key}"]`);
-      if (!custom) return;
-      const enabled = event.target.value === customOption;
-      custom.hidden = custom.disabled = !enabled;
-      if (enabled) custom.focus();
-    });
-  }
   if (staticMode) { $("#message").textContent = staticNotice; $("#pdf").disabled = true; $('label[for="pdf"]').onclick = () => alert(staticNotice); }
   $("#pdf").onchange = () => {
     const f = $("#pdf").files[0];
@@ -309,34 +329,32 @@ function home() {
     if (staticMode) { $("#message").textContent = staticNotice; return; }
     const file = $("#pdf").files[0];
     if (!file) {
-      $("#message").textContent = "请先拖入或选择一篇论文 PDF，或点击下方示例论文";
+      $("#message").textContent = "请先拖入或选择一篇论文 PDF，或点击下方已解析论文";
       return;
     }
-    if ([...talkUpload.querySelectorAll("input:not(:disabled), select")].some(input => !input.reportValidity())) return;
-    const talk = talkValues(talkUpload);
-    const talkHeaders = talk.target_audience === undefined ? {} : {
-      "X-Talk-Audience": encodeURIComponent(talk.target_audience),
-      "X-Talk-Minutes": String(talk.duration_minutes),
-      "X-Talk-Slides": String(talk.slide_target_count),
-    };
-    const confirmOutline = $("#confirm-outline-chk") ? $("#confirm-outline-chk").checked : true;
+    const aud = $("#home-audience")?.value || "expert conference audience";
+    const mins = $("#home-minutes")?.value || "15";
+    const sCount = $("#home-slides")?.value || "11";
+    const confirmOutline = ($("#confirm-outline-sel")?.value || "true") === "true";
     $("#submit").disabled = true;
-    $("#message").textContent = "正在上传论文并启动 v3 提取与大纲规划…";
+    $("#message").textContent = "正在上传论文并启动三层引擎（提取 → 逻辑网 → 多媒介内容规划）…";
     try {
       const result = await api("/api/runs/create", {
         method: "POST",
         headers: {
           "Content-Type": "application/pdf",
-          "X-Palette": encodeURIComponent($("#palette").value),
+          "X-Palette": "auto",
           "X-Pipeline": "v3",
           "X-Confirm-Outline": String(confirmOutline),
-          ...arcHeaders(settings),
-          ...talkHeaders,
+          "X-Talk-Audience": encodeURIComponent(aud),
+          "X-Talk-Minutes": String(mins),
+          "X-Talk-Slides": String(sCount),
           "X-Modality": encodeURIComponent(mode),
         },
         body: file,
       });
       await refresh();
+      node = 0;
       await load(result.id);
     } catch (error) {
       $("#message").textContent = error.message;

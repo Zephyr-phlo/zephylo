@@ -1084,3 +1084,14 @@ aside {background:#F5F5F7;border-right:1px solid rgba(0,0,0,.06)}
 .v3-exemplar-actions button{flex:1;padding:5px 8px;font-size:11.5px;font-weight:600;border-radius:7px;background:#0f766e;color:#fff;border:0}
 .v3-exemplar-actions button:hover{background:#0d5f59}
 .v3-exemplar-actions a{font-size:11.5px;padding:5px 8px;border-radius:7px;border:1px solid #cbd5e1;color:#334155;background:#f8fafc}
+
+/* === Unified Multimodal Home & 3-Layer Content Planner UI === */
+.home-medium-picker{display:flex;flex-direction:column;gap:7px}
+.field-kicker{font-size:12px;font-weight:600;color:#475569}
+.medium-pills{display:flex;flex-wrap:wrap;gap:8px}
+.med-pill{padding:7px 13px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12.5px;font-weight:600;transition:all .15s}
+.med-pill:hover{border-color:#0f766e;color:#0f766e}
+.med-pill.active{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 3px 10px rgba(15,118,110,.18)}
+.wizard-actions .accent-button{background:#0f766e}
+.wizard-actions .accent-button:hover{background:#0d5f59}
+.w-step.active{background:#ccfbf1;color:#0f766e}
