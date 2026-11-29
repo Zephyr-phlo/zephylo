@@ -196,6 +196,7 @@ class FreeCriticClient:
             images=valid_imgs,
             stage=f"evolution_{self.endpoint.role}",
             retries=1,
+            force_codex=True,
         )
         if parsed is None:
             raise RuntimeError(f"codex exec failed or returned invalid JSON for {self.endpoint.role}")
