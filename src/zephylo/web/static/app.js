@@ -626,6 +626,14 @@ function buildLogicGraphSVG(logic) {
   const edges = v3NetFilter === "all" ? allEdges : allEdges.filter((e) => e.relation === v3NetFilter);
 
   const defs = `<defs>
+    <filter id="plush-pill" x="-14%" y="-20%" width="128%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#7c8f8a" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="g-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFBF0"/><stop offset="100%" stop-color="#F7E8C4"/></linearGradient>
+    <linearGradient id="g-mint" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F4FBF9"/><stop offset="100%" stop-color="#D7EEEC"/></linearGradient>
+    <linearGradient id="g-celadon" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#CBE8E5"/><stop offset="100%" stop-color="#9BCFC9"/></linearGradient>
+    <linearGradient id="g-oat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F3E8CB"/><stop offset="100%" stop-color="#DECBA0"/></linearGradient>
+    <linearGradient id="g-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EEF2F7"/><stop offset="100%" stop-color="#D2DBE5"/></linearGradient>
     <marker id="lg-motivates" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b08d48"/></marker>
     <marker id="lg-explains" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#627991"/></marker>
     <marker id="lg-proves" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#488580"/></marker>
@@ -647,8 +655,8 @@ function buildLogicGraphSVG(logic) {
       const cp = claimPos.get(bc.claim_id);
       return cp ? `<path class="net-edge" data-claims="${esc(bc.claim_id)}" d="M ${x} ${kpiY + 19} C ${x} ${kpiY + 68}, ${cp.x} ${claimY - 72}, ${cp.x} ${claimY - 25}" fill="none" stroke="#c4b388" stroke-width="1.3" stroke-dasharray="4 4"/>` : "";
     }).join("");
-    return `${lines}<g class="net-node" data-node-type="kpi" data-title="${esc(k.value)}" data-detail="${esc(`${k.label} — ${k.context}`)}">
-      <rect x="${x - 104}" y="${kpiY - 19}" width="208" height="38" rx="19" fill="#FCF4E0" stroke="#cbb889" stroke-width="1.4"/>
+    return `${lines}<g class="net-node" filter="url(#plush-pill)" data-node-type="kpi" data-title="${esc(k.value)}" data-detail="${esc(`${k.label} — ${k.context}`)}">
+      <rect x="${x - 104}" y="${kpiY - 19}" width="208" height="38" rx="19" fill="url(#g-cream)" stroke="#d3c092" stroke-width="1.5"/>
       <text x="${x}" y="${kpiY - 1}" text-anchor="middle" fill="#2b4c49" font-size="12.5" font-weight="750">${esc(k.value)}</text>
       <text x="${x}" y="${kpiY + 12}" text-anchor="middle" fill="#6b624c" font-size="9.5">${esc(k.label.slice(0, 25))}</text>
     </g>`;
@@ -685,12 +693,14 @@ function buildLogicGraphSVG(logic) {
     })
   ).join("");
 
+  const gradMap = { problem: "url(#g-cream)", mechanism: "url(#g-cloud)", benchmark: "url(#g-celadon)", ablation: "url(#g-mint)", boundary: "url(#g-oat)" };
   const claimSvg = claims.map((c) => {
     const pos = claimPos.get(c.claim_id);
     const cm = catMeta[c.category] || catMeta.mechanism;
+    const gFill = gradMap[c.category] || "url(#g-cloud)";
     const exCnt = (c.supporting_exhibits || []).length;
-    return `<g class="net-node" data-node-type="claim" data-claim="${esc(c.claim_id)}" data-title="${esc(`${c.claim_id} · ${cm.zh}${c.source_locator ? " (" + c.source_locator + ")" : ""}`)}" data-detail="${esc(c.statement)}" data-cond="${esc(c.conditions || "")}" data-ex="${esc((c.supporting_exhibits || []).join(", "))}">
-      <rect x="${pos.x - 36}" y="${claimY - 23}" width="72" height="46" rx="12" fill="${cm.fill}" stroke="${cm.stroke}" stroke-width="1.6"/>
+    return `<g class="net-node" filter="url(#plush-pill)" data-node-type="claim" data-claim="${esc(c.claim_id)}" data-title="${esc(`${c.claim_id} · ${cm.zh}${c.source_locator ? " (" + c.source_locator + ")" : ""}`)}" data-detail="${esc(c.statement)}" data-cond="${esc(c.conditions || "")}" data-ex="${esc((c.supporting_exhibits || []).join(", "))}">
+      <rect x="${pos.x - 36}" y="${claimY - 23}" width="72" height="46" rx="16" fill="${gFill}" stroke="${cm.stroke}" stroke-width="1.6"/>
       <text x="${pos.x}" y="${claimY - 4}" text-anchor="middle" fill="#2c3539" font-size="13" font-weight="750">${esc(c.claim_id)}</text>
       <text x="${pos.x}" y="${claimY + 12}" text-anchor="middle" fill="${cm.ink}" font-size="10" font-weight="600">${esc(cm.zh)}</text>
       ${exCnt ? `<circle cx="${pos.x + 29}" cy="${claimY - 18}" r="7.5" fill="${cm.stroke}"/><text x="${pos.x + 29}" y="${claimY - 14.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${exCnt}</text>` : ""}
@@ -701,13 +711,13 @@ function buildLogicGraphSVG(logic) {
     const pos = exPos.get(ex.exhibit_id);
     const isTab = ex.kind === "table";
     const stroke = isTab ? "#8899ac" : "#70aba6";
-    const fill = isTab ? "#DDE3EA" : "#E9F5F3";
+    const fill = isTab ? "url(#g-cloud)" : "url(#g-mint)";
     const ink = isTab ? "#344454" : "#26524e";
     const shortLbl = exhibits.length > 9
       ? ex.exhibit_id.replace(/^figure_/i, "Fig.").replace(/^table_/i, "Tab.")
       : ex.exhibit_id.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
-    return `<g class="net-node" data-node-type="exhibit" data-claim="${esc(ex.exhibit_id)}" data-title="${esc(`${ex.exhibit_id.toUpperCase()} (第 ${ex.page} 页)`)}" data-detail="${esc(ex.key_comparison || ex.caption)}" data-cond="${esc(ex.experimental_setup || "")}">
-      <rect x="${pos.x - exHalfW}" y="${exY - 15}" width="${exHalfW * 2}" height="30" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/>
+    return `<g class="net-node" filter="url(#plush-pill)" data-node-type="exhibit" data-claim="${esc(ex.exhibit_id)}" data-title="${esc(`${ex.exhibit_id.toUpperCase()} (第 ${ex.page} 页)`)}" data-detail="${esc(ex.key_comparison || ex.caption)}" data-cond="${esc(ex.experimental_setup || "")}">
+      <rect x="${pos.x - exHalfW}" y="${exY - 15}" width="${exHalfW * 2}" height="30" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>
       <text x="${pos.x}" y="${exY + 4}" text-anchor="middle" fill="${ink}" font-size="10.5" font-weight="650">${esc(shortLbl)}</text>
     </g>`;
   }).join("");
