@@ -2494,15 +2494,6 @@ async function brainSettings() {
         ? "antigravity"
         : "codex";
 
-  const quickPresets = [
-    { label: "中科大校内平台 · qwen3.8-reasoner", model: "qwen3.8-reasoner", url: "https://api.llm.ustc.edu.cn/v1" },
-    { label: "中科大校内平台 · qwen3.8-chat（快）", model: "qwen3.8-chat", url: "https://api.llm.ustc.edu.cn/v1" },
-    { label: "Gemini 2.5 Flash（免费层 · 文+图）", model: "gemini-2.5-flash", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
-    { label: "硅基流动 · Qwen2.5-72B", model: "Qwen/Qwen2.5-72B-Instruct", url: "https://api.siliconflow.cn/v1" },
-    { label: "DeepSeek · deepseek-chat", model: "deepseek-chat", url: "https://api.deepseek.com/v1" },
-    { label: "OpenAI · gpt-4o", model: "gpt-4o", url: "https://api.openai.com/v1" },
-  ];
-
   const activeSummary =
     cfg.effective_provider === "codex"
       ? `Codex 本地 · ${cfg.codex_model || "默认模型"}`
@@ -2538,10 +2529,6 @@ async function brainSettings() {
         </div>
 
         <div data-provider-panel="openai" ${chosen === "openai" ? "" : "hidden"}>
-          <div class="preset-row" style="margin-bottom:12px">
-            <span>常用一键填：</span>
-            ${quickPresets.map((p, i) => `<button type="button" class="preset-chip" data-quick-preset="${i}">${esc(p.label)}</button>`).join("")}
-          </div>
           <div class="preference-grid">
             <label>模型名称<input id="brain-model" type="text" value="${esc(cfg.model || "qwen3.8-reasoner")}" placeholder="例如 qwen3.8-reasoner"></label>
             <label>接口地址（Base URL）<input id="brain-base-url" type="url" value="${esc(cfg.base_url || "https://api.llm.ustc.edu.cn/v1")}" placeholder="https://api.llm.ustc.edu.cn/v1"></label>
@@ -2627,14 +2614,6 @@ async function brainSettings() {
   };
   document.querySelectorAll("[data-provider-card]").forEach(btn => {
     btn.onclick = () => switchProvider(btn.dataset.providerCard);
-  });
-  document.querySelectorAll("[data-quick-preset]").forEach(btn => {
-    btn.onclick = () => {
-      const p = quickPresets[Number(btn.dataset.quickPreset)];
-      if (!p) return;
-      $("#brain-model").value = p.model;
-      $("#brain-base-url").value = p.url;
-    };
   });
   $("#obs-provider").onchange = () => {
     $("#obs-custom-box").hidden = $("#obs-provider").value !== "free_api";
