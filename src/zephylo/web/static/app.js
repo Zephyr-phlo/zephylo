@@ -1971,93 +1971,91 @@ function installSpaceEntries() {
   if (!spaceConfigs.length) return;
   const strip = document.createElement('section');
   strip.className = 'space-entries';
-  strip.innerHTML = `<div class="section-caption">四大专属创作空间 <small>为不同表达，积累各自的经验。</small></div><div class="space-tiles">${spaceConfigs.map(c => `<button data-space="${esc(c.modality)}" style="--space-accent:${c.accent};--space-tint:${c.tint}"><span class="painted-badge">${esc(c.icon)}</span><strong>${esc(c.title)}</strong><small>${esc(c.subtitle)}</small><span class="tile-arrow">↗</span></button>`).join('')}</div>`;
+  strip.innerHTML = `<div class="section-caption">单媒介专属工作间 <small>共享同一份论文逻辑网，聚焦单一媒介的认知编排与顶会母版</small></div><div class="space-tiles">${spaceConfigs.map(c => `<button data-space="${esc(c.modality)}" style="--space-accent:${c.accent};--space-tint:${c.tint}"><span class="painted-badge">${esc(c.icon)}</span><strong>${esc(c.title)}</strong><small>${esc(c.subtitle)}</small><span class="tile-arrow">↗</span></button>`).join('')}</div>`;
   ($('.wizard-card') || $('.composer'))?.after(strip);
   bindSpaceEntries();
 }
+
+const SPACE_RHETORIC = {
+  slide: "线性时间流 · 断言标题 + 极简屏幕证据（≤45词）+ 连贯口播稿 · 大表自动索引精裁 2–3 行关键对照",
+  poster: "走廊 30 秒无人讲解自洽 · 全场主视觉定锚 + 结论/同控条件/精裁表同框锁定 · 40 套顶会母版 0-LLM 秒切",
+  web: "渐进式信息披露 · 10 秒首屏 TL;DR 速览 + 2 分钟主干导读 + 审稿人完整原表折叠抽屉",
+  video: "与 PPT 方案同源驱动 · 极简投屏证据帧 + 自然口语推理配音与时间轴字幕合成",
+};
+
 async function openSpace(modality, selectedTab = "create") {
   clearTimeout(pollTimer);
   try {
     const payload = await api(`/api/spaces/${encodeURIComponent(modality)}`);
-    const {config:c, preferences:p, templates, showcase, rsi:r} = payload;
+    const {config:c, preferences:p, templates, showcase} = payload;
     nav('space');
     document.querySelectorAll('[data-space]').forEach(b => b.classList.toggle('active', b.dataset.space === modality));
     document.documentElement.style.setProperty('--accent', c.accent);
-    const select = (id, values, value) => `<select id="${id}">${values.map(v => `<option value="${esc(v[0])}" ${v[0] === value ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}</select>`;
-    const palettes = [['auto','自动学科色板'],['bio-teal','Bio-Teal'],['crimson','Swiss Crimson'],['indigo','Indigo'],['slate','Slate']];
-    const labels = {slide_target_count:'目标页数',poster_aspect:'海报比例',web_default_mode:'默认阅读模式',video_target_minutes:'目标时长（分钟）'};
-    const paramNames = {landscape:'横版',portrait:'竖版',square:'方形',progressive:'渐进披露',reader:'阅读模式'};
-    const objectives = [['scientific_rigor','科学严谨'],['quiz_retention','证据保留'],['spatial_clean_rate','空间洁净'],['efficiency_score','生成效率']];
-    const ranked = [...r.policies].sort((a,b) => {
-      const measured = p => ['measured','accepted','evaluated'].includes(p.evaluation_status) ? 1 : 0;
-      const score = p => objectives.reduce((sum,[key]) => sum + (p.scores?.[key] || 0),0);
-      return measured(b)-measured(a) || score(b)-score(a);
-    });
-    const hero = ranked[0] || {rules:c.rules,scores:{},evaluation_status:'baseline'};
-    const policyCard = (policy, title) => `<article class="card policy-card"><div class="policy-heading"><h3>${title}</h3><span class="space-tag">${['measured','accepted','evaluated'].includes(policy.evaluation_status) ? '已实测' : policy.evaluation_status === 'candidate' ? '待验证' : '起始策略'}</span></div><div class="abilities">${objectives.map(([key,label]) => `<div class="ability"><div><span>${label}</span><strong>${policy.scores?.[key] == null ? '待实测' : Math.round(policy.scores[key]*100)+'%'}</strong></div><div class="progress"><i style="width:${Math.max(0,Math.min(100,(policy.scores?.[key] || 0)*100))}%"></i></div></div>`).join('')}</div><ul class="rules">${(policy.rules || c.rules).slice(0,4).map(rule => `<li>${esc(rule.replace('顶层 RST 正文预算','正文').replace('原生 HTML 表格','清晰的表格'))}</li>`).join('')}</ul>${jsonDetails('查看策略详情',policy)}</article>`;
+    const select = (id, values, value) => `<select id="${id}">${values.map(v => `<option value="${esc(v[0])}" ${String(v[0]) === String(value) ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}</select>`;
+    const labels = {slide_target_count:'默认目标页数',poster_aspect:'默认海报版式',web_default_mode:'默认展开深度',video_target_minutes:'默认视频时长（分钟）'};
+    const paramNames = {landscape:'A0 横版（顶会标准）',portrait:'竖版展板',square:'方形摘要卡',progressive:'先速览后按需展开',reader:'默认展开深读细节'};
+    const rhetoricDesc = SPACE_RHETORIC[modality] || c.subtitle;
+
     $('#content').innerHTML = `<section class="space-view" style="--space-accent:${c.accent};--space-tint:${c.tint}">
-      <header class="space-hero"><span class="painted-badge large">${esc(c.icon)}</span><div><h1>${esc(c.title)}</h1><p>${esc(c.subtitle)}</p></div></header>
-      <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','创作与灵感'],['rsi','专属进化'],['prefs','偏好设置']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
-      <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create"><div class="composer space-composer"><label for="space-pdf"><strong>＋ 添加论文 PDF</strong><small id="space-filename">在本空间创作 · 自动带入已保存偏好</small></label><input id="space-pdf" type="file" accept="application/pdf" hidden><div class="composer-controls">${select('space-template',templates.map(t => [t.id,t.name]),p.active_template)}<button class="accent-button" id="space-create">创建${esc(c.title.split(' ')[0])} ↑</button></div><p class="status" id="space-upload-status" role="status"></p></div>
-      <section class="space-section"><div class="section-heading"><div><h2>精选案例</h2></div></div><div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} ${esc(c.title)}预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '空间指标待实测' : esc(s.metrics.blockers)+' 阻塞'}</span><h3>${esc(s.title)}</h3><p class="metric-line">${Object.entries(s.metrics).filter(([key]) => key.includes('delta')).map(([key,v]) => `${esc(v)}px 底边差`).join(' · ') || '完整证据与空间报告见节点工作台'}</p><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">透视流程 →</button></div></div></article>`).join('') || '<p class="muted">暂无本地可用案例，上传论文后开始积累。</p>'}</div>
-      <h3 class="template-label">风格模板 <small>点选即可记住你的常用风格</small></h3><div class="template-strip">${templates.map((t,i) => `<button class="template-card ${t.id === p.active_template ? 'selected' : ''}" data-template="${esc(t.id)}"><div class="mini-layout layout-${i}"><i></i><i></i><i></i></div><strong>${esc(t.name)}</strong><small>${t.id === p.active_template ? '✓ 当前偏好' : '选择此风格 →'}</small></button>`).join('')}</div>
-      <div id="space-curated-hub" style="margin-top:24px"></div></section>
-      </div><section id="space-panel-rsi" role="tabpanel" aria-labelledby="space-tab-rsi" data-space-panel="rsi" hidden><div class="section-heading"><div><h2>让每次创作，积累一点经验</h2><p class="muted">从本空间的案例、偏好与你的反馈中，由反思大脑提炼更清晰的表达方式。</p></div><button id="space-evolve" class="accent-button">⚡ 进化本模块策略</button></div>${policyCard(hero,'当前主力策略')}<form id="space-feedback" class="feedback-bar"><input id="space-feedback-note" type="text" maxlength="1000" placeholder="告诉本空间下次怎么做得更好（例如：图表再放大些、结论更直接）…"><button type="submit" class="feedback-submit">记录反馈</button></form>${ranked.length > 1 ? `<details class="history-candidates"><summary>查看其余 ${ranked.length-1} 个历史候选策略</summary>${ranked.slice(1).map((p,i) => policyCard(p,`历史策略 ${i+1}`)).join('')}</details>` : ''}<div class="space-timeline"><h3>最近三轮</h3>${r.history.slice(-3).reverse().map(round => { const providerLabel = {codex:'Codex 反思',openai:'API 反思',antigravity:'反重力反思',offline:'规则提炼'}[round.brain_provider || 'offline'] || '规则提炼'; return `<div class="round-card"><div class="round-heading"><strong>第 ${round.generation} 轮</strong><span class="space-tag">${esc(providerLabel)}</span><time>${esc(new Date(round.timestamp).toLocaleDateString('zh-CN'))}</time></div><p>${esc(round.reflection || `回顾 ${round.traces_analyzed} 次创作，更新本空间的表达经验。`)}</p>${jsonDetails('查看本轮详情',round)}</div>`; }).join('') || '<p class="muted">尚未开始进化，点击右上角按钮即可从当前案例与反馈中提炼首轮经验</p>'}</div><p id="space-rsi-status" role="status"></p></section>
-      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden><div class="section-heading"><div><h2>按你的习惯创作</h2></div><span class="space-tag">仅用于 ${esc(c.title)}</span></div><form id="space-preferences"><div class="preference-grid"><label>配色风格${select('pref-palette',palettes,p.preferred_palette)}</label><label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label><fieldset><legend>信息密度</legend><div class="segmented">${[['compact','精简'],['balanced','平衡'],['evidence_rich','证据丰富']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset><label class="toggle-row"><span>保留失败边界与局限</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label></div>${modality === "slide" ? `<div id="talk-space-fields" class="arc-fields">${talkFields(p)}</div><div id="arc-space-fields" class="arc-fields"></div>` : ""}<label class="note-label">自定义偏好备注<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：优先展示关键对比，保留方法限制…">${esc(p.custom_note)}</textarea></label><div class="save-row"><small>保存后，立即用于本模块进化与下一次创作。</small><button class="accent-button" type="submit">保存偏好</button></div></form></section><div id="space-toast" class="space-toast" role="status" hidden></div></section>`;
+      <header class="space-hero"><span class="painted-badge large">${esc(c.icon)}</span><div><div class="eyebrow">SINGLE-MEDIUM STUDIO · 共享论文逻辑网底座</div><h1>${esc(c.title)}</h1><p>${esc(rhetoricDesc)}</p></div></header>
+      <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','单媒介创作与顶会库'],['prefs','本媒介规划与排版偏好']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
+      <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create">
+        <div class="composer space-composer">
+          <label for="space-pdf"><strong>＋ 上传论文 PDF，专注生成「${esc(c.title.replace(' 空间',''))}」</strong><small id="space-filename">自动执行：Docling 原文净化 → 构建论文逻辑网 → 生成 ${esc(c.title.replace(' 空间',''))} 专属方案与排版</small></label>
+          <input id="space-pdf" type="file" accept="application/pdf" hidden>
+          <div class="composer-controls">${select('space-template',templates.map(t => [t.id,t.name]),p.active_template)}<button class="accent-button" id="space-create">开始生成${esc(c.title.split(' ')[0])} →</button></div>
+          <p class="status" id="space-upload-status" role="status"></p>
+        </div>
+        <section class="space-section">
+          <div class="section-heading"><div><h2>已生成的本媒介作品</h2></div></div>
+          <div class="showcase-grid">${showcase.map(s => `<article class="showcase-card"><a href="${esc(s.output_url)}" target="_blank" rel="noopener"><img src="${esc(s.preview_url)}" alt="${esc(s.title)} 预览"></a><div class="showcase-body"><span class="space-tag">${s.metrics.blockers === null ? '已生成' : esc(s.metrics.blockers)+' 溢出'}</span><h3>${esc(s.title)}</h3><div class="card-actions"><a href="${esc(s.output_url)}" target="_blank" rel="noopener">查看成品 ↗</a><button data-inspect="${esc(s.run_id)}">打开逻辑网与方案 →</button></div></div></article>`).join('') || '<p class="muted">暂无本媒介成品，在上方上传论文或从已解析论文生成即可。</p>'}</div>
+          <div id="space-curated-hub" style="margin-top:28px"></div>
+        </section>
+      </div>
+      <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden>
+        <div class="section-heading"><div><h2>${esc(c.title)} · 专属内容与版式偏好</h2><p class="muted">此处的设置仅作用于「${esc(c.title)}」的内容规划与排版器，不会干扰其他媒介。</p></div><span class="space-tag">媒介独立配置</span></div>
+        <form id="space-preferences">
+          <div class="preference-grid">
+            <label>${esc(labels[c.parameter] || c.parameter)}${select('pref-parameter',c.parameter_choices.map(v => [v,paramNames[v] || String(v)]),p[c.parameter])}</label>
+            <fieldset><legend>内容规划颗粒度</legend><div class="segmented">${[['compact','精炼核心'],['balanced','标准均衡'],['evidence_rich','详尽证据']].map(([v,l]) => `<label><input type="radio" name="density" value="${v}" ${v === p.density_style ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
+            <label class="toggle-row"><span>强制附带实验同控条件与适用边界</span><input id="pref-boundaries" type="checkbox" role="switch" ${p.include_failure_boundaries ? 'checked' : ''}></label>
+          </div>
+          ${modality === "slide" || modality === "video" ? `<div id="talk-space-fields" class="arc-fields">${talkFields(p)}</div>` : ""}
+          <label class="note-label">给内容规划器的默认指令（仅本媒介）<textarea id="pref-note" rows="3" maxlength="2000" placeholder="例如：实验表格优先保留最强基线与消融行，弱化背景铺垫…">${esc(p.custom_note)}</textarea></label>
+          <div class="save-row"><small>保存后自动带入下一次本媒介规划。</small><button class="accent-button" type="submit">保存本媒介偏好</button></div>
+        </form>
+      </section>
+      <div id="space-toast" class="space-toast" role="status" hidden></div>
+    </section>`;
+
     const activateTab = key => {
+      const safeKey = key === 'prefs' ? 'prefs' : 'create';
       document.querySelectorAll('[data-space-tab]').forEach(button => {
-        const active = button.dataset.spaceTab === key;
+        const active = button.dataset.spaceTab === safeKey;
         button.setAttribute('aria-selected', String(active));
         button.tabIndex = active ? 0 : -1;
       });
-      document.querySelectorAll('[data-space-panel]').forEach(panel => panel.hidden = panel.dataset.spacePanel !== key);
+      document.querySelectorAll('[data-space-panel]').forEach(panel => panel.hidden = panel.dataset.spacePanel !== safeKey);
     };
-    document.querySelectorAll('[data-space-tab]').forEach((button,index,buttons) => {
+    document.querySelectorAll('[data-space-tab]').forEach(button => {
       button.onclick = () => activateTab(button.dataset.spaceTab);
-      button.onkeydown = event => {
-        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-        event.preventDefault();
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length-1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length)%buttons.length;
-        buttons[next].click(); buttons[next].focus();
-      };
     });
     activateTab(selectedTab);
-    loadArcControls($("#arc-space-fields"), p, true).catch(() => {});
     mountSpaceCuratedHub(modality, $("#space-curated-hub")).catch(() => {});
     const notify = text => { const toast = $('#space-toast'); toast.textContent = text; toast.hidden = false; setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3000); };
-    document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 1; load(b.dataset.inspect); });
-    document.querySelectorAll('[data-template]').forEach(b => b.onclick = async () => {
-      try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({active_template:b.dataset.template})}); await openSpace(modality); $('#space-toast').textContent = '已记住常用模板'; $('#space-toast').hidden = false; }
-      catch(e) { notify(e.message); }
-    });
+    document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 0; load(b.dataset.inspect); });
     $('#space-preferences').onsubmit = async event => {
       event.preventDefault();
       const value = $('#pref-parameter').value;
-      const updated = {preferred_palette:$('#pref-palette').value,density_style:$('input[name="density"]:checked').value,include_failure_boundaries:$('#pref-boundaries').checked,custom_note:$('#pref-note').value,[c.parameter]:typeof c.parameter_default === 'number' ? Number(value) : value};
-      if (modality === "slide") Object.assign(updated, talkValues($("#talk-space-fields")));
-      for (const select of document.querySelectorAll("#arc-space-fields [data-arc-key]")) {
-        const key = select.dataset.arcKey;
-        const auto = {arcdeck_pptx_template: 0, arcdeck_design: -1};
-        updated[key] = key in auto ? (select.value === "" ? auto[key] : Number(select.value)) : select.value || "auto";
-      }
-      try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(updated)}); notify('✓ 偏好已保存，下一次创作会记得'); }
+      const updated = {
+        density_style:$('input[name="density"]:checked').value,
+        include_failure_boundaries:$('#pref-boundaries').checked,
+        custom_note:$('#pref-note').value,
+        [c.parameter]:typeof c.parameter_default === 'number' ? Number(value) : value,
+      };
+      if ($("#talk-space-fields")) Object.assign(updated, talkValues($("#talk-space-fields")));
+      try { await api(`/api/spaces/${modality}/preferences`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(updated)}); notify('✓ 本媒介专属偏好已保存'); }
       catch(e) { notify(e.message); }
-    };
-    $('#space-evolve').onclick = async () => {
-      $('#space-evolve').disabled = true;
-      $('#space-rsi-status').textContent = '正在调用反思大脑分析本模块证据、偏好与反馈…';
-      try { await api(`/api/spaces/${modality}/rsi/evolve`,{method:'POST'}); await openSpace(modality, 'rsi'); }
-      catch(e) { $('#space-rsi-status').textContent = e.message; $('#space-evolve').disabled = false; }
-    };
-    $('#space-feedback').onsubmit = async event => {
-      event.preventDefault();
-      const note = $('#space-feedback-note').value.trim();
-      if (!note) return;
-      try {
-        await api(`/api/spaces/${modality}/feedback`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note,rating:'neutral'})});
-        $('#space-feedback-note').value = '';
-        notify('✓ 反馈已记录，将在下次进化时由反思大脑吸收');
-      } catch(e) { notify(e.message); }
     };
     $('#space-pdf').onchange = () => $('#space-filename').textContent = $('#space-pdf').files[0]?.name || '选择 PDF';
     $('#space-create').onclick = async () => {
@@ -2065,8 +2063,18 @@ async function openSpace(modality, selectedTab = "create") {
       if (!file) { $('#space-upload-status').textContent = '请选择一篇 PDF 论文'; return; }
       $('#space-create').disabled = true;
       try {
-        const result = await api('/api/runs/create',{method:'POST',headers:{'Content-Type':'application/pdf','X-Modality':modality,'X-Palette':p.preferred_palette,'X-Template':$('#space-template').value},body:file});
-        await refresh(); node = 1; await load(result.id);
+        const result = await api('/api/runs/create',{
+          method:'POST',
+          headers:{
+            'Content-Type':'application/pdf',
+            'X-Pipeline':'v3',
+            'X-Confirm-Outline':'true',
+            'X-Modality':modality,
+            'X-Template':$('#space-template').value,
+          },
+          body:file,
+        });
+        await refresh(); node = 0; await load(result.id);
       } catch(e) { $('#space-upload-status').textContent = e.message; $('#space-create').disabled = false; }
     };
   } catch(error) { $('#content').textContent = error.message; }
