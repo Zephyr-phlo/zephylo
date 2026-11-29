@@ -38,16 +38,16 @@ PT_PER_CSS_PX: float = A0_WIDTH_PT / POSTER_WIDTH_PX
 class PosterTuning:
     """Parameterized CSS geometry knobs adjusted by the closed-loop repair controller."""
 
-    body_px: float = 16.0
-    h2_px: float = 20.5
-    line_height: float = 1.34
+    body_px: float = 17.5
+    h2_px: float = 22.0
+    line_height: float = 1.36
     card_pad_y: float = 12.0
     card_pad_x: float = 16.0
-    grid_gap: float = 15.0
-    hero_img_h: float = 385.0
-    side_img_h: float = 290.0
-    qual_img_h: float = 260.0
-    bullet_chars: int = 165
+    grid_gap: float = 14.0
+    hero_img_h: float = 460.0
+    side_img_h: float = 520.0
+    qual_img_h: float = 340.0
+    bullet_chars: int = 185
     table_rows: int = 5
 
 
@@ -415,13 +415,20 @@ def render_v22_poster(
         concept_visual = _render_process_svg(bundle, accent)
 
     method_beats = [b for b in bundle.beats if b.role == "method"]
+    form_beats = [b for b in intro_beats[1:]] + method_beats
+    form_bullets: list[str] = []
+    for fb in form_beats:
+        for bul in fb.bullets:
+            if len(form_bullets) < 3 and claim_once(bul):
+                form_bullets.append(bul)
     mech_candidates = [b.takeaway for b in method_beats if b.takeaway] + [bundle.method_summary]
-    mech_note = next((m for m in mech_candidates if claim_once(m)), bundle.method_summary)
+    mech_note = next((m for m in mech_candidates if claim_once(m)), "")
     zone_0b = (
         '<section class="poster-zone visual-zone" style="flex:1 1 0" data-spatial="block">'
         '<div class="zone-head"><span class="zone-tag">02</span><h2>Formulation &amp; Key Mechanism</h2></div>'
         + concept_visual
-        + f'<p class="zone-summary">{escape(truncate_sentence(mech_note, cfg.bullet_chars + 15))}</p>'
+        + (_render_bullet_list(form_bullets, 3, cfg.bullet_chars) if form_bullets else "")
+        + (f'<p class="zone-summary">{escape(truncate_sentence(mech_note, cfg.bullet_chars + 25))}</p>' if mech_note else "")
         + "</section>"
     )
 
@@ -531,19 +538,29 @@ def render_v22_poster(
             col2_visual = render_clean_table_html(sec_tbl, max_rows=4, max_cols=4)
 
     ablation_bullets: list[str] = []
-    for eb in exp_beats[1:3] or exp_beats[:1]:
+    abl_beats = [b for b in bundle.beats if b.role == "ablation"] + exp_beats[1:3] + exp_beats[:1]
+    for eb in abl_beats:
         for bul in eb.bullets:
-            if len(ablation_bullets) < 1 and claim_once(bul):
+            if len(ablation_bullets) < 2 and claim_once(bul):
                 ablation_bullets.append(bul)
     for lim in bundle.limitations:
-        if len(ablation_bullets) < 2 and claim_once(lim):
+        if len(ablation_bullets) < 4 and claim_once(lim):
             ablation_bullets.append(f"**Boundary:** {lim}")
+
+    sec_tbl_html = ""
+    if sec_tbl is not None and sec_tbl.id != (main_tbl.id if main_tbl else ""):
+        sec_tbl_html = render_clean_table_html(sec_tbl, max_rows=4, max_cols=4)
+
+    # Compact figure class when paired with a secondary table so wide figures never get padded white voids
+    if sec_tbl_html and col2_visual:
+        col2_visual = col2_visual.replace('class="poster-fig"', 'class="poster-fig compact-fig"', 1)
 
     zone_2a = (
         '<section class="poster-zone visual-zone" style="flex:1 1 0" data-spatial="block">'
         '<div class="zone-head"><span class="zone-tag">05</span><h2>Scaling, Ablations &amp; Scope Boundaries</h2></div>'
         + col2_visual
-        + _render_bullet_list(ablation_bullets, 2, cfg.bullet_chars)
+        + sec_tbl_html
+        + _render_bullet_list(ablation_bullets, 4, cfg.bullet_chars)
         + "</section>"
     )
 
@@ -821,14 +838,24 @@ def render_v22_poster(
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      flex: 1 1 auto;
+      gap: 4px;
+      flex: 1 1 0;
       min-height: 0;
       overflow: hidden;
     }}
+    .poster-fig.compact-fig {{
+      flex: 0 0 auto;
+    }}
+    .poster-fig.compact-fig img.side-img {{
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      max-height: 225px;
+    }}
     .poster-fig img.hero-img {{
       width: 100%;
-      flex: 1 1 auto;
+      height: 100%;
+      flex: 1 1 0;
       min-height: 0;
       max-height: var(--p-hero-h);
       object-fit: contain;
@@ -837,7 +864,8 @@ def render_v22_poster(
     }}
     .poster-fig img.side-img {{
       width: 100%;
-      flex: 1 1 auto;
+      height: 100%;
+      flex: 1 1 0;
       min-height: 0;
       max-height: var(--p-side-h);
       object-fit: contain;
@@ -846,7 +874,8 @@ def render_v22_poster(
     }}
     .poster-fig img.qual-img {{
       width: 100%;
-      flex: 1 1 auto;
+      height: 100%;
+      flex: 1 1 0;
       min-height: 0;
       max-height: var(--p-qual-h);
       object-fit: contain;

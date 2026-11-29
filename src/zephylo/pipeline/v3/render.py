@@ -547,6 +547,32 @@ def build_bundle_from_poster_plan(poster_plan: Any, title: str, paper: dict[str,
             )
         )
 
+    # Ensure at least 2 distinct main-body tables are available when the paper has >=2 tables,
+    # so the right-hand Ablations/Scaling column is richly populated instead of leaving whitespace voids.
+    if len(tabs) < 2:
+        for tid_cand, ex_cand in idx.items():
+            if ex_cand.get("kind") != "table" or tid_cand in tabs:
+                continue
+            headers_c, rows_c = _parse_md_table(ex_cand.get("markdown", ""))
+            if not headers_c or len(rows_c) < 2:
+                continue
+            pg_c = int(ex_cand.get("page", 1) or 1)
+            if pg_c not in cite_pages:
+                cite_pages.append(pg_c)
+            cap_c = ex_cand.get("caption") or tid_cand
+            tabs[tid_cand] = TableAsset(
+                id=tid_cand,
+                caption=cap_c,
+                short_caption=truncate_sentence(cap_c, 110),
+                headers=headers_c[:5],
+                rows=[r[:5] for r in rows_c[:4]],
+                source_id=f"p. {pg_c}",
+                role="ablation",
+                match_score=0.85,
+            )
+            if len(tabs) >= 2:
+                break
+
     kpis = [KPIItem(value=k.value, label=k.label, context=k.context, source_id="") for k in poster_plan.hero_kpis]
     authors = _extract_frontmatter_authors(paper, title)
     mot = next((b for b in poster_plan.evidence_blocks if b.role == "motivation"), poster_plan.evidence_blocks[0])

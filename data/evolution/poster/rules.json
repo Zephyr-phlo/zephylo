@@ -20,5 +20,16 @@
     "score_delta": 0.425,
     "created_at": 1795938238.026461,
     "active": true
+  },
+  {
+    "rule_id": "R-POSTER-DENSITY-003",
+    "space": "poster",
+    "layer": "layer3_layout",
+    "title": "Side-column void elimination & secondary table pairing",
+    "instruction": "Raise side-column figure max-height to 520px and pair wide side figures (compact-fig) with a second distinct paper table and up to 4 ablation/boundary bullets so all three A0 columns achieve rich, balanced academic density with zero white voids.",
+    "source_gap": "Columns 1 & 3 had large empty white voids above/below capped figures in Round 1.",
+    "score_delta": 0.375,
+    "created_at": 1795946244.429282,
+    "active": true
   }
 ]
