@@ -81,6 +81,45 @@ RECOMMENDED_MODELS = (
     },
 )
 
+FREE_CRITIC_MODELS = (
+    {
+        "id": "gemini-2.5-flash",
+        "label": "Gemini 2.5 Flash（免费层 · 文本+视觉看图双支持）",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "supports_vision": True,
+    },
+    {
+        "id": "Qwen/Qwen2.5-72B-Instruct",
+        "label": "硅基流动 Qwen2.5-72B（免费额度 · 文本观察者强）",
+        "base_url": "https://api.siliconflow.cn/v1",
+        "supports_vision": False,
+    },
+    {
+        "id": "Qwen/Qwen2.5-VL-72B-Instruct",
+        "label": "硅基流动 Qwen2.5-VL-72B（视觉审美者看图对比）",
+        "base_url": "https://api.siliconflow.cn/v1",
+        "supports_vision": True,
+    },
+    {
+        "id": "deepseek-ai/DeepSeek-V3",
+        "label": "硅基流动 DeepSeek-V3（逻辑与结构对比强）",
+        "base_url": "https://api.siliconflow.cn/v1",
+        "supports_vision": False,
+    },
+    {
+        "id": "llama-3.3-70b-versatile",
+        "label": "Groq Llama-3.3-70B（免费高速文本观察者）",
+        "base_url": "https://api.groq.com/openai/v1",
+        "supports_vision": False,
+    },
+    {
+        "id": "google/gemini-2.0-flash-exp:free",
+        "label": "OpenRouter Gemini Flash Free（免费多模态看图）",
+        "base_url": "https://openrouter.ai/api/v1",
+        "supports_vision": True,
+    },
+)
+
 
 def _read_dotenv(path: "Path") -> "dict[str, str]":
     """Parse key=value pairs from a local .env file when present."""
@@ -209,6 +248,26 @@ def load_brain_settings(
     else:
         effective = provider
 
+    observer_provider = pick("observer_provider", "ZEPHYLO_OBSERVER_PROVIDER", "free_api").lower()
+    observer_model = pick("observer_model", "ZEPHYLO_OBSERVER_MODEL", "gemini-2.5-flash")
+    observer_base_url = pick(
+        "observer_base_url",
+        "ZEPHYLO_OBSERVER_BASE_URL",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+    ).rstrip("/")
+    observer_key = pick("observer_api_key", "ZEPHYLO_OBSERVER_API_KEY", "")
+    has_observer_key = not _is_placeholder_key(observer_key)
+
+    aesthetic_provider = pick("aesthetic_provider", "ZEPHYLO_AESTHETIC_PROVIDER", "free_api").lower()
+    aesthetic_model = pick("aesthetic_model", "ZEPHYLO_AESTHETIC_MODEL", "gemini-2.5-flash")
+    aesthetic_base_url = pick(
+        "aesthetic_base_url",
+        "ZEPHYLO_AESTHETIC_BASE_URL",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+    ).rstrip("/")
+    aesthetic_key = pick("aesthetic_api_key", "ZEPHYLO_AESTHETIC_API_KEY", "")
+    has_aesthetic_key = not _is_placeholder_key(aesthetic_key)
+
     return {
         "provider": provider,
         "effective_provider": effective,
@@ -226,8 +285,19 @@ def load_brain_settings(
         "codex_model": codex_model,
         "antigravity_model": antigravity_model,
         "antigravity_thinking": antigravity_thinking,
+        "observer_provider": observer_provider,
+        "observer_model": observer_model,
+        "observer_base_url": observer_base_url,
+        "has_observer_key": has_observer_key,
+        "observer_key_masked": _mask_secret(observer_key) if has_observer_key else "",
+        "aesthetic_provider": aesthetic_provider,
+        "aesthetic_model": aesthetic_model,
+        "aesthetic_base_url": aesthetic_base_url,
+        "has_aesthetic_key": has_aesthetic_key,
+        "aesthetic_key_masked": _mask_secret(aesthetic_key) if has_aesthetic_key else "",
         "detected_bridges": bridges,
         "recommended_models": list(RECOMMENDED_MODELS),
+        "free_critic_models": list(FREE_CRITIC_MODELS),
     }
 
 
@@ -253,6 +323,14 @@ def save_brain_settings(
         "codex_model",
         "antigravity_model",
         "antigravity_thinking",
+        "observer_provider",
+        "observer_model",
+        "observer_base_url",
+        "observer_api_key",
+        "aesthetic_provider",
+        "aesthetic_model",
+        "aesthetic_base_url",
+        "aesthetic_api_key",
     }
     unknown = set(updates.keys()) - allowed
     if unknown:
@@ -279,6 +357,14 @@ def save_brain_settings(
         "codex_model",
         "antigravity_model",
         "antigravity_thinking",
+        "observer_provider",
+        "observer_model",
+        "observer_base_url",
+        "observer_api_key",
+        "aesthetic_provider",
+        "aesthetic_model",
+        "aesthetic_base_url",
+        "aesthetic_api_key",
     ):
         if field in updates:
             value = str(updates[field]).strip()

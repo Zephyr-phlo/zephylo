@@ -134,6 +134,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(SpaceManager().payload(space_match[1]))
             except KeyError:
                 return self.json({"error": "Space not found"}, 404)
+        evo_match = re.fullmatch(r"/api/evolution/(slide|poster|web|video)", path)
+        if evo_match:
+            from zephylo.evolution import get_space_framework
+
+            return self.json(get_space_framework(evo_match[1], root=registry.ROOT).framework_summary())
         if path == "/api/runs":
             return self.json([registry.public(run) for run in registry.runs().values()])
         if path == "/api/rsi":
@@ -305,6 +310,29 @@ class Handler(BaseHTTPRequestHandler):
             except KeyError:
                 return self.json({"error": "Space not found"}, 404)
             except (ValueError, UnicodeError) as exc:
+                return self.json({"error": str(exc)}, 400)
+        evo_post = re.fullmatch(r"/api/evolution/(slide|poster|web|video)/diagnose", urlsplit(self.path).path)
+        if evo_post:
+            from zephylo.evolution import get_space_framework
+
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(size)) if 0 < size <= 16384 else {}
+                fw = get_space_framework(evo_post[1], root=registry.ROOT)
+                run_id = str(body.get("run_id") or "").strip()
+                runs_ready = fw.corpus.list_local_runs()
+                target_run = (
+                    registry.ROOT / "runs" / run_id
+                    if run_id
+                    else (Path(runs_ready[0]["path"]) if runs_ready else registry.ROOT / "runs" / "missing")
+                )
+                result = fw.run_diagnostic_round(
+                    target_run,
+                    exemplar_id=body.get("exemplar_id"),
+                    dry_run=bool(body.get("dry_run", True)),
+                )
+                return self.json(result)
+            except (ValueError, RuntimeError, OSError) as exc:
                 return self.json({"error": str(exc)}, 400)
         if urlsplit(self.path).path == "/api/rsi/evolve":
             from zephylo.rsi.gepa_evolver import ZephyloRSI

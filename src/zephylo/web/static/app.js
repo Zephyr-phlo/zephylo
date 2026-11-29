@@ -2229,7 +2229,7 @@ async function openSpace(modality, selectedTab = "create") {
 
     $('#content').innerHTML = `<section class="space-view" style="--space-accent:${c.accent};--space-tint:${c.tint}">
       <header class="space-hero"><span class="painted-badge large">${esc(c.icon)}</span><div><div class="eyebrow">SINGLE-MEDIUM STUDIO · 共享论文逻辑网底座</div><h1>${esc(c.title)}</h1><p>${esc(rhetoricDesc)}</p></div></header>
-      <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','单媒介创作与顶会库'],['prefs','本媒介规划与排版偏好']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
+      <div class="space-tabs" role="tablist" aria-label="空间导航">${[['create','单媒介创作与顶会库'],['evolution','顶会对标进化框架'],['prefs','本媒介规划与排版偏好']].map(([key,label]) => `<button id="space-tab-${key}" role="tab" data-space-tab="${key}" aria-controls="space-panel-${key}">${label}</button>`).join('')}</div>
       <div id="space-panel-create" role="tabpanel" aria-labelledby="space-tab-create" data-space-panel="create">
         <div class="composer space-composer">
           <label for="space-pdf"><strong>＋ 上传论文 PDF，专注生成「${esc(c.title.replace(' 空间',''))}」</strong><small id="space-filename">自动执行：Docling 原文净化 → 构建论文逻辑网 → 生成 ${esc(c.title.replace(' 空间',''))} 专属方案与排版</small></label>
@@ -2243,6 +2243,9 @@ async function openSpace(modality, selectedTab = "create") {
           <div id="space-curated-hub" style="margin-top:28px"></div>
         </section>
       </div>
+      <section id="space-panel-evolution" role="tabpanel" aria-labelledby="space-tab-evolution" data-space-panel="evolution" class="card" hidden>
+        <div id="space-evo-mount"><p class="muted">正在加载本媒介独立对标进化框架…</p></div>
+      </section>
       <section id="space-panel-prefs" role="tabpanel" aria-labelledby="space-tab-prefs" data-space-panel="prefs" class="preferences card" hidden>
         <div class="section-heading"><div><h2>${esc(c.title)} · 专属内容与版式偏好</h2><p class="muted">此处的设置仅作用于「${esc(c.title)}」的内容规划与排版器，不会干扰其他媒介。</p></div><span class="space-tag">媒介独立配置</span></div>
         <form id="space-preferences">
@@ -2260,7 +2263,7 @@ async function openSpace(modality, selectedTab = "create") {
     </section>`;
 
     const activateTab = key => {
-      const safeKey = key === 'prefs' ? 'prefs' : 'create';
+      const safeKey = ['create', 'evolution', 'prefs'].includes(key) ? key : 'create';
       document.querySelectorAll('[data-space-tab]').forEach(button => {
         const active = button.dataset.spaceTab === safeKey;
         button.setAttribute('aria-selected', String(active));
@@ -2273,6 +2276,52 @@ async function openSpace(modality, selectedTab = "create") {
     });
     activateTab(selectedTab);
     mountSpaceCuratedHub(modality, $("#space-curated-hub")).catch(() => {});
+    api(`/api/evolution/${encodeURIComponent(modality)}`).then(evo => {
+      const mount = $("#space-evo-mount");
+      if (!mount) return;
+      mount.innerHTML = `
+        <div class="section-heading">
+          <div>
+            <h2>${esc(evo.display_name)}</h2>
+            <p class="muted">独立于其他媒介：用本空间的顶会语料库对标 L1/L2/L3，经免费 API 观察者与审美者打分，仅在零退步时晋级规则。</p>
+          </div>
+          <button type="button" class="dl-pill" id="evo-goto-brains">切换免费 API 模型 →</button>
+        </div>
+        <div class="evo-grid">
+          <div class="evo-card"><strong>📚 顶会基准素材库</strong><small>${esc(evo.top_venue_benchmark_name)} · 已索引 ${evo.corpus.exemplar_count} 份顶会参考 · 本机可测论文 ${evo.corpus.local_runs_ready} 篇</small></div>
+          <div class="evo-card"><strong>🔍 观察者 & 🎨 审美者引擎</strong><small>观察者：${esc(evo.critics.observer.provider)} / ${esc(evo.critics.observer.model)}<br>审美者：${esc(evo.critics.aesthetic.provider)} / ${esc(evo.critics.aesthetic.model)}</small></div>
+          <div class="evo-card"><strong>🧬 本空间规则记忆库</strong><small>已沉淀规则 ${evo.memory.active_rule_count} 条 · 历史进化轮次 ${evo.memory.total_rounds}（通过守门员 ${evo.memory.accepted_rounds} 轮）</small></div>
+        </div>
+        <div class="critic-split-grid">
+          <div class="critic-box">
+            <h3>🔍 观察者评测量表（L1 逻辑网 & L2 内容规划）</h3>
+            <ul class="plan-clean-list">${evo.observer_rubric.map(r => `<li><strong>${esc(r.label_zh)}</strong>：${esc(r.description)}</li>`).join('')}</ul>
+          </div>
+          <div class="critic-box">
+            <h3>🎨 审美者视觉量表（L3 渲染成品对比顶会原图）</h3>
+            <ul class="plan-clean-list">${evo.aesthetic_rubric.map(r => `<li><strong>${esc(r.label_zh)}</strong>：${esc(r.description)}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="save-row" style="margin-top:14px">
+          <small id="evo-dryrun-msg">支持先干跑检查素材配对，配置免费 API 后可启动真实对标进化。</small>
+          <button type="button" class="accent-button" id="evo-dryrun-btn">验证本空间对标链路（Dry Run）</button>
+        </div>`;
+      $("#evo-goto-brains").onclick = () => brainSettings();
+      $("#evo-dryrun-btn").onclick = async () => {
+        const msg = $("#evo-dryrun-msg");
+        msg.textContent = "正在校验本空间 L1/L2/L3 产物与顶会样本配对…";
+        try {
+          const res = await api(`/api/evolution/${encodeURIComponent(modality)}/diagnose`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dry_run: true }),
+          });
+          msg.textContent = `✓ 链路就绪：样本 ${res.run_id || "—"} ↔ 顶会参考 ${res.reference_id || "—"}（观察者 ${res.observer_rubric_count} 维 · 审美者 ${res.aesthetic_rubric_count} 维）`;
+        } catch (err) {
+          msg.textContent = `校验失败：${err.message}`;
+        }
+      };
+    }).catch(() => {});
     const notify = text => { const toast = $('#space-toast'); toast.textContent = text; toast.hidden = false; setTimeout(() => { if (toast.isConnected) toast.hidden = true; }, 3000); };
     document.querySelectorAll('[data-inspect]').forEach(b => b.onclick = () => { node = 0; load(b.dataset.inspect); });
     $('#space-preferences').onsubmit = async event => {
@@ -2434,10 +2483,11 @@ async function mountSpaceCuratedHub(modality, host) {
 async function brainSettings() {
   clearTimeout(pollTimer);
   nav("brains");
-  document.documentElement.style.setProperty("--accent", "#0071E3");
+  document.documentElement.style.setProperty("--accent", "#0f766e");
   const cfg = await api("/api/brain/settings");
   const bridges = cfg.detected_bridges || {};
   const presets = cfg.recommended_models || [];
+  const freePresets = cfg.free_critic_models || [];
   let chosen = ["codex", "openai", "antigravity"].includes(cfg.provider)
     ? cfg.provider
     : cfg.effective_provider === "openai"
@@ -2446,54 +2496,81 @@ async function brainSettings() {
         ? "antigravity"
         : "codex";
   const providers = [
-    ["codex", "Codex 本地桥接", "免 API Key · 复用本机 ChatGPT 登录态", bridges.codex_cli ? "已就绪" : "未安装", "#0D8A72"],
-    ["openai", "标准 API 服务", "推荐主力模型 · 兼容主流模型与中转", cfg.has_api_key ? "已配 Key" : "填 Key 即用", "#0071E3"],
+    ["codex", "Codex 本地桥接", "免 API Key · 复用本机 ChatGPT 登录态", bridges.codex_cli ? "已就绪" : "未安装", "#0f766e"],
+    ["openai", "标准 API 服务", "主力模型自由切换 · 兼容所有 OpenAI 接口", cfg.has_api_key ? "已配 Key" : "填 Key 即用", "#2563eb"],
     ["antigravity", "Antigravity 反重力", "Google Antigravity SDK · 需 Gemini Key", (bridges.antigravity_sdk || bridges.antigravity_cli) ? "已就绪" : "可选安装", "#6E56CF"],
   ];
   const activeSummary =
     cfg.effective_provider === "codex"
       ? `Codex · ${cfg.codex_model || "自动默认"}`
       : cfg.effective_provider === "antigravity"
-        ? `Antigravity · ${cfg.antigravity_model || "gemini-4-neon"} (${cfg.antigravity_thinking || "medium"})`
+        ? `Antigravity · ${cfg.antigravity_model || "gemini-4-neon"}`
         : cfg.effective_provider === "openai"
           ? `标准 API · ${cfg.model || "gpt-4o"}`
           : "离线规则模式";
-  $("#content").innerHTML = `<section class="space-view brain-view" style="--space-accent:#0071E3;--space-tint:#EEF6FF">
-    <header class="space-hero"><span class="painted-badge large">✦</span><div><h1>模型大脑</h1><p>为 5 大专职大脑选择驱动引擎。密钥仅保存在本机，永不上传仓库。</p></div><span class="space-tag" style="margin-left:auto">当前生效：${esc(activeSummary)}</span></header>
+  $("#content").innerHTML = `<section class="space-view brain-view" style="--space-accent:#0f766e;--space-tint:#f4faf9">
+    <header class="space-hero"><span class="painted-badge large">🧠</span><div><h1>模型大脑与免费 API 配置</h1><p>分别切换「主力创作大脑」以及用于对标顶会持续进化的「免费 API 观察者 / 审美者」。密钥仅存本机，永不上传。</p></div><span class="space-tag" style="margin-left:auto">当前主力：${esc(activeSummary)}</span></header>
     <form id="brain-form">
       <div class="provider-grid three-col">${providers.map(([id, title, desc, badge, color]) => `<label class="provider-card ${chosen === id ? "selected" : ""}" data-provider-card="${id}" style="--card-color:${color}"><input type="radio" name="provider" value="${id}" ${chosen === id ? "checked" : ""} hidden><div class="provider-head"><strong>${esc(title)}</strong><span class="space-tag">${esc(badge)}</span></div><small>${esc(desc)}</small></label>`).join("")}</div>
       <div class="card brain-panel">
         <div data-provider-panel="codex" ${chosen === "codex" ? "" : "hidden"}>
-          <div class="section-heading"><div><h2>Codex 本地桥接</h2><p class="muted">直接复用你本机的 ChatGPT 登录态，5 个节点（含看图修复与 RSI 进化）均可免 API Key 运行。</p></div><span class="space-tag">免 API Key</span></div>
+          <div class="section-heading"><div><h2>主力大脑 · Codex 本地桥接</h2><p class="muted">直接复用本机登录态，支持快速切换 Codex 模型。</p></div><span class="space-tag">免 API Key</span></div>
           <div class="preference-grid">
-            <label>Codex 模型<input id="brain-codex-model" type="text" value="${esc(cfg.codex_model || "gpt-6.1-sol")}" placeholder="例如 gpt-6.1-sol（留空自动默认）"></label>
+            <label>快捷切换 Codex 模型<select id="brain-codex-preset"><option value="">自定义输入…</option><option value="gpt-5.4" ${cfg.codex_model === "gpt-5.4" ? "selected" : ""}>gpt-5.4（稳定主力）</option><option value="gpt-5.3-codex" ${cfg.codex_model === "gpt-5.3-codex" ? "selected" : ""}>gpt-5.3-codex</option><option value="o3" ${cfg.codex_model === "o3" ? "selected" : ""}>o3（深度推理）</option></select></label>
+            <label>Codex 模型名<input id="brain-codex-model" type="text" value="${esc(cfg.codex_model || "")}" placeholder="留空自动使用本机默认模型"></label>
           </div>
         </div>
         <div data-provider-panel="openai" ${chosen === "openai" ? "" : "hidden"}>
-          <div class="section-heading"><div><h2>标准 API 服务</h2><p class="muted">选一个推荐主力模型，或填入任意 OpenAI 兼容接口地址。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "未填写 Key"}</span></div>
+          <div class="section-heading"><div><h2>主力大脑 · 标准 API 服务</h2><p class="muted">一键切换推荐模型，或填入任意 OpenAI 兼容接口地址。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "未填写 Key"}</span></div>
           <div class="preference-grid">
-            <label>推荐主力模型<select id="brain-preset"><option value="">自定义模型…</option>${presets.map(m => `<option value="${esc(m.id)}" data-url="${esc(m.base_url)}" ${cfg.model === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
+            <label>一键切换主力模型<select id="brain-preset"><option value="">自定义模型…</option>${presets.map(m => `<option value="${esc(m.id)}" data-url="${esc(m.base_url)}" ${cfg.model === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
             <label>模型名称<input id="brain-model" type="text" value="${esc(cfg.model || "gpt-4o")}" placeholder="gpt-4o / gemini-2.5-pro / deepseek-chat"></label>
             <label>API Base URL<input id="brain-base-url" type="url" value="${esc(cfg.base_url || "https://api.openai.com/v1")}" placeholder="https://api.openai.com/v1"></label>
             <label>API Key（留空保留现有密钥）<input id="brain-api-key" type="password" autocomplete="off" placeholder="${cfg.has_api_key ? esc(cfg.api_key_masked) : "sk-..."}"></label>
           </div>
         </div>
         <div data-provider-panel="antigravity" ${chosen === "antigravity" ? "" : "hidden"}>
-          <div class="section-heading"><div><h2>Antigravity 反重力 SDK</h2><p class="muted">通过本地安装的 google-antigravity SDK 驱动，需配置 Gemini API Key。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "需 Gemini Key"}</span></div>
+          <div class="section-heading"><div><h2>主力大脑 · Antigravity SDK</h2><p class="muted">通过本地安装的 google-antigravity SDK 驱动，需配置 Gemini API Key。</p></div><span class="space-tag">${cfg.has_api_key ? esc(cfg.api_key_masked) : "需 Gemini Key"}</span></div>
           <div class="preference-grid">
-            <label>反重力模型<input id="brain-ag-model" type="text" value="${esc(cfg.antigravity_model || "gemini-4-neon")}" placeholder="gemini-4-neon"></label>
+            <label>反重力模型<input id="brain-ag-model" type="text" value="${esc(cfg.antigravity_model || "gemini-2.5-pro")}" placeholder="gemini-2.5-pro"></label>
             <label>思考强度<select id="brain-ag-thinking">${[["minimal","Minimal"],["low","Low"],["medium","Medium（推荐）"],["high","High"]].map(([v,l]) => `<option value="${v}" ${(cfg.antigravity_thinking || "medium") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
             <label>Gemini API Key（留空保留现有密钥）<input id="brain-ag-key" type="password" autocomplete="off" placeholder="${cfg.has_api_key ? esc(cfg.api_key_masked) : "AIza..."}"></label>
           </div>
         </div>
-        <details class="raw-details" style="margin-top:16px"><summary>高级设置：单独指定 RSI 进化引擎或分角色模型</summary>
-          <div class="preference-grid" style="margin-top:12px">
-            <label>RSI 进化引擎<select id="brain-rsi-provider">${[["follow_main","跟随主引擎"],["codex","Codex 本地桥接"],["openai","标准 API"],["antigravity","Antigravity 反重力"]].map(([v,l]) => `<option value="${v}" ${(cfg.rsi_provider || "follow_main") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-            <label>视觉修复模型（VLM 可选）<input id="brain-vision-model" type="text" value="${esc(cfg.vision_model || "")}" placeholder="默认复用主引擎"></label>
-            <label>RSI 专用模型（可选）<input id="brain-rsi-model" type="text" value="${esc(cfg.rsi_model || "")}" placeholder="默认复用主引擎"></label>
+
+        <div class="critic-split-grid">
+          <div class="critic-box">
+            <h3>🔍 观察者大脑（结构与内容对标 · 免费 API）</h3>
+            <p>负责对比 L1 逻辑网 / L2 内容方案与顶会原作的选材、裁表与密度差异。</p>
+            <div class="preference-grid">
+              <label>调用方式<select id="obs-provider">${[["free_api","免费 OpenAI 兼容 API（推荐）"],["codex","复用本机 Codex CLI"],["follow_main","跟随主力大脑"]].map(([v,l]) => `<option value="${v}" ${(cfg.observer_provider || "free_api") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+              <label>免费模型一键切换<select id="obs-preset"><option value="">选择免费预设…</option>${freePresets.map(m => `<option value="${esc(m.id)}" data-url="${esc(m.base_url)}" ${cfg.observer_model === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
+              <label>观察者模型名<input id="obs-model" type="text" value="${esc(cfg.observer_model || "gemini-2.5-flash")}" placeholder="gemini-2.5-flash / Qwen/Qwen2.5-72B-Instruct"></label>
+              <label>观察者 Base URL<input id="obs-url" type="url" value="${esc(cfg.observer_base_url || "https://generativelanguage.googleapis.com/v1beta/openai")}"></label>
+              <label>观察者免费 API Key（留空保留现有）<input id="obs-key" type="password" autocomplete="off" placeholder="${cfg.has_observer_key ? esc(cfg.observer_key_masked) : "AIza... / sk-..."}"></label>
+            </div>
+          </div>
+          <div class="critic-box">
+            <h3>🎨 审美者大脑（视觉看图对标 · 免费多模态 API）</h3>
+            <p>负责把我们的渲染图与顶会原图并排评审，输出可固化的排版与视觉规则。</p>
+            <div class="preference-grid">
+              <label>调用方式<select id="aes-provider">${[["free_api","免费多模态 API（推荐）"],["codex","复用本机 Codex 看图"],["follow_main","跟随主力大脑"]].map(([v,l]) => `<option value="${v}" ${(cfg.aesthetic_provider || "free_api") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+              <label>免费视觉模型切换<select id="aes-preset"><option value="">选择免费视觉预设…</option>${freePresets.filter(m => m.supports_vision).map(m => `<option value="${esc(m.id)}" data-url="${esc(m.base_url)}" ${cfg.aesthetic_model === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
+              <label>审美者视觉模型名<input id="aes-model" type="text" value="${esc(cfg.aesthetic_model || "gemini-2.5-flash")}" placeholder="gemini-2.5-flash / Qwen/Qwen2.5-VL-72B-Instruct"></label>
+              <label>审美者 Base URL<input id="aes-url" type="url" value="${esc(cfg.aesthetic_base_url || "https://generativelanguage.googleapis.com/v1beta/openai")}"></label>
+              <label>审美者免费 API Key（留空保留现有）<input id="aes-key" type="password" autocomplete="off" placeholder="${cfg.has_aesthetic_key ? esc(cfg.aesthetic_key_masked) : "AIza... / sk-..."}"></label>
+            </div>
+          </div>
+        </div>
+
+        <details class="raw-details" style="margin-top:14px"><summary>更多分角色覆写（可选）</summary>
+          <div class="preference-grid" style="margin-top:10px">
+            <label>视觉自检模型（VLM）<input id="brain-vision-model" type="text" value="${esc(cfg.vision_model || "")}" placeholder="默认复用主力大脑"></label>
+            <label>RSI 专用引擎<select id="brain-rsi-provider">${[["follow_main","跟随主引擎"],["codex","Codex 本地桥接"],["openai","标准 API"],["antigravity","Antigravity 反重力"]].map(([v,l]) => `<option value="${v}" ${(cfg.rsi_provider || "follow_main") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+            <label>RSI 专用模型<input id="brain-rsi-model" type="text" value="${esc(cfg.rsi_model || "")}" placeholder="默认复用主引擎"></label>
           </div>
         </details>
-        <div class="save-row"><small>覆盖 5 大专职大脑：叙事 · 美学 · 视觉修复 · 闭卷裁判 · RSI 进化</small><button class="accent-button" type="submit">保存配置</button></div>
+        <div class="save-row"><small>主力创作 · 免费观察者 · 免费审美者三脑解耦，随时独立切换</small><button class="accent-button" type="submit">保存模型配置</button></div>
       </div>
     </form>
     <div id="brain-toast" class="space-toast" role="status" hidden></div>
@@ -2512,11 +2589,29 @@ async function brainSettings() {
   document.querySelectorAll("[data-provider-card]").forEach(card => {
     card.onclick = () => switchProvider(card.dataset.providerCard);
   });
+  $("#brain-codex-preset").onchange = () => {
+    const val = $("#brain-codex-preset").value;
+    if (val) $("#brain-codex-model").value = val;
+  };
   $("#brain-preset").onchange = () => {
     const opt = $("#brain-preset").selectedOptions[0];
     if (opt && opt.value) {
       $("#brain-model").value = opt.value;
       if (opt.dataset.url) $("#brain-base-url").value = opt.dataset.url;
+    }
+  };
+  $("#obs-preset").onchange = () => {
+    const opt = $("#obs-preset").selectedOptions[0];
+    if (opt && opt.value) {
+      $("#obs-model").value = opt.value;
+      if (opt.dataset.url) $("#obs-url").value = opt.dataset.url;
+    }
+  };
+  $("#aes-preset").onchange = () => {
+    const opt = $("#aes-preset").selectedOptions[0];
+    if (opt && opt.value) {
+      $("#aes-model").value = opt.value;
+      if (opt.dataset.url) $("#aes-url").value = opt.dataset.url;
     }
   };
   $("#brain-form").onsubmit = async event => {
@@ -2531,9 +2626,19 @@ async function brainSettings() {
       codex_model: $("#brain-codex-model").value.trim(),
       antigravity_model: $("#brain-ag-model").value.trim(),
       antigravity_thinking: $("#brain-ag-thinking").value,
+      observer_provider: $("#obs-provider").value,
+      observer_model: $("#obs-model").value.trim(),
+      observer_base_url: $("#obs-url").value.trim(),
+      aesthetic_provider: $("#aes-provider").value,
+      aesthetic_model: $("#aes-model").value.trim(),
+      aesthetic_base_url: $("#aes-url").value.trim(),
     };
     const keyVal = (chosen === "antigravity" ? $("#brain-ag-key").value : $("#brain-api-key").value).trim();
     if (keyVal) payload.api_key = keyVal;
+    const obsKey = $("#obs-key").value.trim();
+    if (obsKey) payload.observer_api_key = obsKey;
+    const aesKey = $("#aes-key").value.trim();
+    if (aesKey) payload.aesthetic_api_key = aesKey;
     const toast = $("#brain-toast");
     try {
       const saved = await api("/api/brain/settings", {
