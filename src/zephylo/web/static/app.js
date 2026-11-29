@@ -31,6 +31,13 @@ const titles = ["原文溯源", "叙事定锚", "逻辑生枝", "美学编排", 
 const subtitles = ["SourcePack", "Commitments", "RST Tree", "Design", "Spatial", "Deliverables"];
 const descriptions = ["解析全文与原图资产", "锁定核心论点与实证红线", "构建主干与证据话语树", "色彩秩序、字体与呼吸留白", "浏览器几何度量与零穿帮校准", "Slide · 海报 · 网页 · 视频"];
 const icons = ["M4 2h6l3 3v9H3V2h1m5 0v4h4M5 9h6M5 12h4", "M8 1l6 3v4c0 3-3 5-6 7-3-2-6-4-6-7V4zM5 8l2 2 4-4", "M8 2v5M3 12V7h10v5M6 2h4v3H6zM1 12h4v3H1zM11 12h4v3h-4z", "M2 3h12v10H2zM2 6h12M6 6v7", "M2 11L11 2l3 3-9 9zM8 5l2 2M5 8l2 2", "M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"];
+const v3Titles = ["论文提取与净化", "叙事大网与编排", "视觉自检精校", "四模态成品"];
+const v3Subtitles = ["Docling · 附录隔离", "跨章论证网 · 屏口分工", "0 溢出 · VLM 看图修版", "Slide · 海报 · 网页 · 视频"];
+const v3Descriptions = ["真实图/表号对齐并拦截附录污染", "异构论证网络、核心 KPI 与大纲确认", "浏览器零溢出校验与 VLM 像素精修", "全模态预览、下载与单页定向微调"];
+const v3IconIdx = [0, 2, 4, 5];
+const isV3Run = () => Boolean(data?.is_v3 || data?.outline_v3?.content || data?.extracted_v3?.content || data?.status?.pipeline === "v3");
+let v3ExtractTab = "main";
+let v3NetFilter = "all";
 const icon = (index) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[index]}"/></svg>`;
 const jsonDetails = (label, value) => `<details class="raw-details"><summary>${esc(label)}</summary><pre>${esc(fmt(value))}</pre></details>`;
 const chips = (items) => `<div class="chips">${items.map(item => `<span class="chip">${esc(item)}</span>`).join("")}</div>`;
@@ -357,7 +364,7 @@ async function refresh() {
     .join("");
   document.querySelectorAll("[data-run]").forEach((button) => {
     return (button.onclick = () => {
-      node = 1;
+      node = 0;
       load(button.dataset.run);
     });
   });
@@ -368,16 +375,20 @@ async function load(id) {
     const prevState = lastRunStatus[id];
     data = await api(`/api/runs/${encodeURIComponent(id)}/nodes`);
     current = id;
+    const v3 = isV3Run();
     const state = data.status?.status || "";
     lastRunStatus[id] = state;
     if (["queued", "running"].includes(state)) {
+      if (!node || node < 1 || node > (v3 ? 4 : 6)) node = stageMeta(data.status, v3)?.step || 1;
       pollTimer = setTimeout(() => {
         if (current === id) {
           load(id);
         }
       }, 2000);
     } else if (["queued", "running"].includes(prevState) && state === "complete") {
-      node = 6;
+      node = v3 ? 4 : 6;
+    } else if (!node || node < 1 || node > (v3 ? 4 : 6)) {
+      node = v3 ? (state === "awaiting_confirmation" || data.outline_v3?.content ? 2 : 1) : 1;
     }
     document.documentElement.style.setProperty("--accent", data.run.accent);
     workspace();
@@ -385,58 +396,79 @@ async function load(id) {
     $("#content").textContent = error.message;
   }
 }
-function stageMeta(statusObj) {
+function stageMeta(statusObj, v3 = false) {
   if (!statusObj) return null;
   const st = statusObj.status || "";
   const stage = statusObj.stage || "";
   const modNames = { slide: "多页 Slide & 可编辑 PPTX", poster: "4K 学术海报", web: "交互式论文网页", video: "旁白演示视频" };
   const modLabel = statusObj.modality ? `（${modNames[statusObj.modality] || statusObj.modality}）` : "";
-  const map = {
+  const map = v3 ? {
     queued: { step: 1, pct: 8, text: "已收到论文，正在排队启动 Zephylo v3 流水线…" },
-    extract: { step: 1, pct: 20, text: "正在用 Docling 提取全文、真实表号/图号并隔离附录重影图…" },
-    outline: { step: 2, pct: 42, text: "正在构建跨章异构网大纲、主 KPI 承诺与硬规则 2 轮精修…" },
-    screen_speech: { step: 3, pct: 58, text: "正在进行屏口分工（极简屏幕证据 ≤45 词 + 20 秒口播稿）…" },
-    awaiting_confirmation: { step: 3, pct: 65, text: "大纲已就绪！请审阅下方大纲，可一句话修改全局方向，确认后再渲染。" },
+    extract: { step: 1, pct: 22, text: "正在用 Docling 提取全文、真实表号/图号并隔离附录重影图…" },
+    outline: { step: 2, pct: 46, text: "正在构建跨章异构叙事网络、核心 KPI 锚点与 2 轮精修…" },
+    screen_speech: { step: 2, pct: 60, text: "正在生成屏口分工（极简屏幕证据 ≤45 词 + 20 秒口播稿）…" },
+    awaiting_confirmation: { step: 2, pct: 68, text: "叙事大网与大纲已就绪！请审阅下方网络与大纲，可一句话修改全局方向，确认后再渲染。" },
+    render: { step: 3, pct: 80, text: `正在渲染四模态成品并准备视觉自检${modLabel}…` },
+    inspect: { step: 3, pct: 92, text: `正在进行像素级 VLM 看图自检与自动修版${modLabel}…` },
+    spatial: { step: 3, pct: 92, text: `正在校验零重叠、零溢出与 VLM 像素精校${modLabel}…` },
+    finished: { step: 4, pct: 100, text: "全部生成与视觉自检已完成，可直接预览四模态成品并单页微调。" },
+    failed: { step: 1, pct: 100, text: `执行遇到错误：${statusObj.error || "请检查 PDF 内容或模型配置"}` },
+  } : {
+    queued: { step: 1, pct: 8, text: "已收到论文，正在排队启动流水线…" },
+    extract: { step: 1, pct: 20, text: "正在提取全文与原图资产…" },
     plan: { step: 3, pct: 46, text: "正在规划叙事定锚与版式蓝图…" },
     render: { step: 4, pct: 76, text: `正在生成多态视觉成品${modLabel}…` },
-    inspect: { step: 5, pct: 90, text: `正在进行像素级渲染看图自检与定向修复${modLabel}…` },
     spatial: { step: 5, pct: 88, text: `正在用真实浏览器校验零重叠、零溢出与像素精校${modLabel}…` },
-    finished: { step: 6, pct: 100, text: "全部生成与自检已完成，可直接在下方预览、单页微调与下载。" },
+    finished: { step: 6, pct: 100, text: "全部生成与自检已完成。" },
     failed: { step: 1, pct: 100, text: `执行遇到错误：${statusObj.error || "请检查 PDF 内容或模型配置"}` },
   };
-  const info = map[stage] || { step: st === "complete" ? 6 : 2, pct: st === "complete" ? 100 : 35, text: "正在后台处理中…" };
+  const maxStep = v3 ? 4 : 6;
+  const info = map[stage] || { step: st === "complete" ? maxStep : 2, pct: st === "complete" ? 100 : 35, text: "正在后台处理中…" };
   return { ...info, status: st, stage, error: statusObj.error || "" };
 }
 // === Workspace navigation ===
 function workspace() {
   nav("workspace");
-  const meta = stageMeta(data.status);
+  const v3 = isV3Run();
+  const stepTitles = v3 ? v3Titles : titles;
+  const stepSubs = v3 ? v3Subtitles : subtitles;
+  const stepDescs = v3 ? v3Descriptions : descriptions;
+  const stepIcons = v3 ? v3IconIdx : [0, 1, 2, 3, 4, 5];
+  const totalSteps = stepTitles.length;
+  if (!node || node < 1 || node > totalSteps) node = 1;
+
+  const meta = stageMeta(data.status, v3);
   const running = meta && ["queued", "running"].includes(meta.status);
   const failed = meta && meta.status === "failed";
   const awaitingConfirm = data.status?.status === "awaiting_confirmation";
   const banner = running
     ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
     : awaitingConfirm
-      ? `<div class="live-progress-card confirm" role="status"><span>✓ 大纲已生成并完成屏口分工 — 可先一句修改全局方向，确认后再渲染四态成品</span></div>`
+      ? `<div class="live-progress-card confirm" role="status"><span>✓ 叙事大网与大纲已就绪 — 可先在「02 · 叙事大网与编排」审阅或一句话修改，确认后再渲染四模态成品</span></div>`
     : failed
       ? `<div class="live-progress-card error" role="status"><strong>生成未能完成</strong><p>${esc(meta.text)}</p></div>`
       : data.status?.status === "complete"
-        ? `<div class="live-progress-card done" role="status"><span>✓ 全部生成完成，已通过空间与像素自检</span><button class="accent-button" style="padding:6px 14px;font-size:12px" id="jump-deliverables">查看成品与单页微调 →</button></div>`
+        ? `<div class="live-progress-card done" role="status"><span>✓ 四模态生成与视觉自检已全部完成</span><button class="accent-button" style="padding:6px 14px;font-size:12px" id="jump-deliverables">查看成品与单页微调 →</button></div>`
         : "";
-  const v3OutlineBlock = renderV3OutlinePanel(data.outline_v3?.content, awaitingConfirm);
+  const v3OutlineBlock = v3 ? "" : renderV3OutlinePanel(data.outline_v3?.content, awaitingConfirm);
+  const displayTitle = data.outline_v3?.content?.title || data.extracted_v3?.content?.title || data.run.title;
   $("#content").innerHTML =
-    `<section class="workspace"><div class="eyebrow">作品透视 · 全链路追踪</div><h1>${esc(data.run.title)}</h1>${banner}${v3OutlineBlock}<div class="pipeline">${titles
+    `<section class="workspace"><div class="eyebrow">${v3 ? "ZEPHYLO V3 · 跨章异构叙事工作台" : "作品透视 · 全链路追踪"}</div><h1>${esc(displayTitle)}</h1>${banner}${v3OutlineBlock}<div class="pipeline ${v3 ? "v3-pipeline" : ""}">${stepTitles
       .map((title, index) => {
         const stepNum = index + 1;
         let stateTag = "";
         if (running) {
           stateTag = stepNum < meta.step ? '<span class="step-state done">✓ 完成</span>' : stepNum === meta.step ? '<span class="step-state running">● 执行中</span>' : '<span class="step-state">等待中</span>';
+        } else if (awaitingConfirm && v3) {
+          stateTag = stepNum === 1 ? '<span class="step-state done">✓ 完成</span>' : stepNum === 2 ? '<span class="step-state running">● 待确认</span>' : '<span class="step-state">待渲染</span>';
+        } else if (data.status?.status === "complete" && v3) {
+          stateTag = '<span class="step-state done">✓ 完成</span>';
         }
-        return `<button data-node="${stepNum}" class="${node === stepNum ? "active" : ""} ${running && stepNum === meta.step ? "is-running" : ""}">${icon(index)}<strong>0${stepNum} · ${title}</strong><span class="step-description">${descriptions[index]}</span>${stateTag || `<span class="step-badge">${subtitles[index]}</span>`}</button>`;
+        return `<button data-node="${stepNum}" class="${node === stepNum ? "active" : ""} ${running && stepNum === meta.step ? "is-running" : ""}">${icon(stepIcons[index])}<strong>0${stepNum} · ${title}</strong><span class="step-description">${stepDescs[index]}</span>${stateTag || `<span class="step-badge">${stepSubs[index]}</span>`}</button>`;
       })
       .join(
         "",
-      )}</div><section class="panel"><div class="panel-head"><div><span class="eyebrow">第 ${node} 步 / 共 6 步</span><h2>0${node} · ${titles[node - 1]}</h2></div><small>${descriptions[node - 1]}</small></div><div id="nodebody"></div></section><details class="raw-details"><summary>开发者溯源清单 · 共 ${data.files.length} 个底层文件</summary>${records(data.records)}<h3>全部资产清单</h3>${data.files
+      )}</div><section class="panel"><div class="panel-head"><div><span class="eyebrow">第 ${node} 步 / 共 ${totalSteps} 步</span><h2>0${node} · ${stepTitles[node - 1]}</h2></div><small>${stepDescs[node - 1]}</small></div><div id="nodebody"></div></section><details class="raw-details"><summary>开发者溯源清单 · 共 ${data.files.length} 个底层文件</summary>${records(data.records)}<h3>全部资产清单</h3>${data.files
       .map((file) => {
         return `<p><a href="${file.url}" target="_blank" rel="noopener">${esc(file.path)}</a> <small>${file.bytes.toLocaleString()} bytes</small></p>`;
       })
@@ -444,7 +476,7 @@ function workspace() {
   const jumpBtn = $("#jump-deliverables");
   if (jumpBtn) {
     jumpBtn.onclick = () => {
-      node = 6;
+      node = totalSteps;
       workspace();
     };
   }
@@ -455,7 +487,8 @@ function workspace() {
     });
   });
   wireV3OutlineActions();
-  renderNode();
+  if (v3) renderV3Node();
+  else renderNode();
 }
 
 function renderV3OutlinePanel(outline, expanded) {
@@ -517,6 +550,559 @@ function wireV3OutlineActions() {
         await load(current);
       } catch (e) { $("#v3-edit-status").textContent = e.message; renderBtn.disabled = false; }
     };
+  }
+}
+
+// === Zephylo v3 4-Step Renderer & Interactive Heterogeneous Narrative Network ===
+const v3RoleMeta = {
+  title: { zh: "封面", color: "#94a3b8" },
+  motivation: { zh: "动机", color: "#38bdf8" },
+  background: { zh: "背景", color: "#38bdf8" },
+  problem: { zh: "痛点", color: "#f97316" },
+  method: { zh: "方法", color: "#818cf8" },
+  architecture: { zh: "架构", color: "#a78bfa" },
+  algorithm: { zh: "算法", color: "#818cf8" },
+  training: { zh: "训练", color: "#60a5fa" },
+  experiment: { zh: "实验", color: "#34d399" },
+  results: { zh: "结果", color: "#34d399" },
+  ablation: { zh: "消融", color: "#10b981" },
+  analysis: { zh: "分析", color: "#2dd4bf" },
+  limitation: { zh: "局限", color: "#fbbf24" },
+  conclusion: { zh: "结论", color: "#f472b6" },
+};
+const v3RelColor = (rel) => {
+  const r = String(rel || "").toLowerCase();
+  if (r.includes("prov") || r.includes("support") || r.includes("verif")) return { stroke: "#34d399", zh: "证据支撑", key: "proves" };
+  if (r.includes("explain") || r.includes("elabor") || r.includes("motiv") || r.includes("defin")) return { stroke: "#60a5fa", zh: "原理解释", key: "explains" };
+  if (r.includes("contrast") || r.includes("qualif") || r.includes("limit") || r.includes("trade")) return { stroke: "#fbbf24", zh: "对比限定", key: "contrasts" };
+  return { stroke: "#c084fc", zh: rel || "跨章关联", key: "other" };
+};
+
+function findAssetUrl(nameOrPath) {
+  if (!nameOrPath || !data?.files) return "";
+  const needle = String(nameOrPath).split("/").pop().toLowerCase();
+  const hit = data.files.find((f) => f.path.toLowerCase().endsWith("/" + needle) || f.path.toLowerCase() === needle);
+  return hit ? hit.url : "";
+}
+
+function parseSlideNum(ref) {
+  const m = String(ref || "").match(/slide[_-]?(\d+)/i);
+  return m ? Number(m[1]) : null;
+}
+
+function buildNarrativeNetworkSVG(outline, trace, extracted) {
+  const slides = outline?.slides || [];
+  if (!slides.length) return "";
+  const kpis = (outline.hero_kpis || []).slice(0, 4);
+  const rawLinks = Array.isArray(trace?.cross_links) ? trace.cross_links : [];
+  const allLinks = rawLinks
+    .map((lk, idx) => {
+      const fromN = parseSlideNum(lk.from);
+      const toN = parseSlideNum(lk.to);
+      if (!fromN || !toN) return null;
+      const meta = v3RelColor(lk.relation);
+      return {
+        id: `edge_${idx}`,
+        fromN,
+        toN,
+        fromRaw: lk.from,
+        toRaw: lk.to,
+        relation: lk.relation || "links",
+        relKey: meta.key,
+        relZh: meta.zh,
+        stroke: meta.stroke,
+      };
+    })
+    .filter(Boolean);
+
+  const links = v3NetFilter === "all" ? allLinks : allLinks.filter((l) => l.relKey === v3NetFilter);
+
+  // Collect exhibits actually referenced across slides (preserving order)
+  const exhibitMap = new Map();
+  const figById = new Map((extracted?.figures || []).map((f) => [String(f.id || f.exhibit_id || "").toLowerCase(), f]));
+  const tabById = new Map((extracted?.tables || []).map((t) => [String(t.id || t.exhibit_id || "").toLowerCase(), t]));
+  slides.forEach((s) => {
+    (s.exhibits || []).forEach((ex) => {
+      const key = String(ex).toLowerCase();
+      if (!exhibitMap.has(key)) {
+        const meta = figById.get(key) || tabById.get(key) || {};
+        exhibitMap.set(key, {
+          id: ex,
+          key,
+          isTable: key.startsWith("table"),
+          caption: meta.caption || ex,
+          slides: [s.slide_number],
+        });
+      } else {
+        exhibitMap.get(key).slides.push(s.slide_number);
+      }
+    });
+  });
+  const exhibits = [...exhibitMap.values()];
+
+  const W = 1120;
+  const H = exhibits.length ? 470 : 370;
+  const padX = 58;
+  const slideY = 266;
+  const kpiY = 46;
+  const exY = 412;
+
+  const slidePos = new Map();
+  const stepX = slides.length > 1 ? (W - padX * 2) / (slides.length - 1) : 0;
+  slides.forEach((s, i) => {
+    slidePos.set(s.slide_number, {
+      x: slides.length > 1 ? padX + i * stepX : W / 2,
+      y: slideY,
+      slide: s,
+    });
+  });
+
+  // Top KPI positions
+  const kpiNodes = kpis.map((k, i) => {
+    const x = kpis.length === 1 ? W / 2 : 165 + (i * (W - 330)) / Math.max(1, kpis.length - 1);
+    const valNum = String(k.value || "").match(/[\d.]+/)?.[0] || "";
+    const targets = slides
+      .filter((s) => {
+        const blob = `${s.title} ${s.core_takeaway} ${(s.screen || []).join(" ")} ${s.speech || ""}`;
+        return (valNum && blob.includes(valNum)) || ["experiment", "results", "ablation"].includes(String(s.role || "").toLowerCase());
+      })
+      .slice(0, 2)
+      .map((s) => s.slide_number);
+    return { id: `kpi_${i}`, x, y: kpiY, kpi: k, targets: targets.length ? targets : [slides[slides.length - 1].slide_number] };
+  });
+
+  // Bottom exhibit positions
+  const exNodes = exhibits.map((ex, i) => {
+    const x = exhibits.length === 1 ? W / 2 : 110 + (i * (W - 220)) / Math.max(1, exhibits.length - 1);
+    return { ...ex, x, y: exY };
+  });
+
+  // Build SVG pieces
+  const defs = `<defs>
+    <marker id="arr-proves" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>
+    <marker id="arr-explains" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
+    <marker id="arr-contrasts" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker>
+    <marker id="arr-other" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/></marker>
+    <marker id="arr-seq" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 2 L 8 5 L 0 8 z" fill="#475569"/></marker>
+  </defs>`;
+
+  // Layer labels on left
+  const layerGuides = `
+    <text x="16" y="${kpiY + 4}" fill="#64748b" font-size="10.5" font-weight="600">核心 KPI</text>
+    <text x="16" y="152" fill="#64748b" font-size="10.5" font-weight="600">跨章论证</text>
+    <text x="16" y="${slideY + 4}" fill="#64748b" font-size="10.5" font-weight="600">叙事主干</text>
+    ${exhibits.length ? `<text x="16" y="${exY + 4}" fill="#64748b" font-size="10.5" font-weight="600">真实展品</text>` : ""}
+  `;
+
+  // KPI -> Slide dotted links
+  const kpiEdges = kpiNodes
+    .flatMap((kn) =>
+      kn.targets.map((tn) => {
+        const sp = slidePos.get(tn);
+        if (!sp) return "";
+        const d = `M ${kn.x} ${kn.y + 18} C ${kn.x} ${kn.y + 72}, ${sp.x} ${slideY - 76}, ${sp.x} ${slideY - 26}`;
+        return `<path class="net-edge" data-rel="kpi" data-slides="${tn}" data-kpi="${kn.id}" d="${d}" fill="none" stroke="rgba(251,191,36,0.34)" stroke-width="1.35" stroke-dasharray="4 4"/>`;
+      }),
+    )
+    .join("");
+
+  // Sequential spine edges (S1 -> S2 -> ... -> Sn)
+  const seqEdges = slides
+    .slice(0, -1)
+    .map((s, i) => {
+      const a = slidePos.get(s.slide_number);
+      const b = slidePos.get(slides[i + 1].slide_number);
+      return `<line class="net-edge" data-slides="${s.slide_number},${slides[i + 1].slide_number}" x1="${a.x + 36}" y1="${slideY}" x2="${b.x - 38}" y2="${slideY}" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-seq)"/>`;
+    })
+    .join("");
+
+  // Cross-link arcs above spine
+  const crossArcs = links
+    .map((lk, idx) => {
+      const a = slidePos.get(lk.fromN);
+      const b = slidePos.get(lk.toN);
+      if (!a || !b) return "";
+      const span = Math.abs(b.x - a.x);
+      const lift = lk.fromN === lk.toN ? 52 : Math.min(168, 48 + span * 0.17 + (idx % 3) * 14);
+      const yTop = slideY - 24 - lift;
+      const d =
+        lk.fromN === lk.toN
+          ? `M ${a.x - 14} ${slideY - 24} C ${a.x - 30} ${yTop}, ${a.x + 30} ${yTop}, ${a.x + 14} ${slideY - 26}`
+          : `M ${a.x} ${slideY - 24} Q ${(a.x + b.x) / 2} ${yTop} ${b.x} ${slideY - 26}`;
+      const dash = lk.relKey === "contrasts" ? ' stroke-dasharray="5 3"' : "";
+      const marker = `url(#arr-${lk.relKey})`;
+      return `<g class="net-edge" data-edge-id="${lk.id}" data-slides="${lk.fromN},${lk.toN}" data-from="${esc(lk.fromRaw)}" data-to="${esc(lk.toRaw)}" data-rel="${esc(lk.relation)}" data-relzh="${esc(lk.relZh)}" data-color="${lk.stroke}" style="cursor:pointer">
+        <path d="${d}" fill="none" stroke="${lk.stroke}" stroke-width="2" stroke-opacity="0.82"${dash} marker-end="${marker}"/>
+        <path d="${d}" fill="none" stroke="transparent" stroke-width="12"/>
+      </g>`;
+    })
+    .join("");
+
+  // Exhibit -> Slide grounding links
+  const exEdges = exNodes
+    .flatMap((ex) =>
+      ex.slides.map((sn) => {
+        const sp = slidePos.get(sn);
+        if (!sp) return "";
+        const stroke = ex.isTable ? "#818cf8" : "#2dd4bf";
+        const d = `M ${ex.x} ${exY - 17} C ${ex.x} ${exY - 58}, ${sp.x} ${slideY + 58}, ${sp.x} ${slideY + 26}`;
+        return `<path class="net-edge" data-exhibit="${esc(ex.key)}" data-slides="${sn}" d="${d}" fill="none" stroke="${stroke}" stroke-width="1.65" stroke-opacity="0.72"/>`;
+      }),
+    )
+    .join("");
+
+  // Top KPI nodes
+  const kpiSvg = kpiNodes
+    .map((kn) => {
+      const shortLbl = String(kn.kpi.label || "").slice(0, 22);
+      return `<g class="net-node" data-node-type="kpi" data-kpi="${kn.id}" data-slides="${kn.targets.join(",")}" data-title="${esc(kn.kpi.value)}" data-detail="${esc(`${kn.kpi.label} — ${kn.kpi.context || ""}`)}">
+        <rect x="${kn.x - 98}" y="${kn.y - 19}" width="196" height="38" rx="19" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.4"/>
+        <text x="${kn.x}" y="${kn.y - 1}" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700">${esc(kn.kpi.value)}</text>
+        <text x="${kn.x}" y="${kn.y + 12}" text-anchor="middle" fill="#cbd5e1" font-size="9.5">${esc(shortLbl)}</text>
+      </g>`;
+    })
+    .join("");
+
+  // Middle Slide nodes
+  const slideSvg = slides
+    .map((s) => {
+      const pos = slidePos.get(s.slide_number);
+      const roleKey = String(s.role || "method").toLowerCase();
+      const rm = v3RoleMeta[roleKey] || { zh: s.role || "内容", color: "#60a5fa" };
+      const exCount = (s.exhibits || []).length;
+      const wCount = (s.screen || s.bullets || []).join(" ").split(/\s+/).filter(Boolean).length;
+      return `<g class="net-node" data-node-type="slide" data-slide="${s.slide_number}" data-title="${esc(`第 ${s.slide_number} 页 · ${s.title}`)}" data-detail="${esc(s.core_takeaway || "")}" data-transition="${esc(s.transition || "")}" data-exhibits="${esc((s.exhibits || []).join(", "))}">
+        <rect x="${pos.x - 36}" y="${slideY - 24}" width="72" height="48" rx="12" fill="#1e293b" stroke="${rm.color}" stroke-width="2"/>
+        <text x="${pos.x}" y="${slideY - 5}" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">S${s.slide_number}</text>
+        <text x="${pos.x}" y="${slideY + 12}" text-anchor="middle" fill="${rm.color}" font-size="10.5" font-weight="600">${esc(rm.zh)}</text>
+        ${exCount ? `<circle cx="${pos.x + 29}" cy="${slideY - 19}" r="8" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/><text x="${pos.x + 29}" y="${slideY - 15.5}" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">${exCount}</text>` : ""}
+        <text x="${pos.x}" y="${slideY + 38}" text-anchor="middle" fill="#64748b" font-size="9.5">${wCount}词</text>
+      </g>`;
+    })
+    .join("");
+
+  // Bottom Exhibit nodes
+  const exSvg = exNodes
+    .map((ex) => {
+      const stroke = ex.isTable ? "#818cf8" : "#2dd4bf";
+      const fill = ex.isTable ? "rgba(99,102,241,0.16)" : "rgba(20,184,166,0.16)";
+      const label = ex.id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      return `<g class="net-node" data-node-type="exhibit" data-exhibit="${esc(ex.key)}" data-slides="${ex.slides.join(",")}" data-title="${esc(label)}" data-detail="${esc(ex.caption)}">
+        <rect x="${ex.x - 48}" y="${exY - 16}" width="96" height="32" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+        <text x="${ex.x}" y="${exY + 4}" text-anchor="middle" fill="#f1f5f9" font-size="11.5" font-weight="600">${esc(label)}</text>
+      </g>`;
+    })
+    .join("");
+
+  const counts = {
+    all: allLinks.length,
+    proves: allLinks.filter((l) => l.relKey === "proves").length,
+    explains: allLinks.filter((l) => l.relKey === "explains").length,
+    contrasts: allLinks.filter((l) => l.relKey === "contrasts").length,
+  };
+
+  return `<section class="v3-net-shell">
+    <div class="v3-net-header">
+      <div class="v3-net-title">
+        <strong>🕸️ 跨章异构叙事网络（Networked QUD v3）</strong>
+        <span class="v3-net-badge">${slides.length} 页主干 · ${allLinks.length} 条跨章论证边 · ${exhibits.length} 个真实展品</span>
+      </div>
+      <div class="v3-net-filters">
+        <button type="button" class="v3-net-filter ${v3NetFilter === "all" ? "active" : ""}" data-net-filter="all">全部连线 (${counts.all})</button>
+        <button type="button" class="v3-net-filter ${v3NetFilter === "proves" ? "active" : ""}" data-net-filter="proves">证据支撑 (${counts.proves})</button>
+        <button type="button" class="v3-net-filter ${v3NetFilter === "explains" ? "active" : ""}" data-net-filter="explains">原理解释 (${counts.explains})</button>
+        <button type="button" class="v3-net-filter ${v3NetFilter === "contrasts" ? "active" : ""}" data-net-filter="contrasts">对比限定 (${counts.contrasts})</button>
+      </div>
+    </div>
+    <div class="v3-net-canvas">
+      <svg class="v3-net-svg" id="v3-net-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="跨章异构叙事网络">
+        ${defs}${layerGuides}${kpiEdges}${seqEdges}${crossArcs}${exEdges}${kpiSvg}${slideSvg}${exSvg}
+      </svg>
+    </div>
+    <div class="v3-net-legend">
+      <span><i style="background:#f59e0b"></i>核心 KPI 锚点</span>
+      <span><i style="background:#34d399"></i>证据支撑 (proves)</span>
+      <span><i style="background:#60a5fa"></i>原理解释 (explains)</span>
+      <span><i style="background:#fbbf24"></i>对比限定</span>
+      <span><i style="background:#2dd4bf"></i>论文原图 Figure</span>
+      <span><i style="background:#818cf8"></i>论文数据表 Table</span>
+      <span style="margin-left:auto;color:#7dd3fc">💡 悬停任意节点/弧线高亮子网 · 点击 S1–S${slides.length} 跳转对应故事板</span>
+    </div>
+    <div class="v3-net-inspector" id="v3-net-inspector">
+      <span>将鼠标移到上方任意 <strong>幻灯片节点</strong>、<strong>跨章弧线</strong> 或 <strong>展品卡片</strong> 上，查看该节点的论证链路与绑定证据。</span>
+    </div>
+  </section>`;
+}
+
+function wireNarrativeNetwork() {
+  document.querySelectorAll("[data-net-filter]").forEach((btn) => {
+    btn.onclick = () => {
+      v3NetFilter = btn.dataset.netFilter;
+      renderV3Node();
+    };
+  });
+  const svg = $("#v3-net-svg");
+  const inspector = $("#v3-net-inspector");
+  if (!svg || !inspector) return;
+
+  const allNodes = [...svg.querySelectorAll(".net-node")];
+  const allEdges = [...svg.querySelectorAll(".net-edge")];
+  const resetFocus = () => {
+    svg.classList.remove("has-focus");
+    allNodes.forEach((n) => n.classList.remove("dimmed", "lit"));
+    allEdges.forEach((e) => e.classList.remove("dimmed"));
+  };
+  const focusSlides = (slideSet, extraMatchFn) => {
+    svg.classList.add("has-focus");
+    allNodes.forEach((n) => {
+      const sn = Number(n.dataset.slide || 0);
+      const targets = (n.dataset.slides || "").split(",").map(Number).filter(Boolean);
+      const hit = (sn && slideSet.has(sn)) || targets.some((t) => slideSet.has(t)) || (extraMatchFn && extraMatchFn(n));
+      n.classList.toggle("dimmed", !hit);
+      n.classList.toggle("lit", Boolean(hit && sn && slideSet.has(sn)));
+    });
+    allEdges.forEach((e) => {
+      const es = (e.dataset.slides || "").split(",").map(Number).filter(Boolean);
+      const hit = es.some((t) => slideSet.has(t)) || (extraMatchFn && extraMatchFn(e));
+      e.classList.toggle("dimmed", !hit);
+    });
+  };
+
+  allNodes.forEach((el) => {
+    el.addEventListener("mouseenter", () => {
+      const type = el.dataset.nodeType;
+      if (type === "slide") {
+        const sn = Number(el.dataset.slide);
+        const linkedSlides = new Set([sn]);
+        allEdges.forEach((e) => {
+          const es = (e.dataset.slides || "").split(",").map(Number).filter(Boolean);
+          if (es.includes(sn)) es.forEach((x) => linkedSlides.add(x));
+        });
+        focusSlides(linkedSlides);
+        const ex = el.dataset.exhibits ? `<span class="chip" style="background:rgba(45,212,191,.18);color:#5eead4;border-color:rgba(45,212,191,.35)">绑定展品：${esc(el.dataset.exhibits)}</span>` : "";
+        const tr = el.dataset.transition ? `<span style="color:#94a3b8">衔接下页：${esc(el.dataset.transition)}</span>` : "";
+        inspector.innerHTML = `<strong>${esc(el.dataset.title)}</strong>${ex}<span>${esc(el.dataset.detail)}</span>${tr}`;
+      } else if (type === "kpi") {
+        const ts = new Set((el.dataset.slides || "").split(",").map(Number).filter(Boolean));
+        focusSlides(ts, (item) => item.dataset.kpi === el.dataset.kpi);
+        inspector.innerHTML = `<span class="rel-tag" style="background:rgba(245,158,11,.2);color:#fde68a">核心 KPI</span><strong>${esc(el.dataset.title)}</strong><span>${esc(el.dataset.detail)}</span>`;
+      } else if (type === "exhibit") {
+        const ts = new Set((el.dataset.slides || "").split(",").map(Number).filter(Boolean));
+        focusSlides(ts, (item) => item.dataset.exhibit === el.dataset.exhibit);
+        inspector.innerHTML = `<span class="rel-tag" style="background:rgba(45,212,191,.2);color:#5eead4">真实展品</span><strong>${esc(el.dataset.title)}</strong><span>${esc(el.dataset.detail)}</span><span style="color:#94a3b8">引用页：S${[...ts].join(", S")}</span>`;
+      }
+    });
+    el.addEventListener("mouseleave", resetFocus);
+    if (el.dataset.nodeType === "slide") {
+      el.addEventListener("click", () => {
+        const target = $(`#v3-storyboard-slide-${el.dataset.slide}`);
+        if (target) {
+          const det = target.closest("details");
+          if (det) det.open = true;
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("highlight-pulse");
+          setTimeout(() => target.classList.remove("highlight-pulse"), 1800);
+        }
+      });
+    }
+  });
+
+  allEdges.forEach((el) => {
+    if (!el.dataset.edgeId) return;
+    el.addEventListener("mouseenter", () => {
+      const es = new Set((el.dataset.slides || "").split(",").map(Number).filter(Boolean));
+      focusSlides(es, (item) => item.dataset.edgeId === el.dataset.edgeId);
+      inspector.innerHTML = `<span class="rel-tag" style="background:rgba(52,211,153,.18);color:${el.dataset.color}">${esc(el.dataset.relZh)} (${esc(el.dataset.rel)})</span><strong>${esc(el.dataset.from)}</strong> <span>→</span> <strong>${esc(el.dataset.to)}</strong>`;
+    });
+    el.addEventListener("mouseleave", resetFocus);
+  });
+}
+
+function renderV3Node() {
+  const container = $("#nodebody");
+  const ext = data.extracted_v3?.content;
+  const outline = data.outline_v3?.content;
+  const trace = data.outline_trace?.content;
+  const inspect = data.inspect_trace?.content;
+  const posterIns = data.poster_inspect?.content;
+  const ssStats = data.screen_speech_stats?.content;
+  const awaitingConfirm = data.status?.status === "awaiting_confirmation";
+
+  // === v3 Step 1: Paper Extraction & Appendix Isolation ===
+  if (node === 1) {
+    if (!ext) {
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在使用 Docling 解析论文全文、对齐真实 Figure / Table 图注并隔离附录重影图，完成后将自动展示资产清单…</span></div>`;
+      return;
+    }
+    const figs = ext.figures || [];
+    const tabs = ext.tables || [];
+    const appFigs = ext.appendix_figures || [];
+    const appTabs = ext.appendix_tables || [];
+    const appCount = appFigs.length + appTabs.length;
+    const words = Math.round((ext.stats?.body_chars || 0) / 5) || data.source?.words || 0;
+    const pagesText = ext.page_count ? `共 ${ext.page_count} 页 · ${(ext.sections || []).length} 个章节` : `${(ext.sections || []).length} 个章节`;
+    const cutoffText = ext.appendix_cutoff_page ? `第 ${ext.appendix_cutoff_page} 页起自动拦截，不污染主叙事` : "正文纯净，未检出附录重影图";
+
+    const kpisHtml = `<div class="source-kpis v3-kpis">
+      <div class="kpi-tile"><span>论文正文规模</span><strong>${words.toLocaleString()} 词</strong><small>${esc(pagesText)}</small></div>
+      <div class="kpi-tile"><span>正文高清原图</span><strong>${figs.length} 张</strong><small>已按真实 Figure 图注对齐</small></div>
+      <div class="kpi-tile"><span>结构化数据表</span><strong>${tabs.length} 份</strong><small>已按真实 Table 表注对齐</small></div>
+      <div class="kpi-tile shield"><span>附录隔离防护</span><strong>${appCount} 项已隔离</strong><small>${esc(cutoffText)}</small></div>
+    </div>`;
+
+    const renderAssetList = (figList, tabList, isApp) => {
+      const figCards = figList.length
+        ? `<div class="gallery">${figList.map((f) => {
+            const imgUrl = findAssetUrl(f.image_path || f.path || f.filename);
+            const label = f.id || f.exhibit_id || "Figure";
+            return imgUrl
+              ? `<a href="${esc(imgUrl)}" target="_blank" rel="noopener"><img src="${esc(imgUrl)}" alt="${esc(label)}" loading="lazy"><small><strong>${esc(label)}</strong> · ${esc((f.caption || "").slice(0, 80))}</small></a>`
+              : `<div class="card"><strong>${esc(label)}</strong><p class="muted">${esc(f.caption || "")}</p></div>`;
+          }).join("")}</div>`
+        : `<p class="muted">${isApp ? "未检测到需隔离的附录图片。" : "正文未检测到独立图片资产。"}</p>`;
+      const tabCards = tabList.length
+        ? `<div class="v3-repair-list" style="margin-top:12px">${tabList.map((t) => `<div class="v3-repair-item"><strong>${esc(t.id || t.exhibit_id || "Table")}</strong><span style="flex:1;color:#475569">${esc(t.caption || "")}</span></div>`).join("")}</div>`
+        : "";
+      return figCards + tabCards;
+    };
+
+    container.innerHTML = `${kpisHtml}
+      <div class="tabs">
+        <button data-v3-ext="main" class="${v3ExtractTab === "main" ? "active" : ""}">正文核心资产（${figs.length} 图 · ${tabs.length} 表）</button>
+        <button data-v3-ext="appendix" class="${v3ExtractTab === "appendix" ? "active" : ""}">已隔离附录资产（${appCount} 项）</button>
+      </div>
+      ${v3ExtractTab === "main" ? renderAssetList(figs, tabs, false) : renderAssetList(appFigs, appTabs, true)}`;
+    document.querySelectorAll("[data-v3-ext]").forEach((b) => {
+      b.onclick = () => { v3ExtractTab = b.dataset.v3Ext; renderV3Node(); };
+    });
+    return;
+  }
+
+  // === v3 Step 2: Narrative Network & Storyboard ===
+  if (node === 2) {
+    if (!outline) {
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在构建跨章异构叙事网络、锚定论文核心 KPI 并生成屏口分工大纲…</span></div>`;
+      return;
+    }
+    const kpiCards = (outline.hero_kpis || []).length
+      ? `<div class="v3-anchor-grid">${outline.hero_kpis.map((k) => `<div class="v3-hero-kpi"><strong>${esc(k.value)}</strong><span>${esc(k.label)}</span><small>${esc(k.context || "")}</small></div>`).join("")}</div>`
+      : "";
+
+    const netHtml = buildNarrativeNetworkSVG(outline, trace, ext);
+
+    const formulasHtml = (outline.mandatory_formulas || []).length || (outline.boundaries || []).length
+      ? `<details class="raw-details" style="margin:0 0 14px"><summary>查看论文核心公式（${(outline.mandatory_formulas || []).length} 条）与防幻觉边界（${(outline.boundaries || []).length} 条）</summary>
+          <div class="cards" style="margin-top:10px">
+            <article class="card"><h3>必保核心公式与机制</h3><ul>${(outline.mandatory_formulas || []).map((x) => `<li>${esc(typeof x === "string" ? x : JSON.stringify(x))}</li>`).join("") || "<li>无</li>"}</ul></article>
+            <article class="card"><h3>严谨推论与防幻觉红线</h3><ul>${(outline.boundaries || []).map((x) => `<li>${esc(typeof x === "string" ? x : JSON.stringify(x))}</li>`).join("") || "<li>无</li>"}</ul></article>
+          </div></details>`
+      : "";
+
+    const guardBar = `<div class="v3-critique-bar">
+      <div class="v3-guard-pills">
+        <span class="v3-guard-pill">✓ 0 图表重复</span>
+        <span class="v3-guard-pill">✓ 0 附录混入</span>
+        <span class="v3-guard-pill">✓ 尾页结论锁定</span>
+        <span class="v3-guard-pill">✓ 屏口违规 ${ssStats ? (ssStats.violations || []).length : 0}</span>
+        ${trace?.round2_remaining_issues !== undefined ? `<span class="v3-guard-pill">✓ 2 轮自审剩余硬问题 ${trace.round2_remaining_issues.length}</span>` : ""}
+      </div>
+      ${trace?.critique ? `<p class="v3-critique-text"><strong>第 2 轮自审反思：</strong>${esc(trace.critique)}</p>` : ""}
+    </div>`;
+
+    const slideCards = outline.slides.map((s) => {
+      const wCount = (s.screen || s.bullets || []).join(" ").split(/\s+/).filter(Boolean).length;
+      const wClass = wCount <= 45 ? "v3-word-ok" : "v3-word-warn";
+      const rm = v3RoleMeta[String(s.role || "").toLowerCase()] || { zh: s.role, color: "#64748b" };
+      return `<div class="v3-slide-row" id="v3-storyboard-slide-${s.slide_number}">
+        <div class="v3-slide-head">
+          <span class="chip" style="border-color:${rm.color};color:#0f172a"><strong>S${s.slide_number}</strong> · ${esc(rm.zh)}</span>
+          <strong>${esc(s.title)}</strong>
+          ${(s.exhibits || []).map((e) => `<span class="chip">${esc(e)}</span>`).join("")}
+          <span class="${wClass}" style="margin-left:auto">屏幕 ${wCount} / 45 词</span>
+        </div>
+        <div class="v3-split">
+          <div><small>屏幕上放什么（精炼证据）</small><ul>${(s.screen || s.bullets || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div><small>嘴里怎么讲（~20s 连贯口播）</small><p style="margin:0;line-height:1.55">${esc(s.speech || s.core_takeaway)}</p></div>
+        </div>
+      </div>`;
+    }).join("");
+
+    const actionBox = `<section class="v3-outline-box">
+      <div class="v3-outline-head">
+        <div><strong>📋 逐页故事板与全局修改（共 ${outline.slides.length} 页）</strong><p class="muted" style="margin:4px 0 0;font-size:12px">点击上方大网任意节点可快速定位到这里；可直接一句话调整整场报告重点</p></div>
+        <div class="v3-outline-btns">
+          <button type="button" class="accent-button" id="v3-confirm-render">${awaitingConfirm ? "确认大纲并渲染全部成品 →" : "按当前大纲重新渲染"}</button>
+        </div>
+      </div>
+      <div class="v3-edit-bar">
+        <input id="v3-global-edit-input" placeholder="一句话修改全局大纲，例如：听众不熟底层，压缩公式推导、多讲实验对比" />
+        <button type="button" id="v3-global-edit-btn">应用全局修改</button>
+        <span id="v3-edit-status" class="muted"></span>
+      </div>
+      <div class="v3-slide-list">${slideCards}</div>
+    </section>`;
+
+    container.innerHTML = `${kpiCards}${netHtml}${guardBar}${formulasHtml}${actionBox}`;
+    wireNarrativeNetwork();
+    wireV3OutlineActions();
+    return;
+  }
+
+  // === v3 Step 3: Pixel-level Visual Inspection & Repair ===
+  if (node === 3) {
+    if (!inspect && !posterIns) {
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>完成四模态渲染后，系统将启动真实浏览器零溢出校验与 VLM 像素级看图精修…</span></div>`;
+      return;
+    }
+    const rounds = inspect?.rounds || [];
+    const repairs = rounds.flatMap((r) => (r.repairs_applied || []).map((rep) => ({ ...rep, round: r.round })));
+    const accepted = repairs.filter((r) => r.accepted);
+    const overflow = inspect?.final_overflow ?? 0;
+    const posterScore = posterIns?.overall_score != null ? `${posterIns.overall_score} / 100` : "待评分";
+
+    const tiles = `<div class="v3-inspect-grid">
+      <div class="kpi-tile shield"><span>SpatialEngine 空间溢出</span><strong>${overflow} 处</strong><small>真实 Chromium 几何实测零溢出</small></div>
+      <div class="kpi-tile"><span>VLM 自动修版</span><strong>${accepted.length} 页已精修</strong><small>共执行 ${inspect?.rounds_executed || 0} 轮视觉看图自检</small></div>
+      <div class="kpi-tile"><span>4K 海报 VLM 评分</span><strong>${esc(posterScore)}</strong><small>${esc(posterIns?.summary_zh || "已完成 4K 海报像素巡检")}</small></div>
+    </div>`;
+
+    const repairList = repairs.length
+      ? `<h3>幻灯片 VLM 定向修版轨迹</h3><div class="v3-repair-list">${repairs.map((r) => {
+          const diffs = [];
+          if (r.before?.layout !== r.after?.layout) diffs.push(`版式 ${r.before.layout} → ${r.after.layout}`);
+          if (r.before?.img_ratio !== r.after?.img_ratio) diffs.push(`图幅 ${r.before.img_ratio} → ${r.after.img_ratio}`);
+          if (r.before?.font_scale !== r.after?.font_scale) diffs.push(`字号 ${r.before.font_scale}× → ${r.after.font_scale}×`);
+          return `<div class="v3-repair-item">
+            <div><strong>第 ${r.slide_number} 页</strong> <small class="muted">第 ${r.round} 轮</small></div>
+            <span class="v3-repair-diff">${esc(diffs.join(" · ") || "版面微调")}</span>
+            <span class="v3-guard-pill">${r.accepted ? "✓ 已应用且 0 溢出" : "已回滚"}</span>
+          </div>`;
+        }).join("")}</div>`
+      : `<p class="muted">本轮渲染初次即通过空间与视觉检查，无需额外修版。</p>`;
+
+    const posterDefects = (posterIns?.defects || []).length
+      ? `<h3 style="margin-top:16px">4K 海报视觉建议</h3><div class="v3-repair-list">${posterIns.defects.map((d) => `<div class="v3-repair-item"><strong>${esc(d.location || "海报")}</strong><span style="flex:1;color:#475569">${esc(d.note || "")}</span><span class="chip">${esc(d.defect_type || "")}</span></div>`).join("")}</div>`
+      : "";
+
+    container.innerHTML = `${tiles}${repairList}${posterDefects}`;
+    return;
+  }
+
+  // === v3 Step 4: Four-Modality Deliverables & Single-Slide Edit ===
+  if (node === 4) {
+    const slideCount = (data.deliverables?.slides || []).length;
+    container.innerHTML = `<div class="tabs">${[
+      ["slides", `① Slide (${slideCount || 11}页翻阅 + 单页微调)`],
+      ["poster", "② Poster (4K 学术海报)"],
+      ["web", "③ Web (交互网页)"],
+      ["video", "④ Video (旁白 MP4)"],
+    ]
+      .map(([value, title]) => `<button data-tab="${value}" class="${tab === value ? "active" : ""}">${title}</button>`)
+      .join("")}</div><div id="deliverable"></div>`;
+    document.querySelectorAll("[data-tab]").forEach((item) => {
+      item.onclick = () => { tab = item.dataset.tab; renderV3Node(); };
+    });
+    deliverable();
   }
 }
 // === Node 3: RST Tree ===

@@ -33,9 +33,21 @@ def runs() -> "dict[str, dict[str, Any]]":
     for file_path in sorted((ROOT / "runs").glob("*")):
         if file_path.is_dir():
             metadata = read(file_path / "narrative/metadata.json") or {}
+            outline_v3 = read(file_path / "outline.json") or {}
+            extracted_v3 = read(file_path / "extracted_v3.json") or {}
+            status = read(file_path / "status.json") or {}
+            raw_fname = status.get("filename") or extracted_v3.get("filename") or ""
+            fname_stem = Path(raw_fname).stem if raw_fname else ""
+            title = (
+                outline_v3.get("title")
+                or extracted_v3.get("title")
+                or metadata.get("title")
+                or fname_stem
+                or file_path.name.replace("_", " ")
+            )
             result[file_path.name] = {
                 "id": file_path.name,
-                "title": metadata.get("title", file_path.name.replace("_", " ")),
+                "title": title,
                 "accent": "#0F766E",
                 "roots": {"run": file_path},
             }
@@ -301,10 +313,17 @@ def nodes(run: "dict[str, Any]") -> "dict[str, Any]":
         ],
         "records": records,
         "brain_calls": first(["brain_calls.json"]),
+        "extracted_v3": first(["extracted_v3.json"]),
         "outline_v3": first(["outline.json"]),
+        "outline_trace": first(["outline_trace.json"]),
         "v3_timeline": first(["v3_timeline.json"]),
         "inspect_trace": first(["inspect_trace.json"]),
+        "poster_inspect": first(["poster/poster_inspect.json", "poster_inspect.json"]),
         "screen_speech_stats": first(["screen_speech_stats.json"]),
+        "is_v3": bool(
+            first(["extracted_v3.json", "outline.json", "v3_timeline.json"])
+            or (status and status.get("pipeline") == "v3")
+        ),
         "deliverables": {
             "slides": slides,
             "pptx": asset(["presentation.pptx"]),
