@@ -151,6 +151,40 @@ class Handler(BaseHTTPRequestHandler):
                 "timeline": registry.read(root / "v3_timeline.json") or [],
                 "inspect_trace": registry.read(root / "inspect_trace.json"),
             })
+        v3_exhibit = re.fullmatch(r"/api/v3/runs/([^/]+)/exhibit/([^/]+)", path)
+        if v3_exhibit:
+            run = registry.runs().get(v3_exhibit[1])
+            if not run:
+                return self.json({"error": "Run not found"}, 404)
+            root = run["roots"]["run"]
+            eid = unquote(v3_exhibit[2])
+            # Check copied run/figures/<eid>.png first, then extracted_v3 out_dir
+            direct = (root / "figures" / f"{eid}.png").resolve()
+            img_target: Path | None = direct if direct.is_file() else None
+            if img_target is None:
+                ext_data = registry.read(root / "extracted_v3.json") or {}
+                cache_root = Path(ext_data.get("out_dir") or "").resolve()
+                all_items = (
+                    (ext_data.get("figures") or [])
+                    + (ext_data.get("tables") or [])
+                    + (ext_data.get("appendix_figures") or [])
+                    + (ext_data.get("appendix_tables") or [])
+                )
+                hit = next((x for x in all_items if str(x.get("id")) == eid and x.get("path")), None)
+                if hit and cache_root.is_dir():
+                    cand = (cache_root / hit["path"]).resolve()
+                    if cand.is_relative_to(cache_root) and cand.is_file():
+                        img_target = cand
+            if not img_target:
+                return self.json({"error": "Exhibit image not found"}, 404)
+            raw_bytes = img_target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(img_target)[0] or "image/png")
+            self.send_header("Content-Length", str(len(raw_bytes)))
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.end_headers()
+            self.wfile.write(raw_bytes)
+            return
         match = re.fullmatch(r"/api/runs/([^/]+)/nodes", path)
         if match:
             run = registry.runs().get(match[1])

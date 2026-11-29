@@ -586,26 +586,28 @@ function buildLogicGraphSVG(logic) {
     claims.some((c) => (c.supporting_exhibits || []).includes(ex.exhibit_id)) ||
     (logic.edges || []).some((e) => e.source === ex.exhibit_id || e.target === ex.exhibit_id)
   );
+  // Exact user-selected 5-swatch Morandi Celadon & Warm Oat palette:
+  // #FCF4E0 (暖奶白), #E9F5F3 (浅雾青), #ACD8D5 (粉青), #E2D4AC (暖燕麦), #DDE3EA (云雾蓝灰)
   const catMeta = {
-    problem: { zh: "研究痛点", color: "#f97316" },
-    mechanism: { zh: "核心机制", color: "#818cf8" },
-    benchmark: { zh: "主实验结论", color: "#34d399" },
-    ablation: { zh: "消融洞察", color: "#2dd4bf" },
-    boundary: { zh: "适用边界", color: "#fbbf24" },
+    problem: { zh: "研究痛点", stroke: "#a98e52", fill: "#FCF4E0", ink: "#544421" },
+    mechanism: { zh: "核心机制", stroke: "#64788c", fill: "#DDE3EA", ink: "#2b3947" },
+    benchmark: { zh: "实验结论", stroke: "#488580", fill: "#ACD8D5", ink: "#1d423f" },
+    ablation: { zh: "消融分析", stroke: "#5b9691", fill: "#E9F5F3", ink: "#254f4c" },
+    boundary: { zh: "适用边界", stroke: "#9c844f", fill: "#E2D4AC", ink: "#473b1f" },
   };
   const relMeta = {
-    motivates: { zh: "引出问题", stroke: "#f97316" },
-    explains: { zh: "原理解释", stroke: "#60a5fa" },
-    proves: { zh: "实证支撑", stroke: "#34d399" },
-    qualifies: { zh: "边界限定", stroke: "#fbbf24" },
+    motivates: { zh: "引出问题", stroke: "#b08d48" },
+    explains: { zh: "原理解释", stroke: "#627991" },
+    proves: { zh: "实证支撑", stroke: "#488580" },
+    qualifies: { zh: "边界限定", stroke: "#9c844f" },
   };
 
   const W = 1140;
-  const H = exhibits.length ? 470 : 350;
+  const H = exhibits.length ? 430 : 320;
   const padX = 104;
-  const claimY = 262;
-  const kpiY = 46;
-  const exY = 412;
+  const claimY = 236;
+  const kpiY = 42;
+  const exY = 382;
 
   const claimPos = new Map();
   const stepX = claims.length > 1 ? (W - padX - 54) / (claims.length - 1) : 0;
@@ -614,8 +616,9 @@ function buildLogicGraphSVG(logic) {
   });
 
   const exPos = new Map();
+  const exHalfW = Math.max(28, Math.min(43, Math.floor(((W - 156) / Math.max(1, exhibits.length) - 8) / 2)));
   exhibits.forEach((ex, i) => {
-    const x = exhibits.length === 1 ? W / 2 : 110 + (i * (W - 220)) / Math.max(1, exhibits.length - 1);
+    const x = exhibits.length === 1 ? W / 2 : 108 + (i * (W - 168)) / Math.max(1, exhibits.length - 1);
     exPos.set(ex.exhibit_id, { x, y: exY, ex });
   });
 
@@ -623,30 +626,31 @@ function buildLogicGraphSVG(logic) {
   const edges = v3NetFilter === "all" ? allEdges : allEdges.filter((e) => e.relation === v3NetFilter);
 
   const defs = `<defs>
-    <marker id="lg-motivates" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/></marker>
-    <marker id="lg-explains" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
-    <marker id="lg-proves" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>
-    <marker id="lg-qualifies" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker>
+    <marker id="lg-motivates" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b08d48"/></marker>
+    <marker id="lg-explains" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#627991"/></marker>
+    <marker id="lg-proves" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#488580"/></marker>
+    <marker id="lg-qualifies" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#9c844f"/></marker>
   </defs>`;
 
   const guides = `
-    <text x="16" y="${kpiY + 4}" fill="#64748b" font-size="10.5" font-weight="600">核心指标</text>
-    <text x="16" y="150" fill="#64748b" font-size="10.5" font-weight="600">因果推理</text>
-    <text x="16" y="${claimY + 4}" fill="#64748b" font-size="10.5" font-weight="600">科学主张</text>
-    ${exhibits.length ? `<text x="16" y="${exY + 4}" fill="#64748b" font-size="10.5" font-weight="600">原文展品</text>` : ""}
+    <line x1="84" y1="${claimY}" x2="${W - 30}" y2="${claimY}" stroke="#d5dde5" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="16" y="${kpiY + 4}" fill="#64748b" font-size="11" font-weight="600">核心结果</text>
+    <text x="16" y="138" fill="#64748b" font-size="11" font-weight="600">论证关系</text>
+    <text x="16" y="${claimY + 4}" fill="#64748b" font-size="11" font-weight="600">科学主张</text>
+    ${exhibits.length ? `<text x="16" y="${exY + 4}" fill="#64748b" font-size="11" font-weight="600">原文图表</text>` : ""}
   `;
 
   const kpiSvg = kpis.map((k, i) => {
-    const x = kpis.length === 1 ? W / 2 : 175 + (i * (W - 350)) / Math.max(1, kpis.length - 1);
+    const x = kpis.length === 1 ? W / 2 : 185 + (i * (W - 340)) / Math.max(1, kpis.length - 1);
     const benchClaims = claims.filter((c) => c.category === "benchmark" || c.statement.includes((k.value.match(/[\d.]+/) || [""])[0])).slice(0, 2);
     const lines = benchClaims.map((bc) => {
       const cp = claimPos.get(bc.claim_id);
-      return cp ? `<path class="net-edge" data-claims="${esc(bc.claim_id)}" d="M ${x} ${kpiY + 19} C ${x} ${kpiY + 72}, ${cp.x} ${claimY - 76}, ${cp.x} ${claimY - 26}" fill="none" stroke="rgba(251,191,36,.32)" stroke-width="1.35" stroke-dasharray="4 4"/>` : "";
+      return cp ? `<path class="net-edge" data-claims="${esc(bc.claim_id)}" d="M ${x} ${kpiY + 19} C ${x} ${kpiY + 68}, ${cp.x} ${claimY - 72}, ${cp.x} ${claimY - 25}" fill="none" stroke="#c4b388" stroke-width="1.3" stroke-dasharray="4 4"/>` : "";
     }).join("");
     return `${lines}<g class="net-node" data-node-type="kpi" data-title="${esc(k.value)}" data-detail="${esc(`${k.label} — ${k.context}`)}">
-      <rect x="${x - 102}" y="${kpiY - 19}" width="204" height="38" rx="19" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.4"/>
-      <text x="${x}" y="${kpiY - 1}" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700">${esc(k.value)}</text>
-      <text x="${x}" y="${kpiY + 12}" text-anchor="middle" fill="#cbd5e1" font-size="9.5">${esc(k.label.slice(0, 24))}</text>
+      <rect x="${x - 104}" y="${kpiY - 19}" width="208" height="38" rx="19" fill="#FCF4E0" stroke="#cbb889" stroke-width="1.4"/>
+      <text x="${x}" y="${kpiY - 1}" text-anchor="middle" fill="#2b4c49" font-size="12.5" font-weight="750">${esc(k.value)}</text>
+      <text x="${x}" y="${kpiY + 12}" text-anchor="middle" fill="#6b624c" font-size="9.5">${esc(k.label.slice(0, 25))}</text>
     </g>`;
   }).join("");
 
@@ -657,28 +661,27 @@ function buildLogicGraphSVG(logic) {
     const rm = relMeta[e.relation] || relMeta.proves;
     let d = "";
     if (a.y === claimY && b.y === claimY) {
-      const lift = Math.min(165, 48 + Math.abs(b.x - a.x) * 0.17 + (idx % 3) * 14);
+      const lift = Math.min(148, 44 + Math.abs(b.x - a.x) * 0.15 + (idx % 3) * 12);
       d = `M ${a.x} ${claimY - 24} Q ${(a.x + b.x) / 2} ${claimY - 24 - lift} ${b.x} ${claimY - 26}`;
     } else {
       const sy = a.y > b.y ? a.y - 16 : a.y + 24;
-      const ty = b.y > a.y ? b.y - 16 : b.y + 26;
+      const ty = b.y > a.y ? b.y - 16 : b.y + 25;
       d = `M ${a.x} ${sy} C ${a.x} ${(sy + ty) / 2}, ${b.x} ${(sy + ty) / 2}, ${b.x} ${ty}`;
     }
     const dash = e.relation === "qualifies" ? ' stroke-dasharray="5 3"' : "";
     return `<g class="net-edge" data-edge-id="lg_${idx}" data-claims="${esc(e.source)},${esc(e.target)}" data-from="${esc(e.source)}" data-to="${esc(e.target)}" data-rel="${esc(e.relation)}" data-relzh="${esc(rm.zh)}" data-rationale="${esc(e.rationale || "")}" data-color="${rm.stroke}" style="cursor:pointer">
-      <path d="${d}" fill="none" stroke="${rm.stroke}" stroke-width="2" stroke-opacity="0.85"${dash} marker-end="url(#lg-${e.relation})"/>
+      <path d="${d}" fill="none" stroke="${rm.stroke}" stroke-width="1.75" stroke-opacity="0.68"${dash} marker-end="url(#lg-${e.relation})"/>
       <path d="${d}" fill="none" stroke="transparent" stroke-width="12"/>
     </g>`;
   }).join("");
 
-  // Grounding links from Claim.supporting_exhibits
   const supSvg = claims.flatMap((c) =>
     (c.supporting_exhibits || []).map((eid) => {
       const cp = claimPos.get(c.claim_id);
       const ep = exPos.get(eid);
       if (!cp || !ep) return "";
-      const stroke = ep.ex.kind === "table" ? "#818cf8" : "#2dd4bf";
-      return `<path class="net-edge" data-claims="${esc(c.claim_id)},${esc(eid)}" d="M ${ep.x} ${exY - 16} C ${ep.x} ${exY - 58}, ${cp.x} ${claimY + 58}, ${cp.x} ${claimY + 26}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-opacity="0.7"/>`;
+      const stroke = ep.ex.kind === "table" ? "#7b8fa6" : "#5a9a95";
+      return `<path class="net-edge" data-claims="${esc(c.claim_id)},${esc(eid)}" d="M ${ep.x} ${exY - 16} C ${ep.x} ${exY - 54}, ${cp.x} ${claimY + 54}, ${cp.x} ${claimY + 25}" fill="none" stroke="${stroke}" stroke-width="1.45" stroke-opacity="0.6"/>`;
     })
   ).join("");
 
@@ -686,33 +689,35 @@ function buildLogicGraphSVG(logic) {
     const pos = claimPos.get(c.claim_id);
     const cm = catMeta[c.category] || catMeta.mechanism;
     const exCnt = (c.supporting_exhibits || []).length;
-    return `<g class="net-node" data-node-type="claim" data-claim="${esc(c.claim_id)}" data-title="${esc(`${c.claim_id} · ${cm.zh}`)}" data-detail="${esc(c.statement)}" data-cond="${esc(c.conditions || "")}" data-ex="${esc((c.supporting_exhibits || []).join(", "))}">
-      <rect x="${pos.x - 38}" y="${claimY - 24}" width="76" height="48" rx="12" fill="#1e293b" stroke="${cm.color}" stroke-width="2"/>
-      <text x="${pos.x}" y="${claimY - 5}" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">${esc(c.claim_id)}</text>
-      <text x="${pos.x}" y="${claimY + 12}" text-anchor="middle" fill="${cm.color}" font-size="10" font-weight="600">${esc(cm.zh)}</text>
-      ${exCnt ? `<circle cx="${pos.x + 31}" cy="${claimY - 19}" r="8" fill="#0f766e" stroke="#0f172a" stroke-width="1.5"/><text x="${pos.x + 31}" y="${claimY - 15.5}" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">${exCnt}</text>` : ""}
-      <text x="${pos.x}" y="${claimY + 38}" text-anchor="middle" fill="#64748b" font-size="9.5">${esc(c.source_locator || "")}</text>
+    return `<g class="net-node" data-node-type="claim" data-claim="${esc(c.claim_id)}" data-title="${esc(`${c.claim_id} · ${cm.zh}${c.source_locator ? " (" + c.source_locator + ")" : ""}`)}" data-detail="${esc(c.statement)}" data-cond="${esc(c.conditions || "")}" data-ex="${esc((c.supporting_exhibits || []).join(", "))}">
+      <rect x="${pos.x - 36}" y="${claimY - 23}" width="72" height="46" rx="12" fill="${cm.fill}" stroke="${cm.stroke}" stroke-width="1.6"/>
+      <text x="${pos.x}" y="${claimY - 4}" text-anchor="middle" fill="#2c3539" font-size="13" font-weight="750">${esc(c.claim_id)}</text>
+      <text x="${pos.x}" y="${claimY + 12}" text-anchor="middle" fill="${cm.ink}" font-size="10" font-weight="600">${esc(cm.zh)}</text>
+      ${exCnt ? `<circle cx="${pos.x + 29}" cy="${claimY - 18}" r="7.5" fill="${cm.stroke}"/><text x="${pos.x + 29}" y="${claimY - 14.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${exCnt}</text>` : ""}
     </g>`;
   }).join("");
 
   const exSvg = exhibits.map((ex) => {
     const pos = exPos.get(ex.exhibit_id);
     const isTab = ex.kind === "table";
-    const stroke = isTab ? "#818cf8" : "#2dd4bf";
-    const fill = isTab ? "rgba(99,102,241,0.16)" : "rgba(20,184,166,0.16)";
-    const label = ex.exhibit_id.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
-    return `<g class="net-node" data-node-type="exhibit" data-claim="${esc(ex.exhibit_id)}" data-title="${esc(`${label} (p. ${ex.page})`)}" data-detail="${esc(ex.key_comparison || ex.caption)}" data-cond="${esc(ex.experimental_setup || "")}">
-      <rect x="${pos.x - 46}" y="${exY - 16}" width="92" height="32" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-      <text x="${pos.x}" y="${exY + 4}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">${esc(label)}</text>
+    const stroke = isTab ? "#8899ac" : "#70aba6";
+    const fill = isTab ? "#DDE3EA" : "#E9F5F3";
+    const ink = isTab ? "#344454" : "#26524e";
+    const shortLbl = exhibits.length > 9
+      ? ex.exhibit_id.replace(/^figure_/i, "Fig.").replace(/^table_/i, "Tab.")
+      : ex.exhibit_id.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+    return `<g class="net-node" data-node-type="exhibit" data-claim="${esc(ex.exhibit_id)}" data-title="${esc(`${ex.exhibit_id.toUpperCase()} (第 ${ex.page} 页)`)}" data-detail="${esc(ex.key_comparison || ex.caption)}" data-cond="${esc(ex.experimental_setup || "")}">
+      <rect x="${pos.x - exHalfW}" y="${exY - 15}" width="${exHalfW * 2}" height="30" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/>
+      <text x="${pos.x}" y="${exY + 4}" text-anchor="middle" fill="${ink}" font-size="10.5" font-weight="650">${esc(shortLbl)}</text>
     </g>`;
   }).join("");
 
   const cnt = (r) => allEdges.filter((e) => e.relation === r).length;
-  return `<section class="v3-net-shell">
+  return `<section class="v3-net-shell light-editorial">
     <div class="v3-net-header">
       <div class="v3-net-title">
-        <strong>🕸️ 第 1 层：论文逻辑网（PaperLogicGraph · 与媒介无关的唯一事实底座）</strong>
-        <span class="v3-net-badge">${claims.length} 条科学主张 · ${allEdges.length} 条逻辑边 · ${exhibits.length} 个绑定展品</span>
+        <strong>🕸️ 论文逻辑关系图谱</strong>
+        <span class="v3-net-badge">${claims.length} 条核心主张 · ${allEdges.length} 条论证关联 · ${exhibits.length} 个原文图表</span>
       </div>
       <div class="v3-net-filters">
         <button type="button" class="v3-net-filter ${v3NetFilter === "all" ? "active" : ""}" data-lg-filter="all">全部 (${allEdges.length})</button>
@@ -723,21 +728,20 @@ function buildLogicGraphSVG(logic) {
       </div>
     </div>
     <div class="v3-net-canvas">
-      <svg class="v3-net-svg" id="v3-lg-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="论文逻辑网">
+      <svg class="v3-net-svg" id="v3-lg-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="论文逻辑关系图谱">
         ${defs}${guides}${kpiSvg}${supSvg}${edgeSvg}${claimSvg}${exSvg}
       </svg>
     </div>
     <div class="v3-net-legend">
-      <span><i style="background:#f97316"></i>研究痛点</span>
-      <span><i style="background:#818cf8"></i>核心机制</span>
-      <span><i style="background:#34d399"></i>主实验结论</span>
-      <span><i style="background:#fbbf24"></i>适用边界</span>
-      <span><i style="background:#2dd4bf"></i>原图 Figure</span>
-      <span><i style="background:#6366f1"></i>原表 Table</span>
-      <span style="margin-left:auto;color:#7dd3fc">💡 悬停节点查看主张与同控条件 · 点击 C1–C${claims.length} 定位下方主张卡片</span>
+      <span><i style="background:#FCF4E0;border:1.5px solid #a98e52"></i>研究痛点</span>
+      <span><i style="background:#DDE3EA;border:1.5px solid #64788c"></i>核心机制</span>
+      <span><i style="background:#ACD8D5;border:1.5px solid #488580"></i>实验结论</span>
+      <span><i style="background:#E9F5F3;border:1.5px solid #5b9691"></i>消融分析</span>
+      <span><i style="background:#E2D4AC;border:1.5px solid #9c844f"></i>适用边界</span>
+      <span style="margin-left:auto;color:#52606d">💡 悬停任意色块查看关联证据 · 点击 C1–C${claims.length} 定位下方卡片</span>
     </div>
     <div class="v3-net-inspector" id="v3-lg-inspector">
-      <span><strong>一句话核心突破：</strong>${esc(logic.one_line_breakthrough)}</span>
+      <span><strong>核心突破一句话总结：</strong>${esc(logic.one_line_breakthrough)}</span>
     </div>
   </section>`;
 }
@@ -776,8 +780,8 @@ function wireLogicGraphInteractive() {
           e.classList.toggle("dimmed", !cs.includes(cid));
         });
       }
-      const cond = el.dataset.cond ? `<span class="chip" style="background:rgba(56,189,248,.18);color:#7dd3fc;border-color:rgba(56,189,248,.35)">同控条件：${esc(el.dataset.cond)}</span>` : "";
-      const ex = el.dataset.ex ? `<span class="chip" style="background:rgba(45,212,191,.18);color:#5eead4;border-color:rgba(45,212,191,.35)">证据：${esc(el.dataset.ex)}</span>` : "";
+      const cond = el.dataset.cond ? `<span class="chip" style="background:#f0f9ff;color:#0369a1;border-color:#bae6fd">实验前提：${esc(el.dataset.cond)}</span>` : "";
+      const ex = el.dataset.ex ? `<span class="chip" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0">支撑图表：${esc(el.dataset.ex)}</span>` : "";
       inspector.innerHTML = `<strong>${esc(el.dataset.title)}</strong>${cond}${ex}<span>${esc(el.dataset.detail)}</span>`;
     });
     el.addEventListener("mouseleave", reset);
@@ -795,7 +799,7 @@ function wireLogicGraphInteractive() {
   edges.forEach((el) => {
     if (!el.dataset.edgeId) return;
     el.addEventListener("mouseenter", () => {
-      inspector.innerHTML = `<span class="rel-tag" style="background:rgba(52,211,153,.18);color:${el.dataset.color}">${esc(el.dataset.relZh)} (${esc(el.dataset.rel)})</span><strong>${esc(el.dataset.from)}</strong> → <strong>${esc(el.dataset.to)}</strong><span>${esc(el.dataset.rationale)}</span>`;
+      inspector.innerHTML = `<span class="rel-tag" style="background:#f1f5f9;color:${el.dataset.color};border:1px solid #cbd5e1">${esc(el.dataset.relZh)}</span><strong>${esc(el.dataset.from)}</strong> → <strong>${esc(el.dataset.to)}</strong><span>${esc(el.dataset.rationale)}</span>`;
     });
     el.addEventListener("mouseleave", reset);
   });
@@ -829,11 +833,24 @@ const v3RelColor = (rel) => {
   return { stroke: "#c084fc", zh: rel || "跨章关联", key: "other" };
 };
 
-function findAssetUrl(nameOrPath) {
-  if (!nameOrPath || !data?.files) return "";
-  const needle = String(nameOrPath).split("/").pop().toLowerCase();
-  const hit = data.files.find((f) => f.path.toLowerCase().endsWith("/" + needle) || f.path.toLowerCase() === needle);
-  return hit ? hit.url : "";
+function exhibitImgUrl(eid) {
+  if (!eid || !current) return "";
+  return `/api/v3/runs/${encodeURIComponent(current)}/exhibit/${encodeURIComponent(eid)}`;
+}
+
+function parseMdTablePreview(md, maxRows = 6) {
+  const lines = String(md || "").split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
+  const rows = [];
+  for (const ln of lines) {
+    const cells = ln.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    if (cells.every((c) => /^[:\-\s]*$/.test(c))) continue;
+    rows.push(cells);
+  }
+  if (rows.length < 2) return "";
+  const headers = rows[0].filter((h, i) => i === 0 || h !== "");
+  const w = headers.length;
+  const body = rows.slice(1).filter((r) => r[0] || r.filter(Boolean).length > 1).slice(0, maxRows);
+  return `<div class="ext-tbl-scroll"><table class="ext-md-table"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${headers.map((_, ci) => `<td>${esc(r[ci] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 function parseSlideNum(ref) {
@@ -1182,7 +1199,7 @@ function renderV3Node() {
   // === v3 Step 1: Paper Extraction & Appendix Isolation ===
   if (node === 1) {
     if (!ext) {
-      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在使用 Docling 解析论文全文、对齐真实 Figure / Table 图注并隔离附录重影图，完成后将自动展示资产清单…</span></div>`;
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在使用 Docling 解析论文全文、对齐真实 Figure / Table 图注并隔离附录重影图，完成后将自动展示图文资产…</span></div>`;
       return;
     }
     const figs = ext.figures || [];
@@ -1191,38 +1208,66 @@ function renderV3Node() {
     const appTabs = ext.appendix_tables || [];
     const appCount = appFigs.length + appTabs.length;
     const words = Math.round((ext.stats?.body_chars || 0) / 5) || data.source?.words || 0;
-    const pagesText = ext.page_count ? `共 ${ext.page_count} 页 · ${(ext.sections || []).length} 个章节` : `${(ext.sections || []).length} 个章节`;
-    const cutoffText = ext.appendix_cutoff_page ? `第 ${ext.appendix_cutoff_page} 页起自动拦截，不污染主叙事` : "正文纯净，未检出附录重影图";
+    const pagesText = ext.page_count ? `共 ${ext.page_count} 页 · ${(ext.sections || []).length} 个正文大节` : `${(ext.sections || []).length} 个正文大节`;
+    const cutoffText = ext.appendix_cutoff_page ? `第 ${ext.appendix_cutoff_page} 页起自动拦截，不混入主展示` : "正文纯净，未检出附录干扰图";
+    if (!["figures", "tables", "appendix"].includes(v3ExtractTab)) v3ExtractTab = "figures";
 
     const kpisHtml = `<div class="source-kpis v3-kpis">
       <div class="kpi-tile"><span>论文正文规模</span><strong>${words.toLocaleString()} 词</strong><small>${esc(pagesText)}</small></div>
       <div class="kpi-tile"><span>正文高清原图</span><strong>${figs.length} 张</strong><small>已按真实 Figure 图注对齐</small></div>
-      <div class="kpi-tile"><span>结构化数据表</span><strong>${tabs.length} 份</strong><small>已按真实 Table 表注对齐</small></div>
+      <div class="kpi-tile"><span>结构化数据表</span><strong>${tabs.length} 份</strong><small>同时提取结构化表格与原表截图</small></div>
       <div class="kpi-tile shield"><span>附录隔离防护</span><strong>${appCount} 项已隔离</strong><small>${esc(cutoffText)}</small></div>
     </div>`;
 
-    const renderAssetList = (figList, tabList, isApp) => {
-      const figCards = figList.length
-        ? `<div class="gallery">${figList.map((f) => {
-            const imgUrl = findAssetUrl(f.image_path || f.path || f.filename);
-            const label = f.id || f.exhibit_id || "Figure";
-            return imgUrl
-              ? `<a href="${esc(imgUrl)}" target="_blank" rel="noopener"><img src="${esc(imgUrl)}" alt="${esc(label)}" loading="lazy"><small><strong>${esc(label)}</strong> · ${esc((f.caption || "").slice(0, 80))}</small></a>`
-              : `<div class="card"><strong>${esc(label)}</strong><p class="muted">${esc(f.caption || "")}</p></div>`;
-          }).join("")}</div>`
-        : `<p class="muted">${isApp ? "未检测到需隔离的附录图片。" : "正文未检测到独立图片资产。"}</p>`;
-      const tabCards = tabList.length
-        ? `<div class="v3-repair-list" style="margin-top:12px">${tabList.map((t) => `<div class="v3-repair-item"><strong>${esc(t.id || t.exhibit_id || "Table")}</strong><span style="flex:1;color:#475569">${esc(t.caption || "")}</span></div>`).join("")}</div>`
-        : "";
-      return figCards + tabCards;
-    };
+    const renderFigGrid = (list, emptyMsg) => list.length
+      ? `<div class="ext-fig-grid">${list.map((f) => {
+          const eid = f.id || f.exhibit_id || "";
+          const url = exhibitImgUrl(eid);
+          const niceId = eid.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          return `<article class="ext-fig-card">
+            <a class="ext-fig-thumb" href="${esc(url)}" target="_blank" rel="noopener" title="点击查看高清大图">
+              <img src="${esc(url)}" alt="${esc(niceId)}" loading="lazy">
+            </a>
+            <div class="ext-fig-meta">
+              <div class="ext-fig-top"><strong>${esc(niceId)}</strong><span>第 ${esc(f.page || 1)} 页 · 点击放大 ↗</span></div>
+              <p>${esc(f.caption || "")}</p>
+            </div>
+          </article>`;
+        }).join("")}</div>`
+      : `<p class="muted">${emptyMsg}</p>`;
+
+    const renderTableList = (list) => list.length
+      ? `<div class="ext-table-list">${list.map((t) => {
+          const eid = t.id || t.exhibit_id || "table";
+          const niceId = eid.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          const url = exhibitImgUrl(eid);
+          const htmlTbl = parseMdTablePreview(t.markdown, 6);
+          return `<article class="ext-table-card">
+            <div class="ext-table-head">
+              <div>
+                <span class="chip"><strong>${esc(niceId)}</strong> · 第 ${esc(t.page || 1)} 页</span>
+                ${t.is_ablation ? '<span class="chip" style="background:#fef3c7;color:#92400e">消融实验表</span>' : '<span class="chip" style="background:#ecfdf5;color:#065f46">主实验对比表</span>'}
+              </div>
+              <a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:600">查看原表高清截图 ↗</a>
+            </div>
+            <p class="ext-table-cap">${esc(t.caption || "")}</p>
+            ${htmlTbl || `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(niceId)}" style="max-width:100%;max-height:240px;object-fit:contain"></a>`}
+          </article>`;
+        }).join("")}</div>`
+      : `<p class="muted">正文未检测到独立数据表。</p>`;
+
+    let subBody = "";
+    if (v3ExtractTab === "figures") subBody = renderFigGrid(figs, "正文未检测到独立插图。");
+    else if (v3ExtractTab === "tables") subBody = renderTableList(tabs);
+    else subBody = renderFigGrid([...appFigs, ...appTabs], "未检测到需隔离的附录图表。");
 
     container.innerHTML = `${kpisHtml}
-      <div class="tabs">
-        <button data-v3-ext="main" class="${v3ExtractTab === "main" ? "active" : ""}">正文核心资产（${figs.length} 图 · ${tabs.length} 表）</button>
-        <button data-v3-ext="appendix" class="${v3ExtractTab === "appendix" ? "active" : ""}">已隔离附录资产（${appCount} 项）</button>
+      <div class="tabs" style="margin-bottom:16px">
+        <button type="button" data-v3-ext="figures" class="${v3ExtractTab === "figures" ? "active" : ""}">🖼️ 正文高清原图（${figs.length} 张）</button>
+        <button type="button" data-v3-ext="tables" class="${v3ExtractTab === "tables" ? "active" : ""}">📊 结构化数据表（${tabs.length} 份）</button>
+        <button type="button" data-v3-ext="appendix" class="${v3ExtractTab === "appendix" ? "active" : ""}">🛡️ 已隔离附录图表（${appCount} 项）</button>
       </div>
-      ${v3ExtractTab === "main" ? renderAssetList(figs, tabs, false) : renderAssetList(appFigs, appTabs, true)}`;
+      ${subBody}`;
     document.querySelectorAll("[data-v3-ext]").forEach((b) => {
       b.onclick = () => { v3ExtractTab = b.dataset.v3Ext; renderV3Node(); };
     });
@@ -1233,35 +1278,50 @@ function renderV3Node() {
   if (node === 2) {
     const logic = data.logic_graph?.content;
     if (logic) {
+      const catNames = {
+        problem: { zh: "研究痛点", cls: "cat-problem" },
+        mechanism: { zh: "核心机制", cls: "cat-mechanism" },
+        benchmark: { zh: "实验结论", cls: "cat-benchmark" },
+        ablation: { zh: "消融分析", cls: "cat-ablation" },
+        boundary: { zh: "适用边界", cls: "cat-boundary" },
+      };
       const kpiCards = (logic.hero_kpis || []).length
         ? `<div class="v3-anchor-grid">${logic.hero_kpis.map((k) => `<div class="v3-hero-kpi"><strong>${esc(k.value)}</strong><span>${esc(k.label)}</span><small>${esc(k.context || "")}</small></div>`).join("")}</div>`
         : "";
       const lgSvg = buildLogicGraphSVG(logic);
-      const claimCards = `<div class="v3-slide-list">${(logic.claims || []).map((c) => `
-        <div class="v3-slide-row" id="v3-claim-card-${esc(c.claim_id)}">
-          <div class="v3-slide-head">
-            <span class="chip"><strong>${esc(c.claim_id)}</strong> · ${esc(c.category)}</span>
-            <strong>${esc(c.statement)}</strong>
-            ${(c.supporting_exhibits || []).map((ex) => `<span class="chip">${esc(ex)}</span>`).join("")}
-            ${c.source_locator ? `<small style="margin-left:auto">${esc(c.source_locator)}</small>` : ""}
+      const claimCards = `<div class="lg-claim-grid">${(logic.claims || []).map((c) => {
+        const cm = catNames[c.category] || catNames.mechanism;
+        const exLinks = (c.supporting_exhibits || []).map((exId) => {
+          const nice = exId.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+          return `<a class="lg-ex-chip" href="${esc(exhibitImgUrl(exId))}" target="_blank" rel="noopener">📎 ${esc(nice)} ↗</a>`;
+        }).join("");
+        return `<article class="lg-claim-card" id="v3-claim-card-${esc(c.claim_id)}">
+          <div class="lg-claim-top">
+            <span class="lg-cid">${esc(c.claim_id)}</span>
+            <span class="lg-cat ${cm.cls}">${cm.zh}</span>
+            ${c.source_locator ? `<span class="lg-loc">${esc(c.source_locator)}</span>` : ""}
           </div>
-          ${c.conditions ? `<p style="margin:4px 0 0;font-size:12.5px;color:#0f766e"><strong>同控实验条件 / 前提：</strong>${esc(c.conditions)}</p>` : ""}
-        </div>`).join("")}</div>`;
-      const formulasHtml = `<details class="raw-details" style="margin:14px 0"><summary>查看必保核心公式（${(logic.mandatory_formulas || []).length} 条）与严谨边界红线（${(logic.boundaries || []).length} 条）</summary>
+          <p class="lg-statement">${esc(c.statement)}</p>
+          ${(c.conditions || exLinks) ? `<div class="lg-claim-foot">
+            ${exLinks ? `<div class="lg-ex-row">${exLinks}</div>` : ""}
+            ${c.conditions ? `<div class="lg-cond-note"><strong>前提条件：</strong>${esc(c.conditions)}</div>` : ""}
+          </div>` : ""}
+        </article>`;
+      }).join("")}</div>`;
+      const formulasHtml = `<details class="raw-details" style="margin:16px 0"><summary>展开查看：论文核心公式（${(logic.mandatory_formulas || []).length} 条）与严谨边界说明（${(logic.boundaries || []).length} 条）</summary>
         <div class="cards" style="margin-top:10px">
           <article class="card"><h3>核心公式与机制</h3><ul>${(logic.mandatory_formulas || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>无</li>"}</ul></article>
-          <article class="card"><h3>适用边界与防幻觉红线</h3><ul>${(logic.boundaries || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>无</li>"}</ul></article>
+          <article class="card"><h3>适用边界与局限</h3><ul>${(logic.boundaries || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>无</li>"}</ul></article>
         </div></details>`;
-      container.innerHTML = `${kpiCards}${lgSvg}${formulasHtml}<section class="v3-outline-box"><div class="v3-outline-head"><div><strong>📌 科学主张与证据绑定清单（共 ${(logic.claims || []).length} 条，无任何媒介偏置）</strong><p class="muted" style="margin:4px 0 0;font-size:12px">一篇论文仅构建一次逻辑网；所有 PPT、海报与网页方案均从此底座溯源</p></div><div class="v3-outline-btns"><button type="button" class="accent-button" id="v3-goto-step3">进入第 3 步：查看三媒介内容方案 →</button></div></div>${claimCards}</section>`;
+      container.innerHTML = `${kpiCards}${lgSvg}<section class="lg-claims-section"><div class="v3-outline-head" style="margin-bottom:14px"><div><h3 style="margin:0;font-size:17px">📌 核心科学主张卡片（共 ${(logic.claims || []).length} 条）</h3><p class="muted" style="margin:4px 0 0;font-size:12.5px">每张卡片记录「核心判断 + 支撑图表 + 成立前提」，后续 PPT、海报、网页均从这里取用素材</p></div><div class="v3-outline-btns"><button type="button" class="accent-button" id="v3-goto-step3">下一步：查看与调整三套展示方案 →</button></div></div>${claimCards}</section>${formulasHtml}`;
       wireLogicGraphInteractive();
       const go3 = $("#v3-goto-step3");
       if (go3) go3.onclick = () => { node = 3; workspace(); };
       return;
     }
 
-    // Fallback for earlier v3 runs that only have `outline_v3`
     if (!outline) {
-      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在构建与媒介无关的「论文逻辑网」（主张 · 证据 · 同控条件 · 边界）…</span></div>`;
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在提炼论文核心主张、绑定图表证据与实验条件…</span></div>`;
       return;
     }
     const kpiCards = (outline.hero_kpis || []).length
@@ -1272,49 +1332,59 @@ function renderV3Node() {
     return;
   }
 
-  // === Step 3: Layer 2 — Unified ContentPlanner (SlidePlan / PosterPlan / WebPlan) ===
+  // === Step 3: Layer 2 — Clear, Visual, Guided Multi-Medium Content Planner ===
   if (node === 3) {
     const cp = data.content_plan?.content;
     if (!cp && !outline) {
-      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在运行内容规划器，按 PPT、海报、网页各自的认知契约并行生成三份专属展示方案…</span></div>`;
+      container.innerHTML = `<div class="v3-loading-box"><span class="live-dot"></span><span>正在按 PPT、海报、网页各自的阅读习惯编排三套展示方案…</span></div>`;
       return;
     }
 
-    const renderSliceBadge = (ts) => {
-      if (!ts || !ts.table_id) return "";
-      const rows = (ts.row_selectors || []).join(", ") || "自动核心对比行";
-      const cond = ts.condition_note ? ` · 条件：${ts.condition_note}` : "";
-      return `<div class="v3-slice-pill">✂️ 原表索引切片 <strong>${esc(ts.table_id)}</strong>（精选行：${esc(rows)}${esc(cond)}）</div>`;
+    const renderThumbStrip = (ids) => {
+      const clean = (ids || []).filter(Boolean);
+      if (!clean.length) return "";
+      return `<div class="plan-thumbs">${clean.map((eid) => {
+        const url = exhibitImgUrl(eid);
+        const lbl = eid.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        return `<a class="plan-thumb" href="${esc(url)}" target="_blank" rel="noopener" title="点击查看 ${esc(lbl)} 原图"><img src="${esc(url)}" alt="${esc(lbl)}" loading="lazy"><span>${esc(lbl)}</span></a>`;
+      }).join("")}</div>`;
     };
 
-    const actionHeader = `<section class="v3-outline-box" style="margin-top:0">
-      <div class="v3-outline-head">
-        <div>
-          <strong>🧭 第 2 层：内容规划器（同一份逻辑网 → 三种媒介认知方案）</strong>
-          <p class="muted" style="margin:4px 0 0;font-size:12px">规划器只决定「讲什么、选哪几行数据、配什么前提条件」，绝不手抄篡改原表数字；支持单独微调某一媒介方案</p>
-        </div>
-        <div class="v3-outline-btns">
-          <button type="button" class="accent-button" id="v3-confirm-render">${awaitingConfirm ? "确认方案并启动独立排版 →" : "按当前方案重新排版"}</button>
-        </div>
-      </div>
-      <div class="v3-edit-bar">
-        <select id="v3-replan-medium" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;font-weight:600">
-          <option value="all">同步重编全部三份方案</option>
-          <option value="poster" ${v3PlanTab === "poster" ? "selected" : ""}>仅重编：海报方案 (~10s)</option>
-          <option value="slide" ${v3PlanTab === "slide" ? "selected" : ""}>仅重编：PPT 讲稿方案 (~12s)</option>
-          <option value="web" ${v3PlanTab === "web" ? "selected" : ""}>仅重编：网页方案 (~10s)</option>
-        </select>
-        <input id="v3-global-edit-input" placeholder="输入内容调整指令，例如：把重点放在消融实验和参数效率对比上，精简背景铺垫" />
-        <button type="button" id="v3-global-edit-btn">应用规划修改</button>
-        <span id="v3-edit-status" class="muted"></span>
-      </div>
-    </section>`;
+    const renderSliceBadge = (ts) => {
+      if (!ts || !ts.table_id) return "";
+      const rows = (ts.row_selectors || []).join(" vs ") || "核心对比行";
+      const cond = ts.condition_note ? `（${ts.condition_note}）` : "";
+      return `<div class="v3-slice-pill">📊 从原表 <strong>${esc(ts.table_id.toUpperCase())}</strong> 精选对比行：${esc(rows)} ${esc(cond)}</div>`;
+    };
+
+    const quickPresets = {
+      poster: [
+        "更突出主实验数据对比，精简背景文字",
+        "减少每块文字字数，给核心架构图留更大空间",
+        "增加消融实验的关键发现对比",
+        "把标题和要点改得更直白易懂",
+      ],
+      slide: [
+        "少放复杂公式，多用直觉和实验对比讲清楚",
+        "精简为 8 页组会快讲版本",
+        "增加实验与消融分析的页数比重",
+        "加强前后页之间的提问与回答衔接",
+      ],
+      web: [
+        "首屏导语写得更通俗，让跨学科读者 10 秒看懂",
+        "在实验章节补充更详细的对比解读",
+        "强化方法局限性与适用边界说明",
+      ],
+    }[v3PlanTab] || [];
+
+    const roleZhMap = {
+      intro: "开场引入", background: "研究背景", method: "核心方法", experiments: "主实验结果",
+      ablation: "消融验证", limitations: "局限与边界", conclusion: "总结带走",
+      motivation: "研究动机", formulation: "核心机制", benchmark: "定量对比",
+    };
 
     if (!cp && outline) {
-      // Legacy v3 fallback: show slide storyboard
-      const cards = outline.slides.map((s) => `<div class="v3-slide-row"><div class="v3-slide-head"><span class="chip">第 ${s.slide_number} 页 · ${esc(s.role)}</span><strong>${esc(s.title)}</strong></div><div class="v3-split"><div><small>屏幕证据</small><ul>${(s.screen || s.bullets || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div><small>口播稿</small><p style="margin:0">${esc(s.speech || s.core_takeaway)}</p></div></div></div>`).join("");
-      container.innerHTML = `${actionHeader}<div class="v3-slide-list">${cards}</div>`;
-      wireV3OutlineActions();
+      container.innerHTML = `<p class="muted">旧版大纲记录，共 ${outline.slides.length} 页。</p>`;
       return;
     }
 
@@ -1322,84 +1392,139 @@ function renderV3Node() {
     const pp = cp.poster_plan;
     const wp = cp.web_plan;
 
-    const tabsHtml = `<div class="tabs" style="margin:14px 0">
-      <button type="button" data-plan-tab="poster" class="${v3PlanTab === "poster" ? "active" : ""}">🖼️ 海报方案 PosterPlan（自洽驻足扫描 · ${(pp.evidence_blocks || []).length + 1} 板块）</button>
-      <button type="button" data-plan-tab="slide" class="${v3PlanTab === "slide" ? "active" : ""}">📊 PPT 方案 SlidePlan（线性递进+口播 · ${(sp.slides || []).length} 页，兼供视频）</button>
-      <button type="button" data-plan-tab="web" class="${v3PlanTab === "web" ? "active" : ""}">🌐 网页方案 WebPlan（首屏速览+深读折叠 · ${(wp.sections || []).length} 章）</button>
+    const mediumCardsHtml = `<div class="plan-medium-cards" role="tablist">
+      <button type="button" data-plan-tab="poster" class="plan-med-card ${v3PlanTab === "poster" ? "active" : ""}">
+        <span class="pm-icon">🖼️</span>
+        <div><strong>学术海报方案</strong><small>共 ${(pp.evidence_blocks || []).length + 1} 大板块 · 路人驻足 30 秒看懂</small></div>
+      </button>
+      <button type="button" data-plan-tab="slide" class="plan-med-card ${v3PlanTab === "slide" ? "active" : ""}">
+        <span class="pm-icon">📊</span>
+        <div><strong>汇报 PPT 方案（含视频讲稿）</strong><small>共 ${(sp.slides || []).length} 页 · 台上逐页递进讲述</small></div>
+      </button>
+      <button type="button" data-plan-tab="web" class="plan-med-card ${v3PlanTab === "web" ? "active" : ""}">
+        <span class="pm-icon">🌐</span>
+        <div><strong>交互网页方案</strong><small>共 ${(wp.sections || []).length} 个章节 · 先看概览再展开完整大表</small></div>
+      </button>
     </div>`;
+
+    const curMedLabel = { poster: "海报方案", slide: "PPT 方案", web: "网页方案" }[v3PlanTab];
+    const guideEditBar = `<section class="planner-guide-box">
+      <div class="planner-guide-top">
+        <div>
+          <strong>✏️ 想调整当前「${curMedLabel}」的讲法或选材？</strong>
+          <small>点选下方快捷方向，或用大白话输入你想怎么改（直接基于逻辑网重编，约 10 秒完成，无需重读论文）</small>
+        </div>
+        <button type="button" class="accent-button" id="v3-confirm-render">${awaitingConfirm ? "方案满意，开始生成成品 →" : "按最新方案更新成品 →"}</button>
+      </div>
+      <div class="preset-row">
+        <span>快捷微调：</span>
+        ${quickPresets.map((p) => `<button type="button" class="preset-chip" data-preset="${esc(p)}">＋ ${esc(p)}</button>`).join("")}
+      </div>
+      <div class="v3-edit-bar" style="margin-bottom:0">
+        <select id="v3-replan-medium" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;font-weight:600">
+          <option value="poster" ${v3PlanTab === "poster" ? "selected" : ""}>只改：海报方案</option>
+          <option value="slide" ${v3PlanTab === "slide" ? "selected" : ""}>只改：PPT 方案</option>
+          <option value="web" ${v3PlanTab === "web" ? "selected" : ""}>只改：网页方案</option>
+          <option value="all">同时重编三套方案</option>
+        </select>
+        <input id="v3-global-edit-input" placeholder="点上方快捷标签，或输入你的要求（例如：第三部分换成消融实验图）…" />
+        <button type="button" id="v3-global-edit-btn">立即重编方案</button>
+        <span id="v3-edit-status" class="muted"></span>
+      </div>
+    </section>`;
 
     let bodyHtml = "";
     if (v3PlanTab === "poster") {
       const hv = pp.hero_visual || {};
-      const blocks = (pp.evidence_blocks || []).map((b) => `
-        <div class="v3-slide-row">
-          <div class="v3-slide-head">
-            <span class="chip"><strong>${esc(b.block_id)}</strong> · ${esc(b.role)}</span>
-            <strong>${esc(b.title)}</strong>
-            ${b.figure_id ? `<span class="chip">配图：${esc(b.figure_id)}</span>` : ""}
-            ${(b.claim_ids || []).map((cid) => `<span class="chip" style="background:#f0fdf4;color:#166534">溯源 ${esc(cid)}</span>`).join("")}
-            ${b.condition_badge ? `<span class="v3-word-ok" style="margin-left:auto">同控条件：${esc(b.condition_badge)}</span>` : ""}
+      const blocks = (pp.evidence_blocks || []).map((b, idx) => {
+        const figIds = [b.figure_id, b.table_slice?.table_id].filter(Boolean);
+        return `<article class="plan-clean-card">
+          <div class="plan-card-main">
+            <div class="plan-card-head">
+              <span class="plan-step-num">板块 ${idx + 1}</span>
+              <span class="plan-role-tag">${esc(roleZhMap[b.role] || b.role)}</span>
+              ${b.condition_badge ? `<span class="plan-cond-tag">实验设置：${esc(b.condition_badge)}</span>` : ""}
+            </div>
+            <h4>${esc(b.title)}</h4>
+            ${renderSliceBadge(b.table_slice)}
+            <ul class="plan-clean-list">${(b.points || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+            ${b.scope_note ? `<div class="plan-scope-line">⚠️ 边界说明：${esc(b.scope_note)}</div>` : ""}
           </div>
-          ${renderSliceBadge(b.table_slice)}
-          <ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:#1e293b">${(b.points || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-          ${b.scope_note ? `<p style="margin:6px 0 0;font-size:12px;color:#b45309"><strong>严谨边界：</strong>${esc(b.scope_note)}</p>` : ""}
-        </div>`).join("");
+          ${renderThumbStrip(figIds)}
+        </article>`;
+      }).join("");
+
       bodyHtml = `
-        <div class="v3-critique-bar">
-          <p class="v3-critique-text"><strong>海报核心主张（30 秒无人讲解自洽）：</strong>${esc(pp.headline_thesis)}</p>
+        <div class="plan-summary-banner">
+          <strong>🎯 海报总论点：</strong>${esc(pp.headline_thesis)}
         </div>
-        <div class="v3-slide-row" style="border-color:#0f766e;background:#f0fdfa;margin-bottom:10px">
-          <div class="v3-slide-head">
-            <span class="v3-guard-pill">★ 全场视觉中心 Hero Visual</span>
-            <strong>${esc(hv.title || "")}</strong>
-            ${hv.figure_id ? `<span class="chip">主图：${esc(hv.figure_id)}</span>` : ""}
-            ${hv.secondary_figure_id ? `<span class="chip">副图：${esc(hv.secondary_figure_id)}</span>` : ""}
+        <article class="plan-clean-card hero-highlight">
+          <div class="plan-card-main">
+            <div class="plan-card-head">
+              <span class="plan-step-num hero">核心主视觉区（占最大版面）</span>
+            </div>
+            <h4>${esc(hv.title || "")}</h4>
+            <ul class="plan-clean-list">${(hv.mechanism_points || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
           </div>
-          <ul style="margin:6px 0 0;padding-left:18px;font-size:13px">${(hv.mechanism_points || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-        </div>
-        <div class="v3-slide-list">${blocks}</div>`;
+          ${renderThumbStrip([hv.figure_id, hv.secondary_figure_id])}
+        </article>
+        <div class="plan-grid-2col">${blocks}</div>`;
     } else if (v3PlanTab === "slide") {
-      bodyHtml = `<div class="v3-slide-list">${(sp.slides || []).map((s) => {
-        const wCount = (s.screen || []).join(" ").split(/\s+/).filter(Boolean).length;
-        return `<div class="v3-slide-row">
-          <div class="v3-slide-head">
-            <span class="chip"><strong>第 ${s.slide_number} 页</strong> · ${esc(s.role)}</span>
-            <strong>${esc(s.title)}</strong>
-            ${(s.exhibits || []).map((e) => `<span class="chip">${esc(e)}</span>`).join("")}
-            ${(s.claim_ids || []).map((cid) => `<span class="chip" style="background:#f0fdf4;color:#166534">溯源 ${esc(cid)}</span>`).join("")}
-            <span class="v3-word-ok" style="margin-left:auto">屏幕 ${wCount} 词</span>
-          </div>
-          ${renderSliceBadge(s.table_slice)}
-          <div class="v3-split" style="margin-top:6px">
-            <div><small>投屏证据（让听众看清）</small><ul>${(s.screen || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-            <div><small>口播推理（供讲者与视频配音）</small><p style="margin:0;line-height:1.55">${esc(s.speech)}</p></div>
-          </div>
-        </div>`;
-      }).join("")}</div>`;
+      const roleCounts = {};
+      (sp.slides || []).forEach((s) => { const k = roleZhMap[s.role] || s.role; roleCounts[k] = (roleCounts[k] || 0) + 1; });
+      const flowStr = Object.entries(roleCounts).map(([k, v]) => `${k} (${v}页)`).join(" → ");
+      bodyHtml = `
+        <div class="plan-summary-banner">
+          <strong>🧭 整场汇报节奏：</strong>${esc(flowStr)}
+        </div>
+        <div class="plan-slide-stack">${(sp.slides || []).map((s) => `
+          <article class="plan-clean-card">
+            <div class="plan-card-main">
+              <div class="plan-card-head">
+                <span class="plan-step-num">第 ${s.slide_number} 页</span>
+                <span class="plan-role-tag">${esc(roleZhMap[s.role] || s.role)}</span>
+              </div>
+              <h4>${esc(s.title)}</h4>
+              ${renderSliceBadge(s.table_slice)}
+              <ul class="plan-clean-list">${(s.screen || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+              <details class="speech-fold">
+                <summary>🎙️ 查看本页配套口播讲稿（约 20 秒）</summary>
+                <p>${esc(s.speech)}</p>
+              </details>
+            </div>
+            ${renderThumbStrip(s.exhibits)}
+          </article>`).join("")}</div>`;
     } else {
       bodyHtml = `
-        <div class="v3-critique-bar">
-          <p class="v3-critique-text"><strong>首屏 10 秒速览（TL;DR）：</strong>${esc(wp.tldr)} ${wp.hero_figure_id ? `· 首屏主图：<code>${esc(wp.hero_figure_id)}</code>` : ""}</p>
+        <div class="plan-summary-banner">
+          <strong>⚡ 网页首屏 10 秒导语：</strong>${esc(wp.tldr)}
         </div>
-        <div class="v3-slide-list">${(wp.sections || []).map((sec) => `
-          <div class="v3-slide-row">
-            <div class="v3-slide-head">
-              <span class="chip">导航：<strong>${esc(sec.nav_label)}</strong></span>
-              <strong>${esc(sec.title)}</strong>
-              ${(sec.figure_ids || []).map((f) => `<span class="chip">${esc(f)}</span>`).join("")}
-              ${(sec.source_pages || []).length ? `<small style="margin-left:auto">原文 p. ${sec.source_pages.join(", ")}</small>` : ""}
+        <div class="plan-slide-stack">${(wp.sections || []).map((sec, idx) => `
+          <article class="plan-clean-card">
+            <div class="plan-card-main">
+              <div class="plan-card-head">
+                <span class="plan-step-num">章节 ${idx + 1} · ${esc(sec.nav_label)}</span>
+                ${(sec.source_pages || []).length ? `<span class="plan-cond-tag">对应原文第 ${sec.source_pages.join(", ")} 页</span>` : ""}
+              </div>
+              <h4>${esc(sec.title)}</h4>
+              <p style="margin:4px 0 8px;color:#334155;font-size:14px">${esc(sec.summary_lead)}</p>
+              ${renderSliceBadge(sec.highlight_table_slice)}
+              <ul class="plan-clean-list">${(sec.key_points || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+              ${(sec.full_table_ids || []).length ? `<div class="plan-scope-line" style="color:#0f766e;background:#f0fdfa">📂 底部可展开抽屉：附带完整原始数据表 ${esc(sec.full_table_ids.join(", ").toUpperCase())}</div>` : ""}
             </div>
-            ${renderSliceBadge(sec.highlight_table_slice)}
-            <div class="v3-split" style="margin-top:6px">
-              <div><small>外层：2 分钟主干速览</small><p style="margin:0 0 6px">${esc(sec.summary_lead)}</p><ul>${(sec.key_points || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>
-              <div><small>内层：审稿人折叠抽屉（完整原表 ${(sec.full_table_ids || []).join(", ") || "无"}）</small><ul>${(sec.deep_dive_notes || []).map((n) => `<li>${esc(n)}</li>`).join("") || "<li>保留完整原表供深度核查</li>"}</ul></div>
-            </div>
-          </div>`).join("")}</div>`;
+            ${renderThumbStrip([...(sec.figure_ids || []), ...(sec.full_table_ids || []).slice(0, 1)])}
+          </article>`).join("")}</div>`;
     }
 
-    container.innerHTML = `${actionHeader}${tabsHtml}${bodyHtml}`;
+    container.innerHTML = `${mediumCardsHtml}${guideEditBar}${bodyHtml}`;
     document.querySelectorAll("[data-plan-tab]").forEach((btn) => {
       btn.onclick = () => { v3PlanTab = btn.dataset.planTab; renderV3Node(); };
+    });
+    document.querySelectorAll("[data-preset]").forEach((chip) => {
+      chip.onclick = () => {
+        const inp = $("#v3-global-edit-input");
+        if (inp) { inp.value = chip.dataset.preset; inp.focus(); }
+      };
     });
     wireV3OutlineActions();
     return;
@@ -1736,84 +1861,180 @@ function deliverable() {
   }
   const pptxLink =
     tab === "slides" && deliverables.pptx
-      ? `　<a class="accent-button" style="padding:5px 12px;font-size:12px;text-decoration:none" href="${esc(deliverables.pptx)}" download>下载可编辑 .pptx ↓</a>`
+      ? `<a class="dl-pill primary" href="${esc(deliverables.pptx)}" download>下载可编辑 .pptx ↓</a>`
       : "";
-  container.innerHTML = `<p><a href="${url}" target="_blank" rel="noopener">在新窗口打开 ↗</a>　<a href="${url}" download>下载 ↓</a>${pptxLink}</p>`;
+
   if (tab === "slides") {
-    container.innerHTML += `<div class="tabs"><button id="prev" aria-label="上一页">←</button><span>${slide + 1} / ${deliverables.slides.length}</span><button id="next" aria-label="下一页">→</button></div><iframe class="viewer" title="Slide preview" sandbox="allow-scripts allow-same-origin" src="${url}"></iframe>`;
+    const canEdit = Boolean(data.outline_v3?.content && !staticMode);
+    const slidePresets = ["精简本页文字，更直观", "放大图表占比", "改用上下排版", "突出关键对比数字"];
+    const editGuide = canEdit
+      ? `<section class="finetune-guide-bar">
+          <div class="ft-head">
+            <div>
+              <strong>✨ 觉得当前「第 ${slide + 1} 页」文字太多或排版不够理想？可直接单页微调</strong>
+              <small>点选下方快捷调整，或输入一句话要求 —— 系统只会重新生成这一页，其余 ${deliverables.slides.length - 1} 页保持原样不动</small>
+            </div>
+          </div>
+          <div class="preset-row">
+            <span>一键指令：</span>
+            ${slidePresets.map((p) => `<button type="button" class="preset-chip" data-slide-preset="${esc(p)}">＋ ${esc(p)}</button>`).join("")}
+          </div>
+          <div class="v3-edit-bar" style="margin-bottom:0">
+            <input id="v3-single-slide-input" placeholder="例如：把右边表格文字放大，左边只保留两条最核心结论…" />
+            <button type="button" id="v3-single-slide-btn">仅微调第 ${slide + 1} 页</button>
+            <span id="v3-single-status" class="muted"></span>
+          </div>
+        </section>`
+      : "";
+
+    const bustSlideUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+    container.innerHTML =
+      `<div class="deliverable-toolbar">
+        <div class="slide-pager">
+          <button id="prev" aria-label="上一页">← 上一页</button>
+          <strong>第 ${slide + 1} / ${deliverables.slides.length} 页</strong>
+          <button id="next" aria-label="下一页">下一页 →</button>
+        </div>
+        <div class="dl-links">
+          <a class="dl-pill" href="${url}" target="_blank" rel="noopener">新窗口放映 ↗</a>
+          <a class="dl-pill" href="${url}" download>下载本页 HTML ↓</a>
+          ${pptxLink}
+        </div>
+      </div>` +
+      editGuide +
+      `<iframe class="viewer" title="Slide preview" sandbox="allow-scripts allow-same-origin" src="${bustSlideUrl}"></iframe>`;
+
     const frame = container.querySelector("iframe");
     frame.onload = () => {
       const doc = frame.contentDocument;
-      if (!doc) {
-        return;
-      }
-      const width = Math.max(
-        doc.body.scrollWidth,
-        doc.documentElement.scrollWidth,
-      );
+      if (!doc) return;
+      const width = Math.max(doc.body.scrollWidth, doc.documentElement.scrollWidth);
       const height = doc.body.scrollHeight;
       doc.documentElement.style.zoom = Math.min(1, frame.clientWidth / width);
-      frame.style.height =
-        Math.ceil(height * Math.min(1, frame.clientWidth / width)) + 2 + "px";
+      frame.style.height = Math.ceil(height * Math.min(1, frame.clientWidth / width)) + 2 + "px";
     };
     $("#prev").onclick = () => {
-      slide =
-        (slide + deliverables.slides.length - 1) % deliverables.slides.length;
+      slide = (slide + deliverables.slides.length - 1) % deliverables.slides.length;
       deliverable();
     };
     $("#next").onclick = () => {
       slide = (slide + 1) % deliverables.slides.length;
       deliverable();
     };
-    if (data.outline_v3?.content && !staticMode) {
-      const bar = document.createElement("div");
-      bar.className = "v3-edit-bar";
-      bar.style.marginTop = "12px";
-      bar.innerHTML = `<input id="v3-single-slide-input" placeholder="只改当前第 ${slide + 1} 页（其他页不动），例如：放大图表并突出核心数字" />
-        <button type="button" id="v3-single-slide-btn">仅重生成第 ${slide + 1} 页</button>
-        <span id="v3-single-status" class="muted"></span>`;
-      container.appendChild(bar);
+    if (canEdit) {
+      container.querySelectorAll("[data-slide-preset]").forEach((chip) => {
+        chip.onclick = () => {
+          const inp = $("#v3-single-slide-input");
+          if (inp) { inp.value = chip.dataset.slidePreset; inp.focus(); }
+        };
+      });
       $("#v3-single-slide-btn").onclick = async () => {
         const inst = ($("#v3-single-slide-input")?.value || "").trim();
         if (!inst) return;
         $("#v3-single-slide-btn").disabled = true;
-        $("#v3-single-status").textContent = `正在重生成第 ${slide + 1} 页…`;
+        $("#v3-single-status").textContent = `正在单独重做第 ${slide + 1} 页…`;
         try {
           const res = await api(`/api/v3/runs/${encodeURIComponent(current)}/slides/${slide + 1}/edit`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: inst }),
           });
-          $("#v3-single-status").textContent = `已完成（仅改动 ${res.edit?.changed_files?.join(", ") || "本页"}，其余 ${res.edit?.unchanged_files ?? ""} 页哈希未变）`;
+          $("#v3-single-status").textContent = `✓ 第 ${slide + 1} 页已更新（其余 ${res.edit?.unchanged_files ?? ""} 页未变动）`;
           await load(current);
         } catch (e) { $("#v3-single-status").textContent = e.message; $("#v3-single-slide-btn").disabled = false; }
       };
     }
   } else if (tab === "poster") {
     const bustUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
-    container.innerHTML +=
+    const posterContentEdit = data.outline_v3?.content && !staticMode
+      ? `<section class="finetune-guide-bar" style="margin-bottom:10px">
+          <div class="ft-head">
+            <div>
+              <strong>✨ 对海报内容不满意？可随时微调内容侧重或一键换顶会配色</strong>
+              <small>改文字/重点请在下方输入指令；只想换颜色和版式风格可展开「40 份顶会海报库」3 秒无损切换</small>
+            </div>
+          </div>
+          <div class="v3-edit-bar" style="margin-top:8px;margin-bottom:0">
+            <input id="v3-poster-content-input" placeholder="例如：把海报文字再精简一些，重点突出主实验对比表格…" />
+            <button type="button" id="v3-poster-content-btn">微调海报内容并重绘</button>
+            <span id="v3-poster-content-status" class="muted"></span>
+          </div>
+        </section>`
+      : "";
+    container.innerHTML =
+      `<div class="deliverable-toolbar">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">海报缩放 <input id="zoom" type="range" min="20" max="150" value="25" aria-label="海报缩放"></label>
+        <div class="dl-links">
+          <a class="dl-pill" href="${url}" target="_blank" rel="noopener">查看 4K 原图 ↗</a>
+          <a class="dl-pill primary" href="${url}" download>下载 4K 海报 PNG ↓</a>
+        </div>
+      </div>` +
+      posterContentEdit +
       '<div id="v3-poster-switcher-slot"></div>' +
-      '<label>缩放 <input id="zoom" type="range" min="20" max="150" value="25" aria-label="海报缩放"></label>' +
       `<div class="poster-scroll"><img id="poster" src="${bustUrl}" alt="4K academic poster" style="width:100%"></div>`;
     $("#zoom").oninput = () => {
       return ($("#poster").style.width = $("#zoom").value * 4 + "%");
     };
     if (data.outline_v3?.content && !staticMode) {
       mountPosterExemplarSwitcher($("#v3-poster-switcher-slot")).catch(() => {});
+      const pBtn = $("#v3-poster-content-btn");
+      if (pBtn) {
+        pBtn.onclick = async () => {
+          const inst = ($("#v3-poster-content-input")?.value || "").trim();
+          if (!inst) return;
+          pBtn.disabled = true;
+          $("#v3-poster-content-status").textContent = "正在微调海报方案并重新排版…";
+          try {
+            await api(`/api/v3/runs/${encodeURIComponent(current)}/outline/edit`, {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: inst, medium: "poster" }),
+            });
+            await api(`/api/v3/runs/${encodeURIComponent(current)}/poster/rerender`, {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+            });
+            await load(current);
+          } catch (e) { $("#v3-poster-content-status").textContent = e.message; pBtn.disabled = false; }
+        };
+      }
     }
   } else if (tab === "web") {
-    container.innerHTML += `<iframe class="viewer" title="Paper website" sandbox="allow-scripts allow-same-origin" src="${url}"></iframe>`;
+    const bustWebUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+    const webEdit = data.outline_v3?.content && !staticMode
+      ? `<section class="finetune-guide-bar">
+          <div class="ft-head"><div><strong>✨ 想调整网页导读的详略或重点？</strong><small>输入一句话即可重编网页方案并刷新页面（不影响 PPT 和海报）</small></div></div>
+          <div class="v3-edit-bar" style="margin-top:8px;margin-bottom:0">
+            <input id="v3-web-content-input" placeholder="例如：让首屏速览更通俗，在实验部分补充更多对比解读…" />
+            <button type="button" id="v3-web-content-btn">微调网页内容</button>
+            <span id="v3-web-content-status" class="muted"></span>
+          </div>
+        </section>`
+      : "";
+    container.innerHTML =
+      `<div class="deliverable-toolbar"><span>支持点击网页右上角切换「速览模式 / 审稿人完整表模式」</span><div class="dl-links"><a class="dl-pill primary" href="${url}" target="_blank" rel="noopener">在新标签页全屏打开网页 ↗</a><a class="dl-pill" href="${url}" download>下载网页 ↓</a></div></div>` +
+      webEdit +
+      `<iframe class="viewer" title="Paper website" sandbox="allow-scripts allow-same-origin" src="${bustWebUrl}"></iframe>`;
+    const wBtn = $("#v3-web-content-btn");
+    if (wBtn) {
+      wBtn.onclick = async () => {
+        const inst = ($("#v3-web-content-input")?.value || "").trim();
+        if (!inst) return;
+        wBtn.disabled = true;
+        $("#v3-web-content-status").textContent = "正在微调网页方案并更新…";
+        try {
+          await api(`/api/v3/runs/${encodeURIComponent(current)}/outline/edit`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: inst, medium: "web" }),
+          });
+          await api(`/api/v3/runs/${encodeURIComponent(current)}/render`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modalities: ["web"], inspect: false }),
+          });
+          setTimeout(() => load(current), 2500);
+        } catch (e) { $("#v3-web-content-status").textContent = e.message; wBtn.disabled = false; }
+      };
+    }
   } else {
-    container.innerHTML += `<video class="viewer" controls preload="metadata" src="${url}"></video><h3>字幕 · SRT</h3><a href="${deliverables.subtitles}" download>下载字幕 ↓</a><pre id="subtitles">加载字幕…</pre>`;
+    container.innerHTML = `<div class="deliverable-toolbar"><span>视频画面与配音同源于 PPT 讲稿方案</span><div class="dl-links"><a class="dl-pill primary" href="${url}" download>下载 1080p MP4 ↓</a>${deliverables.subtitles ? `<a class="dl-pill" href="${deliverables.subtitles}" download>下载字幕 .srt ↓</a>` : ""}</div></div><video class="viewer" controls preload="metadata" src="${url}"></video><h3>配套时间轴字幕 · SRT</h3><pre id="subtitles">加载字幕…</pre>`;
   }
   if (tab === "video" && deliverables.subtitles) {
     fetch(deliverables.subtitles)
-      .then((response) => {
-        return response.text();
-      })
-      .then((title) => {
-        if ($("#subtitles")) {
-          $("#subtitles").textContent = title;
-        }
-      })
+      .then((response) => response.text())
+      .then((title) => { if ($("#subtitles")) $("#subtitles").textContent = title; })
       .catch(() => {});
   }
 }
