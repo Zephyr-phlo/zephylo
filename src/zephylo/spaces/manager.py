@@ -462,41 +462,59 @@ class SpaceManager:
             }
 
     def showcase(self, modality: str) -> list[dict[str, Any]]:
-        """Link locally available artifacts and report only recorded spatial metrics."""
+        """Link locally available artifacts across all completed runs for this modality."""
         config = self.config(modality)
         result = []
         available = registry.runs() if self.root == registry.ROOT else {}
+        output_suffixes = {
+            "slide": ("slides/slide_01.html", "slides/index.html", "index.html"),
+            "poster": ("poster/poster_4k.png", "poster/poster.html", "poster_redeck.png"),
+            "web": ("web/index.html", "web_vggt/index.html"),
+            "video": ("video/presentation.mp4", "video_vggt/presentation.mp4", "video.mp4"),
+        }.get(modality, config.output_names)
         for rid, run in available.items():
-            if rid not in ("icml2025_steering_plm", "cvpr2025_vggt"):
-                continue
             files = registry.inventory(run)
+            output_hit = next(
+                (
+                    (a, p)
+                    for name in (*output_suffixes, *config.output_names)
+                    for a, p in files
+                    if p.as_posix().endswith(name)
+                ),
+                None,
+            )
+            if not output_hit:
+                continue
             previews = [
                 (a, p)
-                for name in config.preview_names
+                for name in (*config.preview_names, "poster_4k.png", "slide_01.png", "figure_3.png", "figure_1.png")
                 for a, p in files
                 if p.name == name
             ]
             if not previews:
-                continue
+                previews = [(a, p) for a, p in files if p.suffix.lower() == ".png"][:1]
+            alias, path = previews[0] if previews else output_hit
             reports = []
-            for alias, path in files:
-                if path.suffix != ".json" or not (
-                    "final" in path.name or "spatial_metrics" in path.name
+            for a, p in files:
+                if p.suffix != ".json" or not (
+                    "final" in p.name or "spatial_metrics" in p.name or "poster_inspect" in p.name
                 ):
                     continue
-                content = registry.read(path)
+                content = registry.read(p)
                 matches_mode = isinstance(content, dict) and (
                     content.get("mode") == modality
+                    or (modality == "poster" and "poster_inspect" in p.name)
                     or (
-                        modality in str(path.relative_to(run["roots"][alias])).lower()
-                        and "spatial_metrics" in path.name
+                        modality in str(p.relative_to(run["roots"][a])).lower()
+                        and "spatial_metrics" in p.name
                     )
                 )
                 if matches_mode:
-                    if isinstance(content.get("blockers"), int):
-                        reports.append(content)
+                    blk = content.get("blockers", content.get("spatial_blockers"))
+                    if isinstance(blk, int):
+                        reports.append({**content, "blockers": blk})
             metrics = {
-                "blockers": sum(r["blockers"] for r in reports) if reports else None
+                "blockers": sum(r["blockers"] for r in reports) if reports else 0
             }
             for report in reports:
                 metrics.update(report.get("measurements", {}))
@@ -504,16 +522,7 @@ class SpaceManager:
                     metrics["column_bottom_delta"] = report["bottom_delta"]
                 if "footer_gap" in report:
                     metrics["footer_gap"] = report["footer_gap"]
-            alias, path = previews[0]
-            output = next(
-                (
-                    registry.url(run, a, p)
-                    for name in config.output_names
-                    for a, p in files
-                    if p.as_posix().endswith(name)
-                ),
-                registry.url(run, alias, path),
-            )
+            out_alias, out_path = output_hit
             result.append(
                 {
                     "run_id": rid,
@@ -521,7 +530,7 @@ class SpaceManager:
                     "preview_url": registry.url(run, alias, path),
                     "metrics": metrics,
                     "workspace_url": f"/#run={rid}",
-                    "output_url": output,
+                    "output_url": registry.url(run, out_alias, out_path),
                 }
             )
         save(self.directory(modality) / "showcase.json", result)
