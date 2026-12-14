@@ -21,10 +21,24 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
-DOCLING_PYTHON = Path(os.environ.get("ZEPHYLO_DOCLING_PYTHON", "/Users/leo/.cache/paper-read-docling/bin/python"))
+
+def _resolve_docling_python() -> Path:
+    env = os.environ.get("ZEPHYLO_DOCLING_PYTHON")
+    if env:
+        return Path(env)
+    # Default to the running interpreter (the project venv, which has docling).
+    # ``sys.executable`` resolves to python.exe on Windows and the venv python
+    # elsewhere, so no platform-specific sibling lookup or hardcoded path is needed.
+    if sys.executable and Path(sys.executable).is_file():
+        return Path(sys.executable)
+    return Path(sys.executable or "python")
+
+
+DOCLING_PYTHON = _resolve_docling_python()
 SECTION_PARSER_VERSION = 2
 WORKER_SCRIPT = Path(__file__).resolve().parent / "docling_worker.py"
 EXTRACTOR_VERSION = "arcdeck_docling_v2"

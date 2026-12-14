@@ -538,11 +538,52 @@ def test_voice_auto_selection_and_anti_truncation_fallback(tmp_path: Path) -> No
 
         return _Res()
 
-    with patch("zephylo.renderers.video_synth.subprocess.run", side_effect=fake_run):
+    with patch("zephylo.renderers.video_synth.subprocess.run", side_effect=fake_run), \
+         patch("zephylo.renderers.video_synth._active_tts_engine", return_value="say"), \
+         patch("zephylo.renderers.video_synth._detect_english_voice", return_value="Samantha"):
         dur = _synthesize_speech(narration, tmp_path / "001.txt", tmp_path / "001.wav")
     assert len(calls) >= 3
     wpm = len(narration.split()) / (dur / 60.0)
     assert 100.0 <= wpm <= 210.0
+
+
+def test_tts_cross_platform_engines_and_fallback(tmp_path: Path) -> None:
+    """Every platform yields a valid narration WAV: real engines build the right
+    command, and with no engine installed we fall back to a deterministic WAV."""
+    import wave
+    from unittest.mock import patch
+
+    from zephylo.renderers import video_synth as vs
+
+    # 1) No engine anywhere -> deterministic constant-duration WAV, never an error.
+    with patch.object(vs, "_active_tts_engine", return_value=None):
+        dur = vs._synthesize_speech("Hello world.", tmp_path / "a.txt", tmp_path / "a.wav")
+    assert dur > 0
+    with wave.open(str(tmp_path / "a.wav"), "rb") as wav:
+        assert wav.getnframes() > 0
+
+    # 2) Engine dispatch: each engine produces the expected command prefix.
+    captured: list[list[str]] = []
+
+    def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+
+    sample = "The model improves accuracy."
+    for engine in ("say", "sapi", "espeak"):
+        captured.clear()
+        with patch.object(vs, "_active_tts_engine", return_value=engine), \
+             patch.object(vs, "_detect_english_voice", return_value="Samantha"), \
+             patch.object(vs.shutil, "which", side_effect=lambda c: "/usr/bin/pwsh" if c == "pwsh" else "/usr/bin/" + c), \
+             patch.object(vs.subprocess, "run", side_effect=fake_run):
+            vs._run_tts_engine(engine, tmp_path / f"{engine}.txt", tmp_path / f"{engine}.wav", sample, None)
+        assert captured, engine
+        head = captured[0][0]
+        if engine == "say":
+            assert head == "say"
+        elif engine == "sapi":
+            assert "powershell" in head.lower() or "pwsh" in head.lower()
+        else:
+            assert "espeak" in head
 
 
 def test_cue_alignment_and_zero_semicolons() -> None:
