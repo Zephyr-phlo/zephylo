@@ -46,10 +46,34 @@ class V3Run:
         self.aborted = False
 
     # -- state -------------------------------------------------------------
+    def _degraded_stages(self) -> list[str]:
+        """Stages that recorded an explicit ``degraded`` entry in any brain-call log."""
+        stages: list[str] = []
+        for fname in ("brain_calls.json",):
+            path = self.out / fname
+            if not path.is_file():
+                continue
+            data = _load(path)
+            for call in data.get("calls", []) if isinstance(data, dict) else []:
+                if call.get("status") == "degraded":
+                    stage = str(call.get("stage") or "unknown")
+                    if stage not in stages:
+                        stages.append(stage)
+        for entry in self.log:  # in-flight entries not yet flushed
+            if entry.get("status") == "degraded":
+                stage = str(entry.get("stage") or "unknown")
+                if stage not in stages:
+                    stages.append(stage)
+        return stages
+
     def progress(self, stage: str, status: str = "running", **extra: Any) -> None:
         if self.aborted and status != "failed":
             raise PipelineTimeoutError(f"run aborted (budget exceeded) at stage '{stage}'")
         state = {"pipeline": "v3", "stage": stage, "status": status, **extra}
+        degraded = self._degraded_stages()
+        if degraded:
+            state["degraded"] = True
+            state["degraded_stages"] = degraded
         self.timeline.append({"stage": stage, "status": status, "t": round(time.time(), 1)})
         _save(self.out / "status.json", state)
         _save(self.out / "v3_timeline.json", self.timeline)
@@ -150,6 +174,9 @@ class V3Run:
         _save(self.out / "screen_speech_stats.json", {"llm_ok": True, "violations": outline.check_screen_speech()})
         self.save_outline(outline, "generated_v4_3layer")
         self.flush_log()
+        # Re-emit status now that the log is persisted so degraded_stages is complete
+        # (any LLM stage that failed during planning is now in brain_calls.json).
+        self.progress("content_plan", "running", detail="planned")
         return outline
 
     def global_edit(self, instruction: str, medium: str = "all") -> dict[str, Any]:

@@ -30,13 +30,44 @@ def est_tokens(text: str) -> int:
 
 
 def _parse_json(raw: str) -> Any:
-    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw, re.I)
+    text = (raw or "").strip()
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.I)
     if fence:
-        raw = fence.group(1).strip()
-    start = min([i for i in (raw.find("{"), raw.find("[")) if i >= 0], default=-1)
-    if start > 0:
-        raw = raw[start:]
-    return json.loads(raw)
+        text = fence.group(1).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    # Recover the first balanced {...} or [...] (string-aware), tolerating
+    # commentary or trailing prose the model added around the JSON.
+    for opener, closer in (("{", "}"), ("[", "]")):
+        start = text.find(opener)
+        if start == -1:
+            continue
+        depth = 0
+        in_str = esc = False
+        for i in range(start, len(text)):
+            c = text[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif c == "\\":
+                    esc = True
+                elif c == '"':
+                    in_str = False
+                continue
+            if c == '"':
+                in_str = True
+            elif c == opener:
+                depth += 1
+            elif c == closer:
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(text[start : i + 1])
+                    except json.JSONDecodeError:
+                        break
+    raise json.JSONDecodeError("no balanced JSON object/array found", text, 0)
 
 
 def _resolve_main_brain() -> dict[str, str]:
@@ -56,15 +87,22 @@ def _resolve_main_brain() -> dict[str, str]:
     }
 
 
-def _call_openai_json(
+def _call_openai_raw(
     prompt: str,
     *,
     base_url: str,
     api_key: str,
     model: str,
     timeout: int,
+    max_tokens: int | None = None,
+    reinforce: bool = False,
     images: list[Path] | None = None,
-) -> Any:
+) -> dict[str, Any]:
+    """Single API round-trip returning ``{raw, reasoning}`` without parsing.
+
+    Parsing happens at the call site so a malformed reply can be retried with a
+    larger token budget instead of being lost.
+    """
     valid_imgs = [p for p in (images or []) if p and Path(p).is_file()]
     if valid_imgs:
         content: Any = [{"type": "text", "text": prompt}]
@@ -74,14 +112,19 @@ def _call_openai_json(
             content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
     else:
         content = prompt
-    body = {
+    system = "Return ONLY valid JSON without markdown commentary."
+    if reinforce:
+        system += " 再次强调：只输出一个合法 JSON 对象，禁止正文、注释或 Markdown 代码块。"
+    body: dict[str, Any] = {
         "model": model,
         "temperature": 0.2,
         "messages": [
-            {"role": "system", "content": "Return ONLY valid JSON without markdown commentary."},
+            {"role": "system", "content": system},
             {"role": "user", "content": content},
         ],
     }
+    if max_tokens:
+        body["max_tokens"] = max_tokens
     req = Request(
         f"{base_url}/chat/completions",
         data=json.dumps(body).encode("utf-8"),
@@ -90,8 +133,8 @@ def _call_openai_json(
     )
     with urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    raw = data["choices"][0]["message"]["content"]
-    return _parse_json(raw)
+    msg = data["choices"][0]["message"]
+    return {"raw": msg.get("content") or "", "reasoning": msg.get("reasoning_content") or ""}
 
 
 def call_codex_json(
@@ -103,10 +146,17 @@ def call_codex_json(
     images: list[Path] | None = None,
     log: list[dict[str, Any]] | None = None,
     stage: str = "",
-    retries: int = 1,
+    retries: int = 2,
     force_codex: bool = False,
+    max_tokens: int | None = None,
 ) -> Any:
-    """Route structured JSON generation through the active Main Brain (API or local Codex)."""
+    """Route structured JSON generation through the active Main Brain (API or local Codex).
+
+    Robustness (borrowed from Paper2X): each retry doubles ``max_tokens`` and
+    reinforces the "JSON only" constraint, and every failure records the raw
+    reply preview plus a reasoning preview so a parse failure is debuggable
+    instead of silently degrading.
+    """
     cfg = _resolve_main_brain()
     use_api = (
         not force_codex
@@ -117,17 +167,22 @@ def call_codex_json(
     if use_api:
         for attempt in range(retries + 1):
             t0 = time.perf_counter()
-            status, out = "error", None
+            status, out, preview = "error", None, ""
+            budget = (max_tokens or 0) * (2 ** attempt) if max_tokens else None
             try:
-                out = _call_openai_json(
+                res = _call_openai_raw(
                     prompt,
                     base_url=cfg["base_url"],
                     api_key=cfg["api_key"],
                     model=cfg["model"],
                     timeout=timeout,
+                    max_tokens=budget,
+                    reinforce=attempt > 0,
                 )
+                preview = (res["raw"] or res["reasoning"])[:400]
+                out = _parse_json(res["raw"])
                 status = "ok"
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 status = f"error:{type(exc).__name__}"
             if log is not None:
                 log.append({
@@ -136,6 +191,8 @@ def call_codex_json(
                     "in_tokens_est": est_tokens(prompt),
                     "latency_s": round(time.perf_counter() - t0, 1),
                     "images": 0,
+                    "max_tokens": budget,
+                    **({"raw_preview": preview} if status != "ok" and preview else {}),
                 })
             if out is not None:
                 return out
@@ -145,7 +202,7 @@ def call_codex_json(
     codex_m = cfg["codex_model"] or model
     for attempt in range(retries + 1):
         t0 = time.perf_counter()
-        status, out = "error", None
+        status, out, preview = "error", None, ""
         with tempfile.TemporaryDirectory(prefix="zv3-") as tmp:
             out_file = Path(tmp) / "out.txt"
             cmd = ["codex", "exec", "--ignore-user-config", "--ephemeral", "-s", "read-only",
@@ -153,11 +210,15 @@ def call_codex_json(
                    "-o", str(out_file)]
             for img in images or []:
                 cmd += ["-i", str(img)]
-            cmd += ["--", prompt]
+            ask = prompt if attempt == 0 else (
+                prompt + "\n\n再次强调：只输出一个合法 JSON 对象，禁止正文、注释或 Markdown 代码块。"
+            )
+            cmd += ["--", ask]
             try:
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
                 if proc.returncode == 0 and out_file.is_file():
                     raw = out_file.read_text(encoding="utf-8", errors="ignore").strip()
+                    preview = raw[:400]
                     out = _parse_json(raw)
                     status = "ok"
             except Exception as exc:  # timeout / bad JSON
@@ -165,7 +226,8 @@ def call_codex_json(
         if log is not None:
             log.append({"stage": stage, "attempt": attempt, "status": status, "provider": "codex", "model": codex_m,
                         "in_tokens_est": est_tokens(prompt), "latency_s": round(time.perf_counter() - t0, 1),
-                        "images": len(images or [])})
+                        "images": len(images or []),
+                        **({"raw_preview": preview} if status != "ok" and preview else {})})
         if out is not None:
             return out
     return None

@@ -462,6 +462,10 @@ function workspace() {
   const running = meta && ["queued", "running"].includes(meta.status);
   const failed = meta && meta.status === "failed";
   const awaitingConfirm = data.status?.status === "awaiting_confirmation";
+  const degradedStages = Array.isArray(data.status?.degraded_stages) ? data.status.degraded_stages : [];
+  const degradedBanner = degradedStages.length
+    ? `<div class="live-progress-card error" role="alert"><strong>⚠ 本次产物含降级内容</strong><p>以下阶段的模型调用失败，已用确定性兜底生成，质量可能受限：<b>${esc(degradedStages.join("、"))}</b>。请审阅相关成品后再使用。</p></div>`
+    : "";
   const banner = running
     ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
     : awaitingConfirm
@@ -474,7 +478,7 @@ function workspace() {
   const v3OutlineBlock = v3 ? "" : renderV3OutlinePanel(data.outline_v3?.content, awaitingConfirm);
   const displayTitle = data.logic_graph?.content?.title || data.outline_v3?.content?.title || data.extracted_v3?.content?.title || data.run.title;
   $("#content").innerHTML =
-    `<section class="workspace"><div class="eyebrow">${v3 ? "THREE-LAYER ARCHITECTURE · 论文逻辑网 → 内容规划器 → 独立排版" : "作品透视 · 全链路追踪"}</div><h1>${esc(displayTitle)}</h1>${banner}${v3OutlineBlock}<div class="pipeline ${v3 ? "v3-pipeline" : ""}">${stepTitles
+    `<section class="workspace"><div class="eyebrow">${v3 ? "THREE-LAYER ARCHITECTURE · 论文逻辑网 → 内容规划器 → 独立排版" : "作品透视 · 全链路追踪"}</div><h1>${esc(displayTitle)}</h1>${degradedBanner}${banner}${v3OutlineBlock}<div class="pipeline ${v3 ? "v3-pipeline" : ""}">${stepTitles
       .map((title, index) => {
         const stepNum = index + 1;
         let stateTag = "";

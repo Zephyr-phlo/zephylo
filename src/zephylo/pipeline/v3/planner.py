@@ -46,6 +46,35 @@ from zephylo.pipeline.v3.render import _parse_md_table
 
 
 # ---------------------------------------------------------------------------
+# Degradation accounting & text helpers
+# ---------------------------------------------------------------------------
+def _log_ok(entries: list[dict[str, Any]] | None) -> bool:
+    """True if at least one logged LLM call for a stage succeeded."""
+    return any(e.get("status") == "ok" for e in (entries or []))
+
+
+def _degrade(log: list[dict[str, Any]], stage: str, reason: str) -> None:
+    """Record an explicit degradation so status.json / Studio can surface it."""
+    log.append({"stage": stage, "status": "degraded", "reason": reason})
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _safe_title(text: str, limit: int = 110) -> str:
+    """Truncate on a word/sentence boundary so a title never ends mid-word."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    head = _SENTENCE_END.split(text, maxsplit=1)[0]
+    if len(head) <= limit:
+        return head
+    cut = text[:limit]
+    sp = cut.rfind(" ")
+    return (cut[:sp] if sp > 40 else cut).rstrip(" ,;:-")
+
+
+# ---------------------------------------------------------------------------
 # Helpers & Deterministic Exhibit Metadata
 # ---------------------------------------------------------------------------
 def _deterministic_exhibits(paper: dict[str, Any]) -> dict[str, LogicExhibit]:
@@ -136,6 +165,8 @@ def build_logic_graph(
     )
 
     raw = call_codex_json(prompt, log=log, stage="logic_graph", timeout=300) or {}
+    if log is not None and not _log_ok([e for e in log if e.get("stage") == "logic_graph"]):
+        _degrade(log, "logic_graph", "LLM 调用失败，逻辑图来自确定性兜底（claims 抽取质量受限）")
 
     # Enrich deterministic exhibits with LLM semantic annotations
     ann = raw.get("exhibit_annotations") if isinstance(raw.get("exhibit_annotations"), dict) else {}
@@ -249,6 +280,8 @@ def _plan_slide_branch(
     )
 
     raw = call_codex_json(prompt, log=log, stage="plan_slide", timeout=300) or {}
+    if not _log_ok([e for e in log if e.get("stage") == "plan_slide"]):
+        _degrade(log, "plan_slide", "LLM 调用失败，SlidePlan 来自逻辑图确定性兜底（标题/要点为 claim 摘录）")
     raw_slides = raw.get("slides") if isinstance(raw.get("slides"), list) else []
 
     seen_ex: set[str] = set()
@@ -297,13 +330,19 @@ def _plan_slide_branch(
         # Deterministic fallback from LogicGraph claims
         for idx, cl in enumerate(logic.claims[:6], start=1):
             role = "intro" if idx == 1 else ("conclusion" if idx == len(logic.claims[:6]) else "method")
+            # Second screen bullet: the controlled condition, else the claim's
+            # source locator — never a bare English placeholder the reader can see.
+            cond_or_loc = cl.conditions[:90] or cl.source_locator or ""
+            screen_items = [cl.statement[:120]]
+            if cond_or_loc:
+                screen_items.append(cond_or_loc)
             planned.append(
                 PlannedSlide(
                     slide_number=idx,
                     role=role,  # type: ignore[arg-type]
-                    title=cl.statement[:110],
+                    title=_safe_title(cl.statement, 110),
                     core_takeaway=cl.statement,
-                    screen=_enforce_screen_budget([cl.statement[:120], cl.conditions[:90] or "Grounded evidence"]),
+                    screen=_enforce_screen_budget(screen_items),
                     speech=_trim_words((cl.statement + " " + cl.conditions + " ") * 2, 70),
                     exhibits=[e for e in cl.supporting_exhibits if e in valid_ex and e not in seen_ex][:1],
                     claim_ids=[cl.claim_id],
@@ -355,6 +394,8 @@ def _plan_poster_branch(
     )
 
     raw = call_codex_json(prompt, log=log, stage="plan_poster", timeout=260) or {}
+    if not _log_ok([e for e in log if e.get("stage") == "plan_poster"]):
+        _degrade(log, "plan_poster", "LLM 调用失败，PosterPlan 来自逻辑图确定性兜底")
     used_figs: set[str] = set()
 
     hv_raw = raw.get("hero_visual") if isinstance(raw.get("hero_visual"), dict) else {}
@@ -474,6 +515,8 @@ def _plan_web_branch(
     )
 
     raw = call_codex_json(prompt, log=log, stage="plan_web", timeout=260) or {}
+    if not _log_ok([e for e in log if e.get("stage") == "plan_web"]):
+        _degrade(log, "plan_web", "LLM 调用失败，WebPlan 来自逻辑图确定性兜底")
     h_fig = str(raw.get("hero_figure_id") or "")
     if h_fig not in valid_figs:
         h_fig = next(iter(valid_figs), "")
@@ -510,7 +553,7 @@ def _plan_web_branch(
                 WebSectionPlan(
                     section_id=f"wsec_{idx}",
                     nav_label=cl.category.title(),
-                    title=cl.statement[:110],
+                    title=_safe_title(cl.statement, 110),
                     summary_lead=cl.statement,
                     key_points=[cl.conditions] if cl.conditions else [],
                     figure_ids=[x for x in cl.supporting_exhibits if x in valid_figs][:2],
