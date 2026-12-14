@@ -24,6 +24,12 @@ from zephylo.pipeline.llm_client import _read_dotenv, _read_saved_settings
 GEN_MODEL = "gpt-6.1-sol"
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
+# Per-call output budget. Reasoning models (deepseek-flash via this gateway)
+# spend this budget on reasoning_content BEFORE emitting content, so a small
+# budget leaves content empty/truncated. 16k comfortably fits reasoning + JSON
+# for one planning stage; retries double it via 2**attempt.
+DEFAULT_MAX_TOKENS = 16000
+
 
 def est_tokens(text: str) -> int:
     return max(1, len(text or "") // 4)
@@ -163,6 +169,8 @@ def call_codex_json(
     is retried rather than leaking a wrong-typed value into downstream ``.get``
     calls. Pass ``expect=None`` to accept any parsed value.
     """
+    if max_tokens is None:
+        max_tokens = DEFAULT_MAX_TOKENS
     cfg = _resolve_main_brain()
     use_api = (
         not force_codex

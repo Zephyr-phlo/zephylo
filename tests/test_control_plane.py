@@ -81,6 +81,30 @@ def test_call_codex_json_rejects_wrong_type(monkeypatch):
     # codex stage is NOT forced when type is wrong -> planner gets None -> degrade
 
 
+def test_call_codex_json_applies_default_budget_and_doubles(monkeypatch):
+    """When no max_tokens is given, the default reasoning+content budget applies
+    so a reasoning model (which spends the budget on reasoning_content first)
+    still has room to emit JSON; retries double from that default."""
+    seen = []
+
+    def fake(prompt, *, max_tokens=None, reinforce=False, **kw):
+        seen.append((max_tokens, reinforce))
+        if len(seen) == 1:
+            return {"raw": "", "reasoning": "still thinking..."}  # content empty -> error
+        return {"raw": '{"ok": true}', "reasoning": ""}
+
+    monkeypatch.setattr(codex, "_resolve_main_brain",
+                        lambda: {"provider": "openai", "api_key": "k", "base_url": "u",
+                                 "model": "m", "codex_model": ""})
+    monkeypatch.setattr(codex, "_call_openai_raw", fake)
+    monkeypatch.setattr(codex.shutil, "which", lambda c: None)
+    out = codex.call_codex_json("p", retries=2)  # no max_tokens arg
+    assert out == {"ok": True}
+    assert seen[0][0] == codex.DEFAULT_MAX_TOKENS           # default applied
+    assert seen[1][0] == codex.DEFAULT_MAX_TOKENS * 2       # doubled on retry
+    assert seen[1][1] is True                               # reinforced on retry
+
+
 # ---------------------------------------------------------------------------
 # 3. Title safe-truncation (no mid-word cuts)
 # ---------------------------------------------------------------------------
