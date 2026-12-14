@@ -64,6 +64,23 @@ def test_call_codex_json_returns_none_when_all_fail(monkeypatch):
     assert codex.call_codex_json("p", retries=1) is None
 
 
+def test_call_codex_json_rejects_wrong_type(monkeypatch):
+    """A JSON array when an object is required must retry, not leak a list to
+    downstream .get() calls (the crash seen on real uploads)."""
+    monkeypatch.setattr(codex, "_resolve_main_brain",
+                        lambda: {"provider": "openai", "api_key": "k", "base_url": "u",
+                                 "model": "m", "codex_model": ""})
+    monkeypatch.setattr(codex, "_call_openai_raw",
+                        lambda *a, **k: {"raw": '[{"a": 1}]', "reasoning": ""})
+    monkeypatch.setattr(codex.shutil, "which", lambda c: None)
+    log = []
+    out = codex.call_codex_json("p", log=log, retries=2)
+    assert out is None
+    assert log and all(e["status"] != "ok" for e in log)
+    assert any("TypeError" in e["status"] for e in log)
+    # codex stage is NOT forced when type is wrong -> planner gets None -> degrade
+
+
 # ---------------------------------------------------------------------------
 # 3. Title safe-truncation (no mid-word cuts)
 # ---------------------------------------------------------------------------

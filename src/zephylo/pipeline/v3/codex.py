@@ -149,6 +149,7 @@ def call_codex_json(
     retries: int = 2,
     force_codex: bool = False,
     max_tokens: int | None = None,
+    expect: type | tuple[type, ...] | None = dict,
 ) -> Any:
     """Route structured JSON generation through the active Main Brain (API or local Codex).
 
@@ -156,6 +157,11 @@ def call_codex_json(
     reinforces the "JSON only" constraint, and every failure records the raw
     reply preview plus a reasoning preview so a parse failure is debuggable
     instead of silently degrading.
+
+    ``expect`` guards the parsed type (default ``dict``): if the model returns a
+    JSON array when an object was required, that counts as a failed attempt and
+    is retried rather than leaking a wrong-typed value into downstream ``.get``
+    calls. Pass ``expect=None`` to accept any parsed value.
     """
     cfg = _resolve_main_brain()
     use_api = (
@@ -180,7 +186,10 @@ def call_codex_json(
                     reinforce=attempt > 0,
                 )
                 preview = (res["raw"] or res["reasoning"])[:400]
-                out = _parse_json(res["raw"])
+                parsed = _parse_json(res["raw"])
+                if expect is not None and not isinstance(parsed, expect):
+                    raise TypeError(f"expected {getattr(expect, '__name__', expect)}, got {type(parsed).__name__}")
+                out = parsed
                 status = "ok"
             except Exception as exc:  # noqa: BLE001
                 status = f"error:{type(exc).__name__}"
@@ -219,7 +228,10 @@ def call_codex_json(
                 if proc.returncode == 0 and out_file.is_file():
                     raw = out_file.read_text(encoding="utf-8", errors="ignore").strip()
                     preview = raw[:400]
-                    out = _parse_json(raw)
+                    parsed = _parse_json(raw)
+                    if expect is not None and not isinstance(parsed, expect):
+                        raise TypeError(f"expected {getattr(expect, '__name__', expect)}, got {type(parsed).__name__}")
+                    out = parsed
                     status = "ok"
             except Exception as exc:  # timeout / bad JSON
                 status = f"error:{type(exc).__name__}"
