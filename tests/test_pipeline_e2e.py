@@ -51,6 +51,23 @@ class PipelineE2ETests(unittest.TestCase):
             self.assertEqual(progress[-1]['status'],'complete')
             self.assertNotIn('Excluded bibliography',(root/'run/narrative/paper_full.md').read_text())
 
+    def test_results_focus_without_slide_outline(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict(
+            "os.environ", {"ZEPHYLO_POSTER_TEMPLATE": "results_focus"}
+        ):
+            root = Path(temp)
+            self.fixture(root / "source.pdf")
+            run = root / "run"
+            run_paper_pipeline(
+                root / "source.pdf", run, modalities=("poster",),
+                offline=True, rsi_store_dir=root / "rsi",
+            )
+            self.assertFalse((run / "narrative/deck_outline.json").exists())
+            html = (run / "poster/poster.html").read_text(encoding="utf-8")
+            self.assertIn('data-template="results_focus"', html)
+
     def test_missing_pdf_failure_status(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(Exception):run_paper_pipeline(Path(temp)/'missing.pdf',temp,offline=True)
