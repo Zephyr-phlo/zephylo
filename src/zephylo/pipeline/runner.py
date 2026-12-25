@@ -291,6 +291,7 @@ def run_paper_pipeline(
         pptx_output: str | None = None
         save(out / "episode_trace.json", episodes)
         from zephylo.renderers import slide_html, poster_html, web_html
+        from zephylo.exemplars.hub import configured_poster_template
 
         for mode in modes:
             context = (space_context or {}).get(mode.value, {})
@@ -431,16 +432,17 @@ def run_paper_pipeline(
                 Mode.POSTER: poster_html,
                 Mode.WEB: web_html,
             }[mode]
-            has_v22_bundle = (
-                (out / "narrative/commitments.json").is_file()
-                and (out / "narrative/deck_outline.json").is_file()
+            # The results poster uses paper evidence directly, even without a slide outline.
+            poster_style = configured_poster_template() if mode == Mode.POSTER else None
+            has_v22_bundle = (out / "narrative/commitments.json").is_file() and (
+                poster_style is not None or (out / "narrative/deck_outline.json").is_file()
             )
             if mode == Mode.POSTER and has_v22_bundle:
                 from zephylo.renderers.multimodal_core import load_multimodal_bundle
 
                 mm_bundle = load_multimodal_bundle(run_dir=out, plan=plan)
                 poster_html.render_and_repair_poster(
-                    mm_bundle, program, directory, export_assets=False
+                    mm_bundle, program, directory, export_assets=False, style_spec=poster_style
                 )
                 html = path.read_text(encoding="utf-8")
             elif mode == Mode.WEB and has_v22_bundle:
