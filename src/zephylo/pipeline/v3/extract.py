@@ -17,13 +17,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
-DOCLING_PYTHON = Path("/Users/leo/.cache/paper-read-docling/bin/python")
+DOCLING_PYTHON = Path(os.environ.get("ZEPHYLO_DOCLING_PYTHON", "/Users/leo/.cache/paper-read-docling/bin/python"))
+SECTION_PARSER_VERSION = 2
 WORKER_SCRIPT = Path(__file__).resolve().parent / "docling_worker.py"
 EXTRACTOR_VERSION = "arcdeck_docling_v2"
 LEGACY_RAW_VERSION = "arcdeck_docling_v1"  # identical worker output; reused as raw seed
@@ -73,8 +75,22 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+_SECTION_NUMBER = re.compile(r"^(?:\d+|[IVXLCDM]+)[.)]?\s+")
+_FRONT_LABELS = {
+    "articleinfo", "articleinformation", "researchpaper", "researcharticle",
+    "originalarticle", "originalresearch", "fullpaper", "reviewarticle",
+    "keywords", "highlights", "graphicalabstract", "openaccess", "articlehistory",
+}
+_SECTION_LABELS = {
+    "abstract", "introduction", "background", "relatedwork", "methods",
+    "materialsandmethods", "methodology", "results", "discussion", "resultsanddiscussion",
+    "conclusions", "conclusion", "摘要", "引言", "绪论", "方法", "结果", "讨论", "结论",
+}
+
+
 def parse_markdown_sections(md_body: str, fallback_title: str) -> tuple[str, list[dict[str, Any]]]:
     title = fallback_title
+    front_titles: list[str] = []
     sections: list[dict[str, Any]] = []
     cur: dict[str, Any] | None = None
     sub: str | None = None
@@ -116,15 +132,25 @@ def parse_markdown_sections(md_body: str, fallback_title: str) -> tuple[str, lis
             heading = _clean(h.group(2))
             if not heading:
                 continue
+            label = re.sub(r"[\s:：.]+", "", heading).casefold()
+            if label in {"declarationofcompetinginterest", "declarationofcompetinginterests",
+                         "conflictofinterest", "conflictsofinterest", "authorcontributions",
+                         "creditauthorshipcontributionstatement", "dataavailability", "funding"}:
+                break
+            if label in ("abstract", "摘要"):
+                heading = "Abstract"
             low = heading.lower()
-            if not sections and (cur is None or cur["id"] == "sec_preamble"):
-                if "abstract" not in low and not re.match(r"^\d+\.?\s", heading) and len(heading) >= 8:
-                    title = heading
-                    cur = new_preamble()
-                    continue
+            numbered = bool(_SECTION_NUMBER.match(heading))
             numbered_sub = bool(re.match(r"^\d+\.\d+(?:\.\d+)*\b", heading))
+            in_front = cur is None or cur["id"] == "sec_preamble"
+            if in_front and not numbered and not numbered_sub and label not in _SECTION_LABELS:
+                # Journal names, article type and title often have the same Markdown level.
+                if label not in _FRONT_LABELS and not low.startswith(("doi:", "https://", "journal homepage")):
+                    front_titles.append(heading)
+                cur = new_preamble()
+                continue
             minor_sub = (
-                cur is not None and cur["id"] != "sec_preamble" and not re.match(r"^\d+\s+", heading)
+                not in_front and not numbered and label not in _SECTION_LABELS
                 and not any(k in low for k in ("abstract", "acknowledg", "conclusion", "reference", "appendix"))
                 and len(sections) >= 1
             )
@@ -151,6 +177,8 @@ def parse_markdown_sections(md_body: str, fallback_title: str) -> tuple[str, lis
         n = sum(len(p["text"]) for p in s["paragraphs"])
         s["text_len"] = n
         s["tp"] = round(n / max(1, total), 4)
+    if front_titles:
+        title = max(front_titles, key=len)
     return title, sections
 
 
@@ -331,13 +359,24 @@ def build_v2(raw_dir: Path, pdf_path: Path, out_dir: Path, paper_id: str) -> dic
     main_figs = [f for f in figures if not f["is_appendix"]]
     main_tabs = [t for t in tables if not t["is_appendix"]]
     title, sections = parse_markdown_sections(md_body, pdf_path.stem.replace("_", " "))
+    # Keep the byline out of section text. The renderer checks it for plausible names.
+    byline = ""
+    lines = md_body.splitlines()
+    for i, line in enumerate(lines[:60]):
+        if _clean(line.lstrip("# ")) == title:
+            byline = next((s.strip() for s in lines[i + 1:i + 5] if s.strip()), "")
+            if byline.startswith("#") or len(byline) > 140:
+                byline = ""
+            break
 
     result = {
         "extractor": EXTRACTOR_VERSION,
+        "section_parser_version": SECTION_PARSER_VERSION,
         "engine": "Docling (ArcDeck Native A1+A2+Postprocess) + v2 caption canonicalisation",
         "paper_id": paper_id,
         "filename": pdf_path.name,
         "title": title,
+        "byline": byline,
         "page_count": page_count,
         "references_page": index["references_page"],
         "appendix_cutoff_page": cutoff,
@@ -384,7 +423,8 @@ def extract_paper(pdf_path: Path, cache_dir: Path | None = None, *, force: bool 
     cached = out_dir / "extracted.json"
     if cached.is_file() and not force:
         data = json.loads(cached.read_text(encoding="utf-8"))
-        if data.get("extractor") == EXTRACTOR_VERSION:
+        if (data.get("extractor") == EXTRACTOR_VERSION
+                and data.get("section_parser_version") == SECTION_PARSER_VERSION):
             return data
     out_dir.mkdir(parents=True, exist_ok=True)
     if not all((out_dir / f).is_file() for f in RAW_FILES):

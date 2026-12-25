@@ -474,6 +474,35 @@ def match_poster_exemplar(
     fig_n = len(paper.get("figures") or [])
     tab_n = len(paper.get("tables") or [])
 
+    # The figure count alone cannot distinguish experimental plots from vision demos.
+    subject = (paper.get("title") or getattr(outline, "title", "") or "").lower()
+    vision_topic = re.search(
+        r"\b(?:visual|image|video|vision|diffusion|segmentation|detection|nerf|rendering|camera|pixel)\b"
+        r"|计算机视觉|图像分割|目标检测", subject)
+    systems_topic = re.search(
+        r"\b(?:benchmark\w*|gpu|throughput|latency|compiler|quantization|inference kernel)\b"
+        r"|基准测试|吞吐量", subject)
+    results_section = any(
+        re.search(r"\b(?:results?|discussions?|findings|measurements?)\b|结果|讨论|测量",
+                  s.get("title") or "", re.I)
+        for s in paper.get("sections") or []
+    )
+    plot_count = sum(
+        bool(re.search(r"\b(?:effect|impact|dependence|versus|vs|variation|correlation|ratio|measured|"
+                       r"measurement|comparison|distribution|change|response|concentration|temperature)\b"
+                       r"|变化|对比|测量|关系|影响|分布", f.get("caption") or "", re.I))
+        for f in paper.get("figures") or []
+    )
+    if not vision_topic and not systems_topic and results_section and fig_n >= 2 and (
+        plot_count >= 2 or (tab_n and plot_count)
+    ):
+        spec = PosterStyleSpec(**RESULTS_FOCUS.to_dict())
+        spec.match_reason = (
+            f"检测到结果或讨论章节，{plot_count} 张图涉及测量或对比（共 {fig_n} 图 · {tab_n} 表），"
+            "采用宽中栏突出主要结果。"
+        )
+        return spec
+
     is_vision = bool(
         re.search(
             r"image|vision|visual|diffusion|pixel|video|3d|nerf|gaussian|detection|segmentation|resnet|camera|render|synthesis",
@@ -486,11 +515,11 @@ def match_poster_exemplar(
 
     evolve_pool = [p for p in all_posters if p.get("split", "evolve") == "evolve"] or all_posters
 
-    if is_vision or fig_n >= max(5, tab_n + 2):
+    if vision_topic or (not systems_topic and (is_vision or fig_n >= max(5, tab_n + 2))):
         target_conf = "CVPR"
         preferred_id = "cvpr_2025_33828"
         reason = f"视觉/多图型论文（{fig_n} 图 · {tab_n} 表）→ 自动匹配 CVPR 顶会双图主舞台母版"
-    elif is_systems_or_bench or tab_n >= fig_n + 1:
+    elif systems_topic or is_systems_or_bench or tab_n >= fig_n + 1:
         target_conf = "ICML"
         preferred_id = "icml_2024_33861"
         reason = f"定量基准/系统型论文（{tab_n} 表 · {fig_n} 图）→ 自动匹配 ICML 顶会数据对比母版"

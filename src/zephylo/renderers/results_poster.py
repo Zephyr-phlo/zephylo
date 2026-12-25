@@ -228,21 +228,33 @@ def render_results_poster(bundle, program, html_dir, cfg, spec):
     lower = figure(detail) + chart
     if detail and chart:
         lower = f'<div class="pair">{lower}</div>'
-    center = block("Results", summary, evidence, figure(main, 1.1), lower)
+    if main and detail and not chart and max(main.aspect_ratio, detail.aspect_ratio) < 1.05:
+        # Two portrait plots each get the full remaining height, with separate captions.
+        plots = '<div class="pair">' + figure(main) + figure(detail) + "</div>"
+        center = block("Results", summary, evidence, plots)
+    else:
+        center = block("Results", summary, evidence, figure(main, 1.1), lower)
     if not center:
         center = block("Key findings", paragraph(conclusions + [bundle.core_thesis, bundle.one_line_gist]))
     discussion = paragraph(findings + bundle.limitations + _sentences(results) + facts)
-    right = block("Discussion", highlight, discussion, paragraph(_sentences(results)) if sparse else "")
+    # With no supporting exhibit, use the available space for a second scope condition.
+    extra = paragraph(_sentences(results)) if sparse else ""
+    if not sample and not sparse and cfg.body_px >= 17 and len(bundle.limitations) > 1:
+        extra = paragraph(bundle.limitations)
+    right = block("Discussion", highlight, discussion, extra)
     right += block("Supporting evidence", figure(sample))
-    takeaways = findings + statements + conclusions + bundle.limitations
-    right += block("Conclusions", paragraph(takeaways), paragraph(takeaways))
+    takeaways = findings + conclusions + statements + bundle.limitations
+    third_point = not sample and not sparse and cfg.body_px >= 17 and len(conclusions) >= 3
+    right += block("Conclusions", paragraph(takeaways), paragraph(takeaways),
+                   paragraph(conclusions) if third_point else "")
     if not right:
         right = block("Summary", paragraph([bundle.one_line_gist, bundle.core_thesis] + bundle.contributions))
 
     authors = [a for a in bundle.authors if not re.match(r"^(received|revised|accepted|available online)\b", a, re.I)]
     author_line = f'<p class="authors">{escape(", ".join(authors[:8]))}</p>' if authors else ""
     aff = escape(" · ".join(bundle.affiliations[:2]))
-    title = f'<header><h1>{escape(bundle.title)}</h1>{author_line}<p>{aff}</p></header>'
+    affiliation_line = f"<p>{aff}</p>" if aff else ""
+    title = f'<header><h1>{escape(bundle.title)}</h1>{author_line}{affiliation_line}</header>'
     sources = {f.source_id for f in (intro, method, main, detail, sample, table) if f and f.source_id}
     pages = sorted({s.replace("page_", "p. ") for s in sources or bundle.source_ids[:8]},
                    key=lambda s: (len(s), s))

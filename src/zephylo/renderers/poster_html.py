@@ -1008,14 +1008,16 @@ def render_v22_poster(
       overflow: hidden;
     }}
     .poster-fig.compact-fig {{
-      flex: 0 0 auto;
+      flex: 1 1 0;
+      min-height: min-content;
+      overflow: visible;
     }}
     .poster-fig.compact-fig img.side-img {{
-      flex: 0 0 auto;
-      width: 100%;
-      height: auto;
-      max-height: 255px;
+      height: 0;
+      min-height: 64px;
+      max-height: min(255px, var(--p-side-h));
     }}
+    .poster-fig.compact-fig figcaption {{ flex: none; }}
     .poster-fig img.hero-img {{
       width: 100%;
       height: 100%;

@@ -304,7 +304,7 @@ def _extract_frontmatter_authors(paper: dict[str, Any], title: str) -> list[str]
     secs = paper.get("sections") or []
     if not secs:
         return []
-    first_txt = str(secs[0].get("text") or "")[:900]
+    first_txt = str(paper.get("byline") or secs[0].get("text") or "")[:900]
     lines = [ln.strip() for ln in first_txt.splitlines() if ln.strip()]
     authors: list[str] = []
     for ln in lines[:6]:
