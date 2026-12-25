@@ -361,6 +361,68 @@ def test_poster_checks_statistics_against_sections_and_formats_paper_metadata(tm
     assert "Fig. 4. Channel layouts for four designs. (p. 6)" in html
 
 
+def test_results_template_exports_full_page_table_and_figures(tmp_path):
+    import pymupdf
+    from zephylo.exemplars.hub import RESULTS_FOCUS
+
+    bundle = load_multimodal_bundle(run_dir=_make_synthetic_v22_run(tmp_path / "paper"))
+    folder = tmp_path / "poster"
+    program = plan_design(prune(sample(), Mode.POSTER))
+    trace = render_and_repair_poster(bundle, program, folder, style_spec=RESULTS_FOCUS)
+    assert trace["final_metrics"]["spatial_blockers"] == 0
+    html = (folder / "poster.html").read_text(encoding="utf-8")
+    assert '<table' in html and '<figure' in html and 'data-template="results_focus"' in html
+    with pymupdf.open(folder / "poster_A0.pdf") as pdf:
+        assert len(pdf) == 1
+        page = pdf[0]
+        words = page.get_text("words")
+        assert max(word[2] for word in words) > page.rect.width * .8
+        assert max(word[3] for word in words) > page.rect.height * .8
+
+
+def test_results_template_available_with_or_without_corpus(tmp_path, monkeypatch):
+    from zephylo.exemplars import hub
+
+    monkeypatch.setattr(hub, "PAPER2X_DATA", tmp_path)
+    monkeypatch.delenv("ZEPHYLO_POSTER_TEMPLATE", raising=False)
+    assert hub.list_modality_exemplars()[0]["exemplar_id"] == "results_focus"
+    assert hub.match_poster_exemplar(None, {}).layout_mode == "neurips_editorial"
+    monkeypatch.setenv("ZEPHYLO_POSTER_TEMPLATE", "results_focus")
+    assert hub.match_poster_exemplar(None, {}).layout_mode == "results_focus"
+    assert hub.match_poster_exemplar(None, {}, exemplar_id="icml_2024_33861").layout_mode == "icml_bento"
+    assert all(p["conference"] == "CVPR" for p in hub.list_modality_exemplars(conference="CVPR"))
+    corpus = tmp_path / "poster_corpus"
+    corpus.mkdir()
+    (corpus / "manifest.json").write_text('{"posters":[]}', encoding="utf-8")
+    assert hub.list_modality_exemplars()[0]["exemplar_id"] == "results_focus"
+    assert hub.match_poster_exemplar(None, {}, exemplar_id="results_focus").layout_mode == "results_focus"
+
+
+def test_results_template_uses_explicit_ordered_ranges_only(tmp_path):
+    from zephylo.exemplars.hub import RESULTS_FOCUS
+    from zephylo.renderers.results_poster import _ranges
+
+    plan = prune(sample(), Mode.POSTER)
+    bundle = load_multimodal_bundle(plan=plan)
+    bundle.source_dir = tmp_path
+    bundle.title = "Cooling <test> & flow"
+    claim = "Transfer increased by 11–17%, 25–32% and 43–51% in A, B and C, respectively."
+    assert not _ranges(claim.replace("respectively", "on average"))
+    assert not _ranges(claim.replace("25–32", "32–25"))
+    assert not _ranges(claim.replace("A, B and C", "A, B and B"))
+    assert not _ranges(claim.replace("increased", "decreased"))
+    html = render_v22_poster(bundle, plan_design(plan), style_spec=RESULTS_FOCUS)
+    assert "Reported gain ranges" not in html
+    assert html.count("data-column=") == 3 and "Cooling &lt;test&gt; &amp; flow" in html
+    (tmp_path / "extracted_v3.json").write_text(json.dumps({"sections": [
+        {"kind": "experiments", "paragraphs": [{"text": claim}]},
+        {"kind": "conclusion", "text": "Compared to baseline, the coefficient of C is increased by 43% –51%."},
+    ]}), encoding="utf8")
+    html = render_v22_poster(bundle, plan_design(plan), style_spec=RESULTS_FOCUS)
+    assert "Reported gain ranges" in html and "<strong>43–51%</strong>" in html
+    assert "56–87%" not in html and "TOC-III" not in html
+
+
 def test_poster_uses_four_distinct_figures_when_there_is_no_table() -> None:
     plan = prune(sample(), Mode.POSTER)
     bundle = load_multimodal_bundle(plan=plan)

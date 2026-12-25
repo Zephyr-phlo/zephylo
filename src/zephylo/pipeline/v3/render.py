@@ -647,7 +647,8 @@ def render_poster(
         if poster_plan is not None
         else build_bundle(outline, paper, out)
     )
-    bundle.domain_tag = f"{style_spec.conference} {style_spec.year} Edition"
+    bundle.domain_tag = (f"{style_spec.conference} {style_spec.year} Edition"
+                         if style_spec.year else style_spec.title)
     poster_dir = out / "poster"
     poster_dir.mkdir(parents=True, exist_ok=True)
     (poster_dir / "exemplar_match.json").write_text(

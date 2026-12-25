@@ -436,11 +436,12 @@ def run_paper_pipeline(
                 and (out / "narrative/deck_outline.json").is_file()
             )
             if mode == Mode.POSTER and has_v22_bundle:
+                from zephylo.exemplars.hub import configured_poster_template
                 from zephylo.renderers.multimodal_core import load_multimodal_bundle
 
                 mm_bundle = load_multimodal_bundle(run_dir=out, plan=plan)
                 poster_html.render_and_repair_poster(
-                    mm_bundle, program, directory, export_assets=False
+                    mm_bundle, program, directory, export_assets=False, style_spec=configured_poster_template()
                 )
                 html = path.read_text(encoding="utf-8")
             elif mode == Mode.WEB and has_v22_bundle:

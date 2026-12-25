@@ -34,6 +34,14 @@ A0_WIDTH_PT: float = (1189.0 / 25.4) * 72.0
 POSTER_WIDTH_PX: int = 2000
 POSTER_HEIGHT_PX: int = 1415
 PT_PER_CSS_PX: float = A0_WIDTH_PT / POSTER_WIDTH_PX
+# Chromium prints a CSS pixel at 96 dpi. Fit the same 2000 x 1415 canvas to A0.
+A0_PRINT_CSS = """
+@page { size: 1189mm 841mm; margin: 0 }
+@media print {
+  [data-canvas="poster"] { transform-origin: top left; transform: scale(2.246);
+    print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+"""
 
 
 @dataclass
@@ -374,6 +382,10 @@ def render_v22_poster(
 ) -> str:
     """Render structured A0-proportioned academic poster from MultimodalBundle + top-venue PosterStyleSpec."""
     cfg = tuning or PosterTuning()
+    if getattr(style_spec, "layout_mode", "") == "results_focus":
+        from zephylo.renderers.results_poster import render_results_poster
+
+        return render_results_poster(bundle, program, html_dir, cfg, style_spec)
     accent = getattr(style_spec, "accent", None) or program.palette.accent
     banner_bg = getattr(style_spec, "banner_bg", "#0F172A")
     canvas_bg = getattr(style_spec, "canvas_bg", "#EEF2F7")
@@ -1198,7 +1210,7 @@ def render_v22_poster(
         + footer_html
         + "</div>"
     )
-    return document(bundle.title, program, css, body)
+    return document(bundle.title, program, css + A0_PRINT_CSS, body)
 
 
 def render(
