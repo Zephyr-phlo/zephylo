@@ -332,6 +332,35 @@ def test_poster_without_exhibits_preserves_results_and_real_zero_metrics() -> No
     assert "Experimental Results" not in html
 
 
+def test_poster_checks_statistics_against_sections_and_formats_paper_metadata(tmp_path: Path) -> None:
+    plan = prune(sample(), Mode.POSTER)
+    bundle = load_multimodal_bundle(plan=plan)
+    bundle.source_dir = tmp_path
+    bundle.authors = ["Jianhong Zhou", "Received August", "Revised February", "Accepted February"]
+    bundle.figures = [FigureAsset(
+        "fig_4", "figure.png", tmp_path / "figure.png",
+        "Fig. 4. Channel layouts for four designs.", "Fig.", source_id="page_6",
+    )]
+    prior = "The earlier study saved 50.9% in pumping power."
+    current = "The new design improved the coefficient by 56%."
+    bundle.takeaways = [prior, current]
+    program = plan_design(plan)
+    assert prior in render_v22_poster(bundle, program)  # No sections for legacy inputs.
+    narrative = tmp_path / "narrative"
+    narrative.mkdir()
+    comparison = "Compared with baseline, heat transfer increased by 42%."
+    (narrative / "sections.json").write_text(json.dumps([
+        {"kind": "intro", "text": prior + " " + current},
+        {"kind": "conclusion", "text": current},
+        {"kind": "abstract", "text": comparison},
+    ]), encoding="utf-8")
+    html = render_v22_poster(bundle, program)
+    assert current in html and prior not in html
+    assert comparison in html
+    assert "Jianhong Zhou" in html and all(a not in html for a in bundle.authors[1:])
+    assert "Fig. 4. Channel layouts for four designs. (p. 6)" in html
+
+
 def test_poster_uses_four_distinct_figures_when_there_is_no_table() -> None:
     plan = prune(sample(), Mode.POSTER)
     bundle = load_multimodal_bundle(plan=plan)
@@ -339,7 +368,10 @@ def test_poster_uses_four_distinct_figures_when_there_is_no_table() -> None:
         FigureAsset(str(i), f"fig{i}.png", Path(f"fig{i}.png"), f"Figure {i}", f"Figure {i}")
         for i in range(1, 5)
     ]
+    bundle.beats[0].role = "experiments"
+    bundle.beats[0].takeaway = "Figure 99 describes a different experiment."
     html = render_v22_poster(bundle, plan_design(plan))
+    assert "Figure 99" not in html
     assert all(html.count(fig.rel_path) == 1 for fig in bundle.figures)
     assert '<img ' in html.split('data-column="2">')[1]
 
