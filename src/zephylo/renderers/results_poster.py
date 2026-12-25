@@ -82,7 +82,13 @@ def _select_figures(figures):
 
     def pick(pattern, roles=(), wide=False, optional=False):
         def rank(f):
-            return (bool(re.search(pattern, f.caption, re.I)), f.role in roles,
+            # A topic in the opening caption sentence is usually the subject,
+            # while later sentences often describe secondary panels.
+            subject = re.sub(r"^fig(?:ure)?\.?\s*\d+[a-z]?[.:]?\s*", "", f.caption, flags=re.I)
+            score = int(bool(re.search(pattern, subject, re.I)))
+            if re.search(pattern, subject.split(". ", 1)[0], re.I):
+                score = 2
+            return (score, f.role in roles,
                     min(f.aspect_ratio, 4) if wide else 0, f.match_score)
         if not pool:
             return None
@@ -169,9 +175,13 @@ def render_results_poster(bundle, program, html_dir, cfg, spec):
     def column(i, content):
         return f'<article class="poster-zone" data-column="{i}">{content}</article>'
 
-    left = block("Introduction", paragraph([bundle.problem_statement, bundle.one_line_gist]), figure(intro))
+    sparse = not bundle.figures and not bundle.tables
+    background = _sentences(sections.get("intro", "")) if sparse else []
+    left = block("Introduction", paragraph([bundle.problem_statement, bundle.one_line_gist]),
+                 paragraph(background), figure(intro))
     left += block("Methods", paragraph([bundle.method_summary] + [
-        b.takeaway for b in bundle.beats if b.role == "method"] + statements[:1]), figure(method, 1.12))
+        b.takeaway for b in bundle.beats if b.role == "method"] + statements[:1]),
+        paragraph(_sentences(sections.get("method", ""))) if sparse else "", figure(method, 1.12))
 
     table = next((t for t in bundle.tables if t.headers and t.rows), None)
     kpis = [k for k in bundle.kpis if k.label.strip() and k.value.strip()]
@@ -222,7 +232,7 @@ def render_results_poster(bundle, program, html_dir, cfg, spec):
     if not center:
         center = block("Key findings", paragraph(conclusions + [bundle.core_thesis, bundle.one_line_gist]))
     discussion = paragraph(findings + bundle.limitations + _sentences(results) + facts)
-    right = block("Discussion", highlight, discussion)
+    right = block("Discussion", highlight, discussion, paragraph(_sentences(results)) if sparse else "")
     right += block("Supporting evidence", figure(sample))
     takeaways = findings + statements + conclusions + bundle.limitations
     right += block("Conclusions", paragraph(takeaways), paragraph(takeaways))
@@ -263,8 +273,7 @@ main{display:grid;grid-template-columns:var(--cols);gap:25px;min-height:0}
 article{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--gap);
   padding:22px 24px;border:2px solid var(--line);border-radius:34px}
 article>h2:not(:first-child){margin-top:auto}
-article:not(:has(figure)){justify-content:space-between}
-article:not(:has(figure))>h2{margin-top:0}
+article:not(:has(figure))>p:not(:last-child){margin-bottom:auto}
 article:nth-child(2){border:3px solid var(--blue);padding:22px 28px}
 h2{display:flex;align-items:center;gap:14px;letter-spacing:1.4px;text-transform:uppercase;
   font:bold var(--heading)/1.1 Georgia,serif;text-align:center;color:var(--navy)}

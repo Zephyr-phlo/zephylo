@@ -380,6 +380,20 @@ def test_results_template_exports_full_page_table_and_figures(tmp_path):
         assert max(word[3] for word in words) > page.rect.height * .8
 
 
+def test_results_template_prioritizes_subject_over_secondary_caption_mentions():
+    from zephylo.renderers.results_poster import _select_figures
+
+    captions = [
+        "Fig. 1. Performance comparison.",
+        "Fig. 2. Model architecture.",
+        "Fig. 3. Numerical validation. Panel B shows flow patterns.",
+        "Fig. 4. Flow patterns under three conditions.",
+    ]
+    figures = [FigureAsset(str(i), f"fig{i}.png", Path(f"fig{i}.png"), c, c)
+               for i, c in enumerate(captions)]
+    assert _select_figures(figures)[3] == figures[3]
+
+
 def test_results_template_available_with_or_without_corpus(tmp_path, monkeypatch):
     from zephylo.exemplars import hub
 
