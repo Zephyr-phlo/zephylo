@@ -18,6 +18,7 @@ from zephylo.evaluation.multimodal_eval import (
 )
 from zephylo.narrative.rst_pruner import prune
 from zephylo.renderers.multimodal_core import (
+    FigureAsset,
     KPIItem,
     load_multimodal_bundle,
     render_clean_table_html,
@@ -315,10 +316,13 @@ def test_poster_without_exhibits_preserves_results_and_real_zero_metrics() -> No
     assert "0 Figs" not in html and "0 Tables" not in html
 
     result.takeaway = "The experiments test the proposed approach."
-    result.bullets = ["Table 1", "Table 2 reports a change of -1.5 dB.", "Table 2 reports a change of 1.5 dB."]
+    result.bullets = [
+        "Table 1", "Figure 3 shows the training curve.",
+        "Table 2 reports a change of -1.5 dB.", "Table 2 reports a change of 1.5 dB.",
+    ]
     html = render_v22_poster(bundle, program)
-    assert result.takeaway not in html and "Table 1" not in html
-    assert all(s in html for s in result.bullets[1:])
+    assert result.takeaway not in html and "Table 1" not in html and "Figure 3" not in html
+    assert all(s in html for s in result.bullets[2:])
 
     bundle.kpis = [KPIItem("0%", "Error rate", "Held-out split"), KPIItem("", "Missing", "")]
     bundle.beats = []
@@ -326,6 +330,18 @@ def test_poster_without_exhibits_preserves_results_and_real_zero_metrics() -> No
     assert html.count('class="kpi-card"') == 1
     assert "0%" in html and "Missing" not in html
     assert "Experimental Results" not in html
+
+
+def test_poster_uses_four_distinct_figures_when_there_is_no_table() -> None:
+    plan = prune(sample(), Mode.POSTER)
+    bundle = load_multimodal_bundle(plan=plan)
+    bundle.figures = [
+        FigureAsset(str(i), f"fig{i}.png", Path(f"fig{i}.png"), f"Figure {i}", f"Figure {i}")
+        for i in range(1, 5)
+    ]
+    html = render_v22_poster(bundle, plan_design(plan))
+    assert all(html.count(fig.rel_path) == 1 for fig in bundle.figures)
+    assert '<img ' in html.split('data-column="2">')[1]
 
 
 def test_v22_bundle_recovery_and_poster_web_video_end_to_end(tmp_path: Path) -> None:

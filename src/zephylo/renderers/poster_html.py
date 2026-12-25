@@ -540,7 +540,11 @@ def render_v22_poster(
             # The offline planner uses this placeholder when it has no takeaway.
             if plain.rstrip(".") == "The experiments test the proposed approach":
                 continue
-            if re.fullmatch(r"(?:Fig(?:ure)?\.?|Table)\s*\d+[a-z]?[.:]?", plain, re.I):
+            ref = re.match(r"^(?:Fig(?:ure)?\.?|Table)\s*\d+[a-z]?\b", plain, re.I)
+            if ref and re.fullmatch(
+                r"\s*(?:(?:shows|illustrates|summarizes|presents)\s+the\s+[^\d]*)?[.:]?",
+                plain[ref.end():], re.I,
+            ):
                 continue
             if claim_once(finding):
                 prefix = f"<strong>{escape(lead)}:</strong> " if lead else ""
@@ -561,12 +565,14 @@ def render_v22_poster(
 
     # === Column 2: Ablations / Scaling Plot + Scope Boundaries + Take-Home Messages ===
     col2_visual = ""
-    if exp_fig is not None and main_tbl is not None:
-        e_href = bundle.asset_href(exp_fig, html_dir)
+    # Without a table the experiment figure is already in the middle column.
+    supporting_fig = exp_fig if main_tbl is not None else qual_fig
+    if supporting_fig is not None:
+        e_href = bundle.asset_href(supporting_fig, html_dir)
         col2_visual = (
             '<figure class="poster-fig">'
-            f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(exp_fig.short_caption, quote=True)}">'
-            f"<figcaption>{escape(_fcap(exp_fig, 112))}</figcaption></figure>"
+            f'<img class="side-img" src="{escape(e_href, quote=True)}" alt="{escape(supporting_fig.short_caption, quote=True)}">'
+            f"<figcaption>{escape(_fcap(supporting_fig, 112))}</figcaption></figure>"
         )
 
     ablation_bullets: list[str] = []
