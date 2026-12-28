@@ -378,7 +378,7 @@ async function refresh() {
     .map((group) => {
       const top = group[0];
       const badge = group.length > 1 ? ` · ${group.length} 版本` : "";
-      const stLabel = top.status?.status === "awaiting_confirmation" ? "待确认大纲" : top.complete ? "四形态就绪" : "进行中";
+      const stLabel = top.status?.status === "awaiting_confirmation" ? "待确认大纲" : top.complete ? "四形态就绪" : top.status?.status === "failed" ? "失败" : "进行中";
       return `<button data-run="${esc(top.id)}"><span class="run-title">${esc(top.title)}</span><small>${stLabel}${badge}</small></button>`;
     })
     .join("");

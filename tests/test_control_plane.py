@@ -2,6 +2,7 @@
 title safe-truncation, and status.json degraded propagation."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -151,3 +152,45 @@ def test_progress_clean_when_no_degradation(tmp_path: Path):
     run.progress("render", "running")
     status = json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))
     assert "degraded" not in status
+
+
+# ---------------------------------------------------------------------------
+# 6. Orphaned queued/running runs are healed on server start; /api/runs is
+#    newest-first so the sidebar never opens a stale run.
+# ---------------------------------------------------------------------------
+def test_recover_orphaned_marks_running_as_failed(tmp_path: Path, monkeypatch):
+    from zephylo.web import registry
+
+    (tmp_path / "runs" / "stuck_run").mkdir(parents=True)
+    (tmp_path / "runs" / "stuck_run" / "status.json").write_text(
+        json.dumps({"pipeline": "v3", "stage": "render", "status": "running", "modality": "video"}),
+        encoding="utf-8",
+    )
+    (tmp_path / "runs" / "done_run").mkdir(parents=True)
+    (tmp_path / "runs" / "done_run" / "status.json").write_text(
+        json.dumps({"pipeline": "v3", "stage": "finished", "status": "complete"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(registry, "ROOT", tmp_path)
+
+    recovered = registry.recover_orphaned()
+    assert recovered == ["stuck_run"]
+    stuck = json.loads((tmp_path / "runs" / "stuck_run" / "status.json").read_text(encoding="utf-8"))
+    assert stuck["status"] == "failed" and stuck["stage"] == "failed"
+    assert "interrupted" in stuck["error"]
+    done = json.loads((tmp_path / "runs" / "done_run" / "status.json").read_text(encoding="utf-8"))
+    assert done["status"] == "complete"
+
+
+def test_updated_at_orders_newest_first(tmp_path: Path, monkeypatch):
+    from zephylo.web import registry
+
+    for rid, mtime in (("old_run", 1000.0), ("new_run", 2000.0)):
+        d = tmp_path / "runs" / rid
+        d.mkdir(parents=True)
+        (d / "status.json").write_text("{}", encoding="utf-8")
+        os.utime(d / "status.json", (mtime, mtime))
+    monkeypatch.setattr(registry, "ROOT", tmp_path)
+
+    ordered = sorted(registry.runs().values(), key=registry.updated_at, reverse=True)
+    assert [r["id"] for r in ordered] == ["new_run", "old_run"]

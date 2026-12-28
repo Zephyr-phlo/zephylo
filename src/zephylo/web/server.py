@@ -140,7 +140,8 @@ class Handler(BaseHTTPRequestHandler):
 
             return self.json(get_space_framework(evo_match[1], root=registry.ROOT).framework_summary())
         if path == "/api/runs":
-            return self.json([registry.public(run) for run in registry.runs().values()])
+            runs_sorted = sorted(registry.runs().values(), key=registry.updated_at, reverse=True)
+            return self.json([registry.public(run) for run in runs_sorted])
         if path == "/api/rsi":
             return self.json(registry.rsi())
         v3_get = re.fullmatch(r"/api/v3/runs/([^/]+)/outline", path)
@@ -704,6 +705,9 @@ def make_server(host: "str" = "127.0.0.1", port: "int" = 8792) -> "ThreadingHTTP
 
 def serve(host: "str" = "127.0.0.1", port: "int" = 8792) -> "None":
     """Run Studio until interrupted."""
+    recovered = registry.recover_orphaned()
+    if recovered:
+        print(f"[studio] marked interrupted runs as failed: {', '.join(recovered)}", flush=True)
     with make_server(host, port) as server:
         print(f"Zephylo Studio → http://{host}:{server.server_port}", flush=True)
         try:
