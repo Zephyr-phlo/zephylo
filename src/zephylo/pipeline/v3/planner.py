@@ -54,8 +54,14 @@ def _log_ok(entries: list[dict[str, Any]] | None) -> bool:
 
 
 def _degrade(log: list[dict[str, Any]], stage: str, reason: str) -> None:
-    """Record an explicit degradation so status.json / Studio can surface it."""
+    """Record an explicit degradation and print it to the server console.
+
+    The degradation is surfaced in the console (stderr-visible via print) rather
+    than as an on-page banner in Studio; status.json still carries the stage for
+    programmatic inspection.
+    """
     log.append({"stage": stage, "status": "degraded", "reason": reason})
+    print(f"[degraded] stage={stage}: {reason}", flush=True)
 
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")

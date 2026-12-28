@@ -201,6 +201,15 @@ def call_codex_json(
                 status = "ok"
             except Exception as exc:  # noqa: BLE001
                 status = f"error:{type(exc).__name__}"
+            if status != "ok":
+                print(
+                    f"[llm] stage={stage} attempt={attempt} {status} "
+                    f"provider=openai model={cfg['model']} max_tokens={budget} "
+                    f"raw_preview={preview[:200]!r}",
+                    flush=True,
+                )
+            elif attempt > 0:
+                print(f"[llm] stage={stage} recovered on attempt={attempt} provider=openai", flush=True)
             if log is not None:
                 log.append({
                     "stage": stage, "attempt": attempt, "status": status,
@@ -243,6 +252,14 @@ def call_codex_json(
                     status = "ok"
             except Exception as exc:  # timeout / bad JSON
                 status = f"error:{type(exc).__name__}"
+        if status != "ok":
+            print(
+                f"[llm] stage={stage} attempt={attempt} {status} "
+                f"provider=codex model={codex_m} raw_preview={preview[:200]!r}",
+                flush=True,
+            )
+        elif attempt > 0:
+            print(f"[llm] stage={stage} recovered on attempt={attempt} provider=codex", flush=True)
         if log is not None:
             log.append({"stage": stage, "attempt": attempt, "status": status, "provider": "codex", "model": codex_m,
                         "in_tokens_est": est_tokens(prompt), "latency_s": round(time.perf_counter() - t0, 1),
