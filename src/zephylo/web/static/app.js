@@ -17,6 +17,7 @@ const $ = (text) => {
   };
 // === Workspace state ===
 let pollTimer = null;
+let lastDegradedLogged = "";
 let lastRunStatus = {};
 let activeView = null;
 let runs = [],
@@ -377,7 +378,7 @@ async function refresh() {
     .map((group) => {
       const top = group[0];
       const badge = group.length > 1 ? ` · ${group.length} 版本` : "";
-      const stLabel = top.status?.status === "awaiting_confirmation" ? "待确认大纲" : top.complete ? "四形态就绪" : "进行中";
+      const stLabel = top.status?.status === "awaiting_confirmation" ? "待确认大纲" : top.complete ? "四形态就绪" : top.status?.status === "failed" ? "失败" : "进行中";
       return `<button data-run="${esc(top.id)}"><span class="run-title">${esc(top.title)}</span><small>${stLabel}${badge}</small></button>`;
     })
     .join("");
@@ -462,6 +463,12 @@ function workspace() {
   const running = meta && ["queued", "running"].includes(meta.status);
   const failed = meta && meta.status === "failed";
   const awaitingConfirm = data.status?.status === "awaiting_confirmation";
+  const degradedStages = Array.isArray(data.status?.degraded_stages) ? data.status.degraded_stages : [];
+  const degradedKey = `${current}:${degradedStages.join(",")}`;
+  if (degradedStages.length && degradedKey !== lastDegradedLogged) {
+    lastDegradedLogged = degradedKey;
+    console.warn("[zephylo] degraded stages:", degradedStages.join(", "));
+  }
   const banner = running
     ? `<div class="live-progress-card" role="status"><div class="live-progress-head"><span class="live-dot"></span><strong>正在后台实时生成中 · ${meta.pct}%</strong><small>每 2 秒自动刷新，完成后自动跳转</small></div><p>${esc(meta.text)}</p><div class="live-bar"><i style="width:${meta.pct}%"></i></div></div>`
     : awaitingConfirm
@@ -2362,6 +2369,22 @@ async function openSpace(modality, selectedTab = "create") {
 
 // === Multi-Brain & Provider Settings ===
 let cachedPosterExemplars = null;
+function posterTemplatePreview(ex) {
+  if (ex.layout_mode === "results_focus") {
+    return `<svg role="img" aria-label="宽中栏预览，方法在左，结果居中，讨论在右" viewBox="0 0 224 128" style="width:100%;height:128px;background:#f1f5f9">
+      <rect x="29" y="5" width="166" height="118" fill="white" stroke="#a8bdcd"/>
+      <path fill="#d7e7f6" d="M29 5h166v21H29z"/>
+      <path stroke="#143e64" stroke-width="3" d="M52 12h120M65 17h94"/>
+      <g fill="white" stroke="#7393af"><rect x="33" y="28" width="38" height="90" rx="4"/><rect x="74" y="28" width="76" height="90" rx="4"/><rect x="153" y="28" width="38" height="90" rx="4"/></g>
+      <path stroke="#1b5078" stroke-width="3" d="M39 35h26M95 35h34M160 35h24M79 43h66"/>
+      <path stroke="#c1d5e1" stroke-width="2" d="M38 43h28M38 48h28M38 53h20M79 49h66M79 55h66M79 61h66M158 66h28M158 71h28M158 76h18M158 104h28M158 109h22"/>
+      <path fill="#d3eee9" d="M38 60h28v21H38zM158 41h28v20h-28zM79 91h31v21H79z"/>
+      <path stroke="#0f766e" stroke-width="2" fill="none" d="M80 83l15-11 12 5 16-10 21 6M115 95h17M119 102h19M125 109h19"/>
+      <path fill="#8aacc8" d="M38 88h28v21H38zM158 82h28v17h-28z"/>
+    </svg>`;
+  }
+  return ex.thumb_url ? `<img src="${esc(ex.thumb_url)}" alt="${esc(ex.title)}" loading="lazy">` : "";
+}
 async function mountPosterExemplarSwitcher(slot) {
   if (!slot) return;
   if (!cachedPosterExemplars) {
@@ -2375,10 +2398,10 @@ async function mountPosterExemplarSwitcher(slot) {
       ? cachedPosterExemplars
       : cachedPosterExemplars.filter((x) => String(x.conference || "").toUpperCase() === confFilter);
     const activeTitle = activeEx
-      ? `${activeEx.conference} ${activeEx.year} · ${activeEx.exemplar_id}`
+      ? (activeEx.year ? `${activeEx.conference} ${activeEx.year} · ${activeEx.exemplar_id}` : activeEx.title)
       : "自动匹配顶会母版（CVPR / NeurIPS / ICML / ICLR）";
     const activeSwatch = activeEx?.accent || "#0f766e";
-    const reason = activeEx?.match_reason || "可从下方 40 份收录顶会真迹海报中任选一款，6 秒一键换风格重绘当前论文海报（无需重跑大纲）";
+    const reason = activeEx?.match_reason || "选择模板重新排版当前论文，无需重新生成大纲。";
     const fullLink = activeEx?.full_url ? `<a href="${esc(activeEx.full_url)}" target="_blank" rel="noopener" style="font-size:12px">查看该顶会原图 ↗</a>` : "";
 
     slot.innerHTML = `<section class="v3-exemplar-bar">
@@ -2393,18 +2416,18 @@ async function mountPosterExemplarSwitcher(slot) {
         </div>
       </div>
       <details id="v3-exemplar-details" ${openGallery ? "open" : ""} style="margin-top:10px">
-        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#0f766e">🎨 从 40 份顶会真迹海报库（CVPR / NeurIPS / ICML / ICLR）选择风格重绘</summary>
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#0f766e">选择海报模板（${cachedPosterExemplars.length} 套）</summary>
         <div class="tabs" style="margin-top:10px">
-          ${["ALL", "CVPR", "NEURIPS", "ICML", "ICLR"].map((c) => `<button type="button" data-ex-conf="${c}" class="${confFilter === c ? "active" : ""}">${c === "ALL" ? `全部 (${cachedPosterExemplars.length})` : c}</button>`).join("")}
+          ${["ALL", "内置", "CVPR", "NEURIPS", "ICML", "ICLR"].map((c) => `<button type="button" data-ex-conf="${c}" class="${confFilter === c ? "active" : ""}">${c === "ALL" ? `全部 (${cachedPosterExemplars.length})` : c}</button>`).join("")}
         </div>
         <div class="v3-exemplar-grid">
           ${filtered.slice(0, 16).map((ex) => `
             <article class="v3-exemplar-card ${activeEx?.exemplar_id === ex.exemplar_id ? "active" : ""}">
-              ${ex.thumb_url ? `<img src="${esc(ex.thumb_url)}" alt="${esc(ex.title)}" loading="lazy">` : ""}
+              ${posterTemplatePreview(ex)}
               <div class="v3-exemplar-body">
                 <div class="v3-exemplar-meta">
-                  <span><i class="v3-exemplar-swatch" style="background:${esc(ex.accent || "#0f766e")}"></i>${esc(ex.conference)} ${esc(ex.year)}</span>
-                  <span>${esc(ex.header_style === "solid_ribbon" ? "通栏色带" : "学术卡片")}</span>
+                  <span><i class="v3-exemplar-swatch" style="background:${esc(ex.accent || "#0f766e")}"></i>${esc(ex.conference)} ${esc(ex.year || "")}</span>
+                  <span>${ex.layout_mode === "results_focus" ? "结果居中" : ex.header_style === "solid_ribbon" ? "通栏色带" : "学术卡片"}</span>
                 </div>
                 <strong title="${esc(ex.title)}">${esc(ex.title)}</strong>
                 <div class="v3-exemplar-actions">
@@ -2451,7 +2474,7 @@ async function mountSpaceCuratedHub(modality, host) {
   const fmtMap = { slide: "pptx", poster: "poster", web: "web", video: "video" };
   const labelMap = {
     slide: "收录顶会讲稿真迹库（30 套 PPTX · 90 个功能页切块）",
-    poster: "收录顶会海报真迹库（40 份 CVPR/NeurIPS/ICML/ICLR 海报 · 103 个分区切块）",
+    poster: "学术海报模板与参考案例",
     web: "收录顶会交互主页库（16 个项目页 · 58 个交互分区）",
     video: "收录顶会演示视频库（12 条项目视频 · 49 个关键分镜）",
   };
@@ -2463,10 +2486,10 @@ async function mountSpaceCuratedHub(modality, host) {
     <div class="v3-exemplar-grid">
       ${items.slice(0, 16).map((item) => `
         <article class="v3-exemplar-card">
-          ${item.thumb_url ? `<img src="${esc(item.thumb_url)}" alt="${esc(item.title)}" loading="lazy">` : ""}
+          ${posterTemplatePreview(item)}
           <div class="v3-exemplar-body">
             <div class="v3-exemplar-meta">
-              <span>${esc(item.conference)} ${esc(item.year)}</span>
+              <span>${esc(item.conference)} ${esc(item.year || "")}</span>
               <span>${item.section_count ? `${item.section_count} 个切块` : ""}</span>
             </div>
             <strong title="${esc(item.title)}">${esc(item.title)}</strong>

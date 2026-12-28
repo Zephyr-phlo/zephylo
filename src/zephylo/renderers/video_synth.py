@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 from typing import TYPE_CHECKING, Any
 import wave
 
@@ -69,6 +70,11 @@ def _resolve_ffmpeg() -> str:
         raise RuntimeError("Install imageio-ffmpeg or FFmpeg to render video") from exc
 
 
+# Hard upper bound (seconds) for any single external media subprocess so a hung
+# ffmpeg/ffprobe/say can never block a pipeline indefinitely.
+SUBPROCESS_TIMEOUT_S = 600
+
+
 def _probe_audio_duration(audio_path: Path) -> float:
     """Measure exact duration in seconds of a synthesized WAV/audio file."""
     if shutil.which("ffprobe"):
@@ -83,7 +89,8 @@ def _probe_audio_duration(audio_path: Path) -> float:
                     "-of",
                     "json",
                     str(audio_path),
-                ]
+                ],
+                timeout=SUBPROCESS_TIMEOUT_S,
             )
         )
         duration = float(probe["format"]["duration"])
@@ -126,7 +133,8 @@ def _detect_english_voice() -> str | None:
         return _CACHED_EN_VOICE
     if not shutil.which("say"):
         return None
-    result = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, check=False)
+    result = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, check=False,
+                            timeout=SUBPROCESS_TIMEOUT_S)
     stdout = result.stdout if isinstance(result.stdout, str) else ""
     if not stdout:
         return None
@@ -158,11 +166,81 @@ def _select_voice_and_rate(narration_text: str, explicit_voice: str | None = Non
 
 
 def _prepare_tts_script(narration_text: str) -> str:
-    """Normalize punctuation so macOS TTS never chokes or stops early on semicolons or arrows."""
+    """Normalize punctuation so TTS engines never choke or stop early on semicolons or arrows."""
     cleaned = clean_pdf_text(narration_text)
     cleaned = cleaned.replace("→", " to ").replace("×", " times ").replace("−", " minus ")
     cleaned = re.sub(r";\s*", ". ", cleaned)
     return cleaned
+
+
+def _active_tts_engine() -> str | None:
+    """Pick an available speech engine for the current platform.
+
+    Order prefers the OS-native engine, then the portable espeak-ng/espeak:
+      - macOS   : "say"
+      - Windows : "sapi" (PowerShell + System.Speech)
+      - Linux   : "espeak"
+    Returns ``None`` when no engine is installed, so callers fall back to the
+    calibrated deterministic WAV (silent narration) instead of failing.
+    """
+    if sys.platform == "darwin" and shutil.which("say"):
+        return "say"
+    if sys.platform.startswith("win") and (shutil.which("powershell") or shutil.which("pwsh")):
+        return "sapi"
+    if shutil.which("espeak-ng"):
+        return "espeak"
+    if shutil.which("espeak"):
+        return "espeak"
+    return None
+
+
+def _cjk_ratio(text: str) -> float:
+    non_ws = re.sub(r"\s+", "", text)
+    if not non_ws:
+        return 0.0
+    return len(re.findall(r"[一-鿿]", non_ws)) / float(len(non_ws))
+
+
+def _run_tts_engine(engine: str, txt_path: Path, wav_path: Path,
+                    narration_text: str, voice: str | None) -> None:
+    """Synthesize ``txt_path`` to a 16-bit PCM ``wav_path`` using one engine."""
+    if engine == "say":
+        chosen_voice, rate_str = _select_voice_and_rate(narration_text, voice)
+        cmd = [
+            "say",
+            "-r",
+            rate_str,
+            "-f",
+            str(txt_path),
+            "-o",
+            str(wav_path),
+            "--file-format=WAVE",
+            "--data-format=LEI16@22050",
+        ]
+        if chosen_voice:
+            cmd += ["-v", chosen_voice]
+    elif engine == "sapi":
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        # Single-quoted PowerShell strings: only single quotes need doubling.
+        w = str(wav_path).replace("'", "''")
+        t = str(txt_path).replace("'", "''")
+        script = (
+            "Add-Type -AssemblyName System.Speech;"
+            "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+            f"$s.SetOutputToWaveFile('{w}');"
+            f"$s.Speak((Get-Content -Raw -Encoding UTF8 '{t}'));"
+            "$s.Dispose()"
+        )
+        cmd = [pwsh, "-NoProfile", "-NonInteractive", "-Command", script]
+    elif engine == "espeak":
+        exe = shutil.which("espeak-ng") or shutil.which("espeak")
+        _, rate_str = _select_voice_and_rate(narration_text, voice)
+        cmd = [exe, "-f", str(txt_path), "-w", str(wav_path), "-s", rate_str]
+        if _cjk_ratio(narration_text) >= 0.15:
+            cmd += ["-v", "cmn"]
+    else:
+        raise RuntimeError(f"Unknown TTS engine: {engine}")
+    subprocess.run(cmd, check=True, capture_output=True, timeout=SUBPROCESS_TIMEOUT_S)
 
 
 def _concat_wav_segments(segment_paths: list[Path], out_wav: Path, pause_sec: float = 0.16) -> None:
@@ -199,47 +277,36 @@ def _synthesize_speech(
     txt_path.write_text(tts_script, encoding="utf-8")
     words = narration_text.split()
 
-    if not deterministic_tts and shutil.which("say"):
-        chosen_voice, rate_str = _select_voice_and_rate(narration_text, voice)
+    engine = None if deterministic_tts else _active_tts_engine()
+    duration = 0.0
+    if engine is not None:
+        try:
+            _run_tts_engine(engine, txt_path, wav_path, narration_text, voice)
+            duration = _probe_audio_duration(wav_path)
 
-        def run_say_once(in_txt: Path, out_audio: Path) -> None:
-            cmd = [
-                "say",
-                "-r",
-                rate_str,
-                "-f",
-                str(in_txt),
-                "-o",
-                str(out_audio),
-                "--file-format=WAVE",
-                "--data-format=LEI16@22050",
-            ]
-            if chosen_voice:
-                cmd += ["-v", chosen_voice]
-            subprocess.run(cmd, check=True, capture_output=True)
-
-        run_say_once(txt_path, wav_path)
-        duration = _probe_audio_duration(wav_path)
-
-        # Anti-truncation guard: if >=12 words rendered faster than 230 WPM on a real RIFF WAV, re-synthesize sentence-by-sentence
-        is_real_wav = wav_path.is_file() and wav_path.stat().st_size > 44 and wav_path.read_bytes()[:4] == b"RIFF"
-        measured_wpm = (len(words) / (duration / 60.0)) if duration > 0 else 9999.0
-        if is_real_wav and len(words) >= 12 and measured_wpm > 230.0:
-            clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+", tts_script) if c.strip()]
-            if len(clauses) >= 2:
-                seg_wavs: list[Path] = []
-                for c_idx, clause in enumerate(clauses):
-                    seg_txt = txt_path.with_name(f"{txt_path.stem}_seg{c_idx:02}.txt")
-                    seg_wav = wav_path.with_name(f"{wav_path.stem}_seg{c_idx:02}.wav")
-                    seg_txt.write_text(clause, encoding="utf-8")
-                    run_say_once(seg_txt, seg_wav)
-                    seg_wavs.append(seg_wav)
-                _concat_wav_segments(seg_wavs, wav_path)
-                duration = _probe_audio_duration(wav_path)
-    elif deterministic_tts:
+            # Anti-truncation guard: if >=12 words rendered faster than 230 WPM on a
+            # real RIFF WAV, re-synthesize sentence-by-sentence to avoid cut-off audio.
+            is_real_wav = (wav_path.is_file() and wav_path.stat().st_size > 44
+                           and wav_path.read_bytes()[:4] == b"RIFF")
+            measured_wpm = (len(words) / (duration / 60.0)) if duration > 0 else 9999.0
+            if is_real_wav and len(words) >= 12 and measured_wpm > 230.0:
+                clauses = [c.strip() for c in re.split(r"(?<=[.!?])\s+", tts_script) if c.strip()]
+                if len(clauses) >= 2:
+                    seg_wavs: list[Path] = []
+                    for c_idx, clause in enumerate(clauses):
+                        seg_txt = txt_path.with_name(f"{txt_path.stem}_seg{c_idx:02}.txt")
+                        seg_wav = wav_path.with_name(f"{wav_path.stem}_seg{c_idx:02}.wav")
+                        seg_txt.write_text(clause, encoding="utf-8")
+                        _run_tts_engine(engine, seg_txt, seg_wav, clause, voice)
+                        seg_wavs.append(seg_wav)
+                    _concat_wav_segments(seg_wavs, wav_path)
+                    duration = _probe_audio_duration(wav_path)
+        except Exception:
+            # Any engine failure (missing voice, codec error, timeout) degrades to the
+            # calibrated silent WAV so the video still renders on every platform.
+            duration = 0.0
+    if duration <= 0:
         duration = _write_deterministic_wav(wav_path, narration_text)
-    else:
-        raise RuntimeError("Narrated video requires macOS say or deterministic_tts=True")
     if duration <= 0:
         raise ValueError("speech audio has nonpositive duration")
     return duration
@@ -427,6 +494,7 @@ def _encode_slide_segment(
                 str(clip_path),
             ],
             check=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
         )
     else:
         subprocess.run(
@@ -456,6 +524,7 @@ def _encode_slide_segment(
                 str(clip_path),
             ],
             check=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
         )
 
 
@@ -630,6 +699,7 @@ def _synthesize_v22_from_slides(
             str(output),
         ],
         check=True,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
 
     output.with_suffix(".srt").write_text("\n".join(srt_blocks), encoding="utf-8")
@@ -713,8 +783,6 @@ def synthesize(
     # Legacy fallback for standalone NarrativePlan without rendered slide deck
     if plan is None or not plan.nodes:
         raise ValueError("video plan has no nodes")
-    if not deterministic_tts and not shutil.which("say"):
-        raise RuntimeError("Narrated video currently requires macOS say")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     work = output_path.parent / (output_path.stem + "_assets")
@@ -783,6 +851,7 @@ def synthesize(
             str(output_path),
         ],
         check=True,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
     output_path.with_suffix(".srt").write_text("\n".join(cues), encoding="utf-8")
     output_path.with_suffix(".frames.json").write_text(json.dumps(frame_reports, indent=2), encoding="utf-8")

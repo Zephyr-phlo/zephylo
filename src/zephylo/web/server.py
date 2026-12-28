@@ -140,7 +140,8 @@ class Handler(BaseHTTPRequestHandler):
 
             return self.json(get_space_framework(evo_match[1], root=registry.ROOT).framework_summary())
         if path == "/api/runs":
-            return self.json([registry.public(run) for run in registry.runs().values()])
+            runs_sorted = sorted(registry.runs().values(), key=registry.updated_at, reverse=True)
+            return self.json([registry.public(run) for run in runs_sorted])
         if path == "/api/rsi":
             return self.json(registry.rsi())
         v3_get = re.fullmatch(r"/api/v3/runs/([^/]+)/outline", path)
@@ -404,13 +405,32 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(size)) if size > 0 else {}
                 mods = tuple(body.get("modalities") or ("slide", "poster", "web", "video"))
                 root = run["roots"]["run"]
-                from zephylo.pipeline.v3.runner import V3Run
+                from zephylo.pipeline.v3.runner import PIPELINE_TIMEOUT_S, PipelineTimeoutError, V3Run
 
                 def _bg_render() -> None:
-                    try:
-                        V3Run(root).render(mods, inspect=bool(body.get("inspect", True)))
-                    except Exception:
-                        pass
+                    run_obj = V3Run(root)
+                    box: dict = {}
+
+                    def _render() -> None:
+                        try:
+                            run_obj.render(mods, inspect=bool(body.get("inspect", True)))
+                        except BaseException as exc:  # noqa: BLE001
+                            box["error"] = exc
+
+                    worker = threading.Thread(target=_render, daemon=True)
+                    worker.start()
+                    worker.join(PIPELINE_TIMEOUT_S)
+                    if worker.is_alive():
+                        run_obj.aborted = True
+                        run_obj.flush_log()
+                        run_obj.progress("failed", "failed",
+                                         error=f"timeout: render exceeded {int(PIPELINE_TIMEOUT_S)}s budget")
+                    elif "error" in box:
+                        # Never swallow silently: persist a failed status so the UI
+                        # leaves the perpetual "running" state.
+                        exc = box["error"]
+                        run_obj.flush_log()
+                        run_obj.progress("failed", "failed", error=f"{type(exc).__name__}: {exc}")
 
                 V3Run(root).progress("render", "running", modality="slide")
                 t = threading.Thread(target=_bg_render, daemon=True)
@@ -649,8 +669,17 @@ class Handler(BaseHTTPRequestHandler):
                         space_context=space_context,
                         arcdeck_choices=appearance,
                     )
-                except Exception:
-                    pass  # runner persists actionable failure status
+                except Exception as exc:
+                    # v3's run_v3_pipeline already persists its own failure status;
+                    # this guards the legacy branch and any pre-flight surprise so
+                    # the run never sticks at "queued" forever.
+                    if not (pipeline_ver == "v3" and not offline):
+                        save(root / "status.json", {
+                            "pipeline": "legacy",
+                            "stage": "failed",
+                            "status": "failed",
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
 
             # Allow response and legacy source-preview consumers to finish first.
             worker = threading.Timer(0.5, execute)
@@ -676,6 +705,9 @@ def make_server(host: "str" = "127.0.0.1", port: "int" = 8792) -> "ThreadingHTTP
 
 def serve(host: "str" = "127.0.0.1", port: "int" = 8792) -> "None":
     """Run Studio until interrupted."""
+    recovered = registry.recover_orphaned()
+    if recovered:
+        print(f"[studio] marked interrupted runs as failed: {', '.join(recovered)}", flush=True)
     with make_server(host, port) as server:
         print(f"Zephylo Studio → http://{host}:{server.server_port}", flush=True)
         try:

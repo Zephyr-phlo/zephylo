@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -11,6 +13,13 @@ from typing import Any, Callable
 from zephylo.contracts.outline_v3 import OutlineV3
 
 STAGES = ("extract", "outline", "screen_speech", "render", "inspect", "finished")
+
+# Wall-clock budget for one full run; overridable for tests/small papers.
+PIPELINE_TIMEOUT_S = float(os.environ.get("ZEPHYLO_PIPELINE_TIMEOUT_S", str(20 * 60)))
+
+
+class PipelineTimeoutError(RuntimeError):
+    """Raised inside a worker when the run is aborted after exceeding its budget."""
 
 
 def _save(path: Path, data: Any) -> None:
@@ -32,10 +41,39 @@ class V3Run:
         self.log: list[dict[str, Any]] = []
         self.timeline: list[dict[str, Any]] = (_load(self.out / "v3_timeline.json")
                                                if (self.out / "v3_timeline.json").is_file() else [])
+        # Cooperative abort: set once a run exceeds its wall-clock budget so a
+        # lingering worker cannot keep advancing the status past "failed".
+        self.aborted = False
 
     # -- state -------------------------------------------------------------
+    def _degraded_stages(self) -> list[str]:
+        """Stages that recorded an explicit ``degraded`` entry in any brain-call log."""
+        stages: list[str] = []
+        for fname in ("brain_calls.json",):
+            path = self.out / fname
+            if not path.is_file():
+                continue
+            data = _load(path)
+            for call in data.get("calls", []) if isinstance(data, dict) else []:
+                if call.get("status") == "degraded":
+                    stage = str(call.get("stage") or "unknown")
+                    if stage not in stages:
+                        stages.append(stage)
+        for entry in self.log:  # in-flight entries not yet flushed
+            if entry.get("status") == "degraded":
+                stage = str(entry.get("stage") or "unknown")
+                if stage not in stages:
+                    stages.append(stage)
+        return stages
+
     def progress(self, stage: str, status: str = "running", **extra: Any) -> None:
+        if self.aborted and status != "failed":
+            raise PipelineTimeoutError(f"run aborted (budget exceeded) at stage '{stage}'")
         state = {"pipeline": "v3", "stage": stage, "status": status, **extra}
+        degraded = self._degraded_stages()
+        if degraded:
+            state["degraded"] = True
+            state["degraded_stages"] = degraded
         self.timeline.append({"stage": stage, "status": status, "t": round(time.time(), 1)})
         _save(self.out / "status.json", state)
         _save(self.out / "v3_timeline.json", self.timeline)
@@ -136,6 +174,9 @@ class V3Run:
         _save(self.out / "screen_speech_stats.json", {"llm_ok": True, "violations": outline.check_screen_speech()})
         self.save_outline(outline, "generated_v4_3layer")
         self.flush_log()
+        # Re-emit status now that the log is persisted so degraded_stages is complete
+        # (any LLM stage that failed during planning is now in brain_calls.json).
+        self.progress("content_plan", "running", detail="planned")
         return outline
 
     def global_edit(self, instruction: str, medium: str = "all") -> dict[str, Any]:
@@ -248,20 +289,49 @@ class V3Run:
 def run_v3_pipeline(pdf: Path, out: Path, *, modalities: tuple[str, ...] = ("slide", "poster", "web", "video"),
                     progress_cb: Callable[[dict[str, Any]], None] | None = None, target_slides: int = 11,
                     audience: str = "expert conference audience", minutes: int = 15, directives: str = "",
-                    confirm_outline: bool = False, inspect: bool = True, deterministic_tts: bool = False) -> dict[str, Any]:
-    """Full v3 run.  With ``confirm_outline`` the run stops after planning (Studio two-step flow)."""
+                    confirm_outline: bool = False, inspect: bool = True, deterministic_tts: bool = False,
+                    max_seconds: float | None = None) -> dict[str, Any]:
+    """Full v3 run with a hard wall-clock budget (default 20 min).
+
+    The pipeline body executes in a worker thread; if it does not finish within
+    ``max_seconds`` the run is marked ``failed`` (``error=timeout``) and the call
+    raises :class:`PipelineTimeoutError`. The worker is cooperatively aborted via
+    ``V3Run.aborted`` so it cannot overwrite the terminal status. With
+    ``confirm_outline`` the run stops after planning (Studio two-step flow).
+    """
+    budget = PIPELINE_TIMEOUT_S if max_seconds is None else float(max_seconds)
     run = V3Run(out, progress_cb)
-    t0 = time.perf_counter()
-    try:
-        run.extract(pdf)
-        run.plan(target_slides=target_slides, audience=audience, minutes=minutes, directives=directives)
-        if confirm_outline:
-            run.progress("awaiting_confirmation", "awaiting_confirmation")
-            return {"status": "awaiting_confirmation", "outline": str(run.out / "outline.json")}
-        result = run.render(modalities, inspect=inspect, deterministic_tts=deterministic_tts)
-        result["elapsed_s"] = round(time.perf_counter() - t0, 1)
-        return result
-    except Exception as exc:
+    box: dict[str, Any] = {}
+
+    def _work() -> None:
+        t0 = time.perf_counter()
+        try:
+            run.extract(pdf)
+            run.plan(target_slides=target_slides, audience=audience, minutes=minutes, directives=directives)
+            if confirm_outline:
+                run.progress("awaiting_confirmation", "awaiting_confirmation")
+                box["result"] = {"status": "awaiting_confirmation", "outline": str(run.out / "outline.json")}
+                return
+            result = run.render(modalities, inspect=inspect, deterministic_tts=deterministic_tts)
+            result["elapsed_s"] = round(time.perf_counter() - t0, 1)
+            box["result"] = result
+        except BaseException as exc:  # noqa: BLE001
+            box["error"] = exc
+
+    worker = threading.Thread(target=_work, daemon=True)
+    worker.start()
+    worker.join(budget)
+    if worker.is_alive():
+        # Flip status first so the UI leaves "running", then signal the worker.
+        run.aborted = True
+        run.flush_log()
+        run.progress("failed", "failed", error=f"timeout: exceeded {int(budget)}s budget")
+        raise PipelineTimeoutError(f"pipeline exceeded {int(budget)}s budget")
+
+    if "error" in box:
+        exc = box["error"]
         run.flush_log()
         run.progress("failed", "failed", error=f"{type(exc).__name__}: {exc}")
-        raise
+        raise exc
+
+    return box.get("result", {})

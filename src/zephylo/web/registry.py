@@ -2,6 +2,7 @@
 
 from typing import Any
 import json
+import os
 import struct
 from pathlib import Path
 from urllib.parse import quote
@@ -54,6 +55,49 @@ def runs() -> "dict[str, dict[str, Any]]":
     if "icml2025_steering_plm" in result:
         result["icml2025_steering_plm"]["title"] = "Steering Protein Language Models"
     return result
+
+
+def updated_at(run: "dict[str, Any]") -> float:
+    """Newest mtime of a run's status file, falling back to its directory."""
+    root = run["roots"]["run"]
+    status = root / "status.json"
+    try:
+        return status.stat().st_mtime if status.is_file() else root.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def recover_orphaned() -> "list[str]":
+    """Mark runs left queued/running by a previous server process as failed.
+
+    Pipeline workers are in-process daemon threads, so a queued/running status
+    on server start can only be a leftover from a process that is gone; without
+    this the Studio UI polls that run forever.
+    """
+    recovered: list[str] = []
+    for rid, run in runs().items():
+        status_path = run["roots"]["run"] / "status.json"
+        status = read(status_path)
+        if isinstance(status, dict) and status.get("status") in ("queued", "running"):
+            try:
+                original = status_path.stat()
+            except OSError:
+                original = None
+            status_path.write_text(
+                json.dumps(
+                    {**status, "stage": "failed", "status": "failed",
+                     "error": "interrupted: server restarted before this run finished"},
+                    indent=2,
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            if original is not None:
+                # Preserve the original mtime so the sidebar keeps its newest-first
+                # ordering (a healed stale run must not jump to the top).
+                os.utime(status_path, (original.st_atime, original.st_mtime))
+            recovered.append(rid)
+    return recovered
 
 
 def url(run: "dict[str, Any]", alias: "str", path: "Path") -> "str":

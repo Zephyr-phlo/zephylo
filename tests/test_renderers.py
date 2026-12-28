@@ -51,7 +51,7 @@ class RendererTests(unittest.TestCase):
             def run(command,**kwargs):
                 if command[0]=='say': Path(command[command.index('-o')+1]).write_bytes(b'audio')
                 if command[0]=='ffmpeg': Path(command[-1]).write_bytes(b'encoded')
-            with patch('zephylo.renderers.video_synth.shutil.which',side_effect=lambda c:'/bin/'+c),patch('zephylo.renderers.video_synth.subprocess.run',side_effect=run) as runner,patch('zephylo.renderers.video_synth.subprocess.check_output',return_value=json.dumps({'format':{'duration':'2.500'}}).encode()),patch('zephylo.renderers.video_synth.sync_playwright',return_value=context):
+            with patch('zephylo.renderers.video_synth.shutil.which',side_effect=lambda c:'/bin/'+c),patch('zephylo.renderers.video_synth.subprocess.run',side_effect=run) as runner,patch('zephylo.renderers.video_synth.subprocess.check_output',return_value=json.dumps({'format':{'duration':'2.500'}}).encode()),patch('zephylo.renderers.video_synth.sync_playwright',return_value=context),patch('zephylo.renderers.video_synth._active_tts_engine',return_value='say'),patch('zephylo.renderers.video_synth._detect_english_voice',return_value='Samantha'):
                 # Frame geometry is still checked in real Chromium by SpatialEngine.
                 result=synthesize(plan,output)
             self.assertEqual(result,output.resolve())

@@ -13,6 +13,7 @@ from __future__ import annotations
 from contextlib import closing
 from dataclasses import asdict, dataclass, field
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -56,7 +57,7 @@ class PosterStyleSpec:
     title: str
     conference: str
     year: int
-    layout_mode: str  # "cvpr_visual_stage" | "neurips_editorial" | "icml_bento"
+    layout_mode: str  # "cvpr_visual_stage" | "neurips_editorial" | "icml_bento" | "results_focus"
     header_style: str  # "solid_ribbon" | "immersive_band" | "accent_rule"
     canvas_bg: str
     surface_bg: str
@@ -78,6 +79,21 @@ class PosterStyleSpec:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+# Original layout, independent of the optional conference corpus.
+RESULTS_FOCUS = PosterStyleSpec(
+    exemplar_id="results_focus", title="宽中栏 · 研究结果", conference="内置", year=0,
+    layout_mode="results_focus", header_style="academic",
+    canvas_bg="#FFFFFF", surface_bg="#FFFFFF", surface_alt_bg="#E2F3F0",
+    banner_bg="#D7E7F6", banner_ink="#0A3053", accent="#1B5078", accent_soft="#EFF5FC",
+    body_ink="#142F49", border_tint="#7393AF", col_weights="1fr 1.875fr 1fr",
+    match_reason="中栏集中展示结果表与对比图，两侧展示研究方法和讨论。",
+)
+
+def configured_poster_template() -> PosterStyleSpec | None:
+    """Opt in from the CLI, including the offline benchmark runner."""
+    return RESULTS_FOCUS if os.getenv("ZEPHYLO_POSTER_TEMPLATE") == RESULTS_FOCUS.exemplar_id else None
 
 
 # Built-in fallback top-venue presets (also anchor our conference families)
@@ -368,7 +384,9 @@ def list_modality_exemplars(fmt: str = "poster", conference: str | None = None, 
     mfile = cdir / "manifest.json"
     if not mfile.is_file():
         if fmt == "poster":
-            return [PosterStyleSpec(exemplar_id=k, **v).to_dict() for k, v in BUILTIN_PRESETS.items()]
+            choices = [RESULTS_FOCUS] + [PosterStyleSpec(exemplar_id=k, **v) for k, v in BUILTIN_PRESETS.items()]
+            return [spec.to_dict() for spec in choices
+                    if not conference or spec.conference.casefold() == conference.casefold()][:limit]
         return []
 
     m = json.loads(mfile.read_text(encoding="utf-8"))
@@ -381,7 +399,7 @@ def list_modality_exemplars(fmt: str = "poster", conference: str | None = None, 
             f = s.get("file")
             if pid and st and f and (cdir / f).is_file():
                 crops_by_pid.setdefault(pid, {})[st] = str((cdir / f).resolve())
-        items = []
+        items = [RESULTS_FOCUS.to_dict()] if not conference or conference == RESULTS_FOCUS.conference else []
         for row in m.get("posters", []):
             if conference and str(row.get("conference", "")).lower() != conference.lower():
                 continue
@@ -392,7 +410,7 @@ def list_modality_exemplars(fmt: str = "poster", conference: str | None = None, 
             items.append(d)
             if len(items) >= limit:
                 break
-        return items
+        return items[:limit]
 
     # pptx / web / video
     secs_by_wid: dict[str, list[dict[str, Any]]] = {}
@@ -433,7 +451,12 @@ def match_poster_exemplar(
     Auto-matching strictly uses the `evolve` split so `holdout` posters remain untouched
     for zero-leakage evaluation. Explicit `exemplar_id` allows picking any poster in Studio.
     """
-    all_posters = list_modality_exemplars("poster", limit=100)
+    if exemplar_id == RESULTS_FOCUS.exemplar_id or (not exemplar_id and configured_poster_template()):
+        return PosterStyleSpec(**RESULTS_FOCUS.to_dict())
+    all_posters = [p for p in list_modality_exemplars("poster", limit=100)
+                   if p["exemplar_id"] != RESULTS_FOCUS.exemplar_id]
+    if not all_posters:
+        all_posters = [PosterStyleSpec(exemplar_id=k, **v).to_dict() for k, v in BUILTIN_PRESETS.items()]
     by_id = {p["exemplar_id"]: p for p in all_posters}
 
     if exemplar_id and exemplar_id in by_id:
@@ -451,6 +474,35 @@ def match_poster_exemplar(
     fig_n = len(paper.get("figures") or [])
     tab_n = len(paper.get("tables") or [])
 
+    # The figure count alone cannot distinguish experimental plots from vision demos.
+    subject = (paper.get("title") or getattr(outline, "title", "") or "").lower()
+    vision_topic = re.search(
+        r"\b(?:visual|image|video|vision|diffusion|segmentation|detection|nerf|rendering|camera|pixel)\b"
+        r"|计算机视觉|图像分割|目标检测", subject)
+    systems_topic = re.search(
+        r"\b(?:benchmark\w*|gpu|throughput|latency|compiler|quantization|inference kernel)\b"
+        r"|基准测试|吞吐量", subject)
+    results_section = any(
+        re.search(r"\b(?:results?|discussions?|findings|measurements?)\b|结果|讨论|测量",
+                  s.get("title") or "", re.I)
+        for s in paper.get("sections") or []
+    )
+    plot_count = sum(
+        bool(re.search(r"\b(?:effect|impact|dependence|versus|vs|variation|correlation|ratio|measured|"
+                       r"measurement|comparison|distribution|change|response|concentration|temperature)\b"
+                       r"|变化|对比|测量|关系|影响|分布", f.get("caption") or "", re.I))
+        for f in paper.get("figures") or []
+    )
+    if not vision_topic and not systems_topic and results_section and fig_n >= 2 and (
+        plot_count >= 2 or (tab_n and plot_count)
+    ):
+        spec = PosterStyleSpec(**RESULTS_FOCUS.to_dict())
+        spec.match_reason = (
+            f"检测到结果或讨论章节，{plot_count} 张图涉及测量或对比（共 {fig_n} 图 · {tab_n} 表），"
+            "采用宽中栏突出主要结果。"
+        )
+        return spec
+
     is_vision = bool(
         re.search(
             r"image|vision|visual|diffusion|pixel|video|3d|nerf|gaussian|detection|segmentation|resnet|camera|render|synthesis",
@@ -463,11 +515,11 @@ def match_poster_exemplar(
 
     evolve_pool = [p for p in all_posters if p.get("split", "evolve") == "evolve"] or all_posters
 
-    if is_vision or fig_n >= max(5, tab_n + 2):
+    if vision_topic or (not systems_topic and (is_vision or fig_n >= max(5, tab_n + 2))):
         target_conf = "CVPR"
         preferred_id = "cvpr_2025_33828"
         reason = f"视觉/多图型论文（{fig_n} 图 · {tab_n} 表）→ 自动匹配 CVPR 顶会双图主舞台母版"
-    elif is_systems_or_bench or tab_n >= fig_n + 1:
+    elif systems_topic or is_systems_or_bench or tab_n >= fig_n + 1:
         target_conf = "ICML"
         preferred_id = "icml_2024_33861"
         reason = f"定量基准/系统型论文（{tab_n} 表 · {fig_n} 图）→ 自动匹配 ICML 顶会数据对比母版"
